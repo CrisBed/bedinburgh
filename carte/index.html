@@ -107,6 +107,10 @@ a{color:var(--red2)}
 </section>
 
 <style>
+.qty{display:grid;gap:6px;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.qrow{display:grid;grid-template-columns:1fr 44px 44px 44px;align-items:center;gap:6px}
+.qrow button{min-height:44px;font-size:22px;padding:0}
+.qrow b{text-align:center;font-size:20px}
 .lst{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .it{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);width:100%;text-align:left;border-radius:0;border-left:0;border-right:0;border-top:0;background:transparent;min-height:56px}
 .it:last-child{border-bottom:0}
@@ -212,7 +216,8 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
    <div><b>${eur(price(c))}</b><span>valore oggi (tendenza)</span></div>
    <div><b>${eur(c.p?.[0])}</b><span>prezzo medio di vendita</span></div>
    <div><b>${eur(c.p?.[1])}</b><span>il più basso in vendita</span></div>
-   <div><b>${have}</b><span>copie nella raccolta</span></div></div>
+   <div><b data-have>${have}</b><span>copie nella raccolta</span></div></div>
+  <div class="qty"><b>Copie nella raccolta</b>${[...new Set([...vs,...Object.keys(o)])].map(v=>`<div class="qrow"><span>${VAR[v]}</span><button data-act="meno" data-v="${v}" aria-label="Togli una copia ${VAR[v]}">−</button><b data-cnt="${v}">${o[v]||0}</b><button data-act="piu" data-v="${v}" aria-label="Aggiungi una copia ${VAR[v]}">+</button></div>`).join("")}<span class="muted small">Per correggere il conteggio: non cambia spese e incassi.</span></div>
   ${at}
   <div class="muted small" style="margin-top:8px">${esc([c.wk?"Debolezza "+c.wk:"",c.rs?"Resistenza "+c.rs:"",c.rt!=null?"Ritirata "+c.rt:"",c.il?"Illustratore "+c.il:""].filter(Boolean).join(" · "))}</div>
   <p><a href="${cmLink(c)}" target="_blank" rel="noopener">Vedi su Cardmarket</a></p>
@@ -231,6 +236,10 @@ function bindSheet(el,c,foto){el.onclick=async e=>{const a=e.target.closest("[da
   const g=k=>el.querySelector(`[data-k="${k}"]`)?.value,msg=el.querySelector("[data-msg]");
   if(a==="close")return closeModal();
   if(!TOKEN){$("#login").hidden=false;return}
+  if(a==="piu"||a==="meno"){const v=e.target.dataset.v,n=(owned()[c.i]||{})[v]||0;if(a==="meno"&&n<1)return;
+    try{e.target.disabled=true;await api("POST","/api/movimenti",{card:c.i,v,q:1,d:today(),t:a==="piu"?"entrata":"uscita",o:"Correzione",e:0});await carica();
+      const oo=owned()[c.i]||{};el.querySelectorAll("[data-cnt]").forEach(x=>x.textContent=oo[x.dataset.cnt]||0);const h=el.querySelector("[data-have]");if(h)h.textContent=Object.values(oo).reduce((x,y)=>x+y,0);msg.textContent="Copie aggiornate."}
+    catch{msg.textContent="Non salvato, riprova."}finally{e.target.disabled=false}return}
   const base={card:c.i,v:g("v")||"N",q:1,d:today()};let m;
   if(a==="add")m={...base,t:"entrata",o:g("o"),e:Number(g("e"))||0,...(foto?{foto}:{})};
   if(a==="sold")m={...base,t:"uscita",o:"Vendita",e:Number(g("ue"))||0};

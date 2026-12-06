@@ -87,7 +87,7 @@ function pulisci(b) {
     m.card = str(b.card, 40); if (!m.card) return null;
     m.v = ["N", "R", "H"].includes(b.v) ? b.v : "N";
     const q = Number(b.q); m.q = Number.isInteger(q) && q >= 1 && q <= 99 ? q : 1;
-    m.o = ["Busta", "Acquisto", "Scambio", "Regalo", "Trovata", "Vendita"].includes(b.o) ? b.o : "Busta";
+    m.o = ["Busta", "Acquisto", "Scambio", "Regalo", "Trovata", "Vendita", "Correzione"].includes(b.o) ? b.o : "Busta";
   }
   if (b.note) m.note = str(b.note, 120);
   if (typeof b.foto === "string" && b.foto.startsWith("data:image/jpeg;base64,") && b.foto.length < 80000) m.foto = b.foto;
