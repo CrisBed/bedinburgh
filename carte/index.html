@@ -341,7 +341,7 @@ function render(){$("#totVal").textContent=eur(value(owned()));const v=document.
     $("#mset").innerHTML=META.sets.filter(s=>s.official).map(s=>`<option value="${esc(s.id)}"${s.id==="me02"?" selected":""}>${esc(s.name.trim())}</option>`).join("")}
   catch{$("#banner").innerHTML=`<div class="note">Il catalogo delle carte non si è caricato: ricarica la pagina.</div>`}
   render();
-  $("#loginForm").onsubmit=async e=>{e.preventDefault();const m=$("#loginMsg");m.textContent="Controllo...";
+  $("#login").onsubmit=async e=>{e.preventDefault();const m=$("#loginMsg");m.textContent="Controllo...";
     try{const j=await api("POST","/api/login",{password:$("#pw").value});TOKEN=j.token;try{localStorage.setItem("carte-token",TOKEN)}catch{};$("#pw").value="";$("#login").hidden=true;m.textContent="";await carica()}
     catch(err){m.textContent=err.msg||"Server non raggiungibile."}};
   $("#logout").onclick=esci;
