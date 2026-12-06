@@ -14,6 +14,7 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 async function init() {
   await pool.query(`create table if not exists movimenti (id text primary key, data jsonb not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists desideri (card text primary key, d text not null)`);
+  await pool.query(`create table if not exists carte (id text primary key, data jsonb not null, creato timestamptz default now())`);
 }
 
 const app = express();
@@ -70,7 +71,8 @@ app.post("/api/login", (req, res) => {
 app.get("/api/stato", auth, async (req, res) => {
   const m = await pool.query("select id, data from movimenti order by creato");
   const w = await pool.query("select card from desideri");
-  res.json({ movimenti: m.rows.map(r => ({ ...r.data, _id: r.id })), desideri: w.rows.map(r => r.card) });
+  const k = await pool.query("select data from carte");
+  res.json({ movimenti: m.rows.map(r => ({ ...r.data, _id: r.id })), desideri: w.rows.map(r => r.card), carte: k.rows.map(r => r.data) });
 });
 
 const str = (v, n) => typeof v === "string" ? v.slice(0, n) : undefined;
@@ -100,6 +102,17 @@ app.post("/api/movimenti", auth, async (req, res) => {
 
 app.delete("/api/movimenti/:id", auth, async (req, res) => {
   await pool.query("delete from movimenti where id = $1", [String(req.params.id).slice(0, 60)]);
+  res.json({ ok: true });
+});
+
+// carte trovate fuori dal catalogo (altri set): scheda e set salvati per tutti i dispositivi
+app.post("/api/carte", auth, async (req, res) => {
+  const c = req.body?.c, set = req.body?.set;
+  if (!c || typeof c.i !== "string" || !c.i || c.i.length > 40 || !set || typeof set.id !== "string")
+    return res.status(400).json({ errore: "carta non valida" });
+  const data = { c, set };
+  if (JSON.stringify(data).length > 20000) return res.status(400).json({ errore: "carta troppo grande" });
+  await pool.query("insert into carte (id, data) values ($1, $2) on conflict (id) do update set data = excluded.data", [c.i, data]);
   res.json({ ok: true });
 });
 

@@ -174,7 +174,7 @@ const API="https://api-production-d018e720.up.railway.app";
 try{TOKEN=localStorage.getItem("carte-token")}catch{}
 async function api(method,path,body){const r=await fetch(API+path,{method,headers:{"Content-Type":"application/json",...(TOKEN?{Authorization:"Bearer "+TOKEN}:{})},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));if(r.status===401&&path!=="/api/login"){esci();throw{code:"auth"}}if(!r.ok)throw{code:r.status,msg:j.errore};return j}
-async function carica(){const j=await api("GET","/api/stato");MOV=j.movimenti||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render()}
+async function carica(){const j=await api("GET","/api/stato");(j.carte||[]).forEach(x=>unisci(x.c,x.set));MOV=j.movimenti||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render()}
 function esci(){TOKEN=null;try{localStorage.removeItem("carte-token")}catch{};$("#login").hidden=false}
 const VAR={N:"Normale",R:"Reverse",H:"Olografica"};
 const CODES={PFL:"me02",ASC:"me02.5",MEG:"me01",PBL:"me05",DLR:"me06",POR:"me03",CRI:"me04"};
@@ -252,8 +252,11 @@ $("#photo").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
   try{const blob=await shrink(f,1280,.85);lastPhoto=await thumb(f);
     const r=await api("POST","/api/scan",{image:await toB64(blob)});
     if(r.errore){st.textContent="Non vedo una carta: riprova con più luce.";return}
-    const found=match(r);
-    if(!found.length){st.textContent="Ho letto "+[r.nome,r.numero&&r.numero+"/"+(r.totale||"")].filter(Boolean).join(" ")+", ma non è nel catalogo. Cercala a mano qui sotto.";return}
+    let found=match(r);const letta=[r.nome,r.numero&&r.numero+"/"+(r.totale||"")].filter(Boolean).join(" ");
+    if(!found.length){st.textContent="Ho letto "+letta+": la cerco in tutti i set...";
+      const fuori=await cercaFuori(r);
+      if(!fuori.length){st.textContent="Ho letto "+letta+", ma non la trovo in nessun set. Cercala a mano qui sotto.";return}
+      for(const o of fuori)await salvaFuori(o);found=fuori.map(o=>BY[o.c.i])}
     st.textContent=found.length>1?"Ho trovato più carte possibili: scegli quella giusta.":"Carta riconosciuta.";
     pick(found[0],r);
     if(found.length>1)$("#scanCands").innerHTML=`<div class="cands">${found.slice(0,6).map(c=>`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")}</div>`;
@@ -269,6 +272,32 @@ function match(r){const n=String(r.numero||"").replace(/\D/g,""),tot=Number(Stri
   if(nm){const byName=c.filter(x=>norm(x.nm).includes(nm)||nm.includes(norm(x.nm)));if(byName.length)c=byName}
   if(!c.length&&nm)c=CAT.filter(x=>norm(x.nm)===nm||norm(x.nm).includes(nm));
   return c}
+/* carte di altri set: banca dati TCGdex */
+const TCG="https://api.tcgdex.net/v2/";
+function unisci(c,set){if(!c||!c.i)return;if(set&&!SETS[set.id]){SETS[set.id]=set;META.sets.push(set)}if(!BY[c.i]){CAT.push(c);BY[c.i]=c}}
+function conv(d){const cm=(d.pricing||{}).cardmarket||{},v=d.variants||{};
+  const c={i:d.id,s:d.set.id,n:d.localId,nm:d.name,c:d.category,r:d.rarity,ext:1};
+  [["hp","hp"],["st","stage"],["sx","suffix"],["ev","evolveFrom"],["rt","retreat"],["il","illustrator"],["tt","trainerType"],["et","energyType"],["ef","effect"],["rg","regulationMark"]].forEach(([k,kk])=>{if(d[kk]!=null&&d[kk]!=="")c[k]=d[kk]});
+  if(d.types)c.ty=d.types;
+  if(d.attacks)c.at=d.attacks.map(a=>[a.name,(a.cost||[]).map(x=>x[0]).join(""),a.damage,a.effect]);
+  if(d.abilities)c.ab=d.abilities.map(a=>[a.name,a.effect]);
+  if(d.weaknesses)c.wk=d.weaknesses.map(w=>(w.type+" "+(w.value||"")).trim()).join(", ");
+  if(d.resistances)c.rs=d.resistances.map(w=>(w.type+" "+(w.value||"")).trim()).join(", ");
+  c.va=[["N",v.normal],["R",v.reverse],["H",v.holo]].filter(x=>x[1]).map(x=>x[0]).join("");
+  if(cm.avg!=null||cm.trend!=null)c.p=[cm.avg,cm.low,cm.trend,cm.avg30,cm["trend-holo"]||null,cm.idProduct];
+  const cc=d.set.cardCount||{};return{c,set:{id:d.set.id,name:d.set.name,official:cc.official,total:cc.total,ext:1}}}
+async function tcgGet(path){const r=await fetch(TCG+path);if(!r.ok)throw 0;return r.json()}
+async function cercaFuori(r){const n=Number(String(r.numero||"").replace(/\D/g,"")),tot=Number(String(r.totale||"").replace(/\D/g,"")),nome=String(r.nome||"").trim();
+  if(!nome)return[];
+  for(const lang of["it","en"]){let l=[];try{l=await tcgGet(lang+"/cards?name="+encodeURIComponent(nome))}catch{continue}
+    if(!Array.isArray(l))continue;
+    let cand=n?l.filter(x=>Number(String(x.localId).replace(/\D/g,""))===n):l;
+    if(!cand.length)continue;
+    const out=[];for(const x of cand.slice(0,8)){try{out.push(conv(await tcgGet(lang+"/cards/"+encodeURIComponent(x.id))))}catch{}}
+    let best=tot?out.filter(o=>o.set.official===tot||o.set.total===tot):out;if(!best.length)best=out;
+    if(best.length)return best}
+  return[]}
+async function salvaFuori(o){unisci(o.c,o.set);if(TOKEN){try{await api("POST","/api/carte",{c:o.c,set:o.set})}catch{}}}
 function shrink(f,max,q){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),cv=document.createElement("canvas");cv.width=Math.round(i.width*k);cv.height=Math.round(i.height*k);cv.getContext("2d").drawImage(i,0,0,cv.width,cv.height);cv.toBlob(b=>b?ok(b):ko(),"image/jpeg",q);URL.revokeObjectURL(i.src)};i.onerror=ko;i.src=URL.createObjectURL(f)})}
 function toB64(b){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}
 async function thumb(f){const b=await shrink(f,260,.6);return await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}
@@ -338,7 +367,7 @@ function render(){$("#totVal").textContent=eur(value(owned()));const v=document.
 (async()=>{
   try{const r=await fetch("catalogo.json"),j=await r.json();CAT=j.carte;META=j.meta;CAT.forEach(c=>BY[c.i]=c);META.sets.forEach(s=>SETS[s.id]=s);
     $("#agg").textContent=META.aggiornato;
-    $("#mset").innerHTML=META.sets.filter(s=>s.official).map(s=>`<option value="${esc(s.id)}"${s.id==="me02"?" selected":""}>${esc(s.name.trim())}</option>`).join("")}
+    $("#mset").innerHTML=META.sets.filter(s=>s.official&&!s.ext).map(s=>`<option value="${esc(s.id)}"${s.id==="me02"?" selected":""}>${esc(s.name.trim())}</option>`).join("")}
   catch{$("#banner").innerHTML=`<div class="note">Il catalogo delle carte non si è caricato: ricarica la pagina.</div>`}
   render();
   $("#login").onsubmit=async e=>{e.preventDefault();const m=$("#loginMsg");m.textContent="Controllo...";
