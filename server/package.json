@@ -1,0 +1,10 @@
+{
+  "name": "carte-gabriel-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node index.js" },
+  "dependencies": { "express": "4.21.2", "pg": "8.13.1" }
+}

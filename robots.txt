@@ -1,3 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /carte/
+Disallow: /server/
 Sitemap: https://bedinburgh.net/sitemap.xml
