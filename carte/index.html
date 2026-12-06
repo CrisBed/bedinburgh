@@ -174,7 +174,7 @@ const API="https://api-production-d018e720.up.railway.app";
 try{TOKEN=localStorage.getItem("carte-token")}catch{}
 async function api(method,path,body){const r=await fetch(API+path,{method,headers:{"Content-Type":"application/json",...(TOKEN?{Authorization:"Bearer "+TOKEN}:{})},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));if(r.status===401&&path!=="/api/login"){esci();throw{code:"auth"}}if(!r.ok)throw{code:r.status,msg:j.errore};return j}
-async function carica(){const j=await api("GET","/api/stato");(j.carte||[]).forEach(x=>unisci(x.c,x.set));MOV=j.movimenti||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render()}
+async function carica(){const j=await api("GET","/api/stato");(j.sets||[]).forEach(x=>{if(SETS[x.set.id])Object.assign(SETS[x.set.id],x.set);(x.carte||[]).forEach(c=>unisci(c,x.set))});(j.carte||[]).forEach(x=>unisci(x.c,x.set));fillSets();MOV=j.movimenti||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render()}
 function esci(){TOKEN=null;try{localStorage.removeItem("carte-token")}catch{};$("#login").hidden=false}
 const VAR={N:"Normale",R:"Reverse",H:"Olografica"};
 const CODES={PFL:"me02",ASC:"me02.5",MEG:"me01",PBL:"me05",DLR:"me06",POR:"me03",CRI:"me04"};
@@ -257,11 +257,12 @@ $("#photo").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
       const fuori=await cercaFuori(r);
       if(!fuori.length){st.textContent="Ho letto "+letta+", ma non la trovo in nessun set. Cercala a mano qui sotto.";return}
       for(const o of fuori)await salvaFuori(o);found=fuori.map(o=>BY[o.c.i])}
+    const setDaFare=found.length===1&&SETS[found[0].s]?.ext&&!SETS[found[0].s]?.full?found[0].s:null;
     st.textContent=found.length>1?"Ho trovato più carte possibili: scegli quella giusta.":"Carta riconosciuta.";
-    pick(found[0],r);
+    pick(found[0],r);if(setDaFare)prepSet(setDaFare,st);
     if(found.length>1)$("#scanCands").innerHTML=`<div class="cands">${found.slice(0,6).map(c=>`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")}</div>`;
   }catch(err){st.textContent=err.code==="auth"?"Inserisci la password.":err.code===503?"La scansione non è ancora attiva: manca la chiave Claude sul server.":err.code===429?"Troppe scansioni di fila: aspetta un po'.":"Non sono riuscito a leggere la carta: riprova."}};
-$("#scanCands").onclick=e=>{const id=e.target.closest("[data-id]")?.dataset.id;if(id)pick(BY[id])};
+$("#scanCands").onclick=e=>{const id=e.target.closest("[data-id]")?.dataset.id;if(!id)return;pick(BY[id]);const sid=BY[id].s;if(SETS[sid]?.ext&&!SETS[sid]?.full)prepSet(sid,$("#scanStatus"))};
 function pick(c,r){const el=$("#scanCard");el.innerHTML=`<div class="sheet">${sheet(c,{foto:lastPhoto})}</div>`;
   if(r?.variante){const s=el.querySelector('[data-k="v"]'),v=/rev/i.test(r.variante)?"R":/olo/i.test(r.variante)?"H":"N";if([...s.options].some(o=>o.value===v))s.value=v}
   bindSheet(el,c,lastPhoto)}
@@ -274,6 +275,12 @@ function match(r){const n=String(r.numero||"").replace(/\D/g,""),tot=Number(Stri
   return c}
 /* carte di altri set: banca dati TCGdex */
 const TCG="https://api.tcgdex.net/v2/";
+function fillSets(){const el=$("#mset"),cur=el.value||"me02";
+  el.innerHTML=META.sets.filter(s=>s.official&&(!s.ext||s.full)).map(s=>`<option value="${esc(s.id)}"${s.id===cur?" selected":""}>${esc(s.name.trim())}${s.ext?" (altro set)":""}</option>`).join("")}
+async function prepSet(id,st){const s=SETS[id];if(!TOKEN||!s||s.full)return;
+  const base=st.textContent;st.textContent=base+" Preparo il catalogo completo di "+s.name.trim()+"...";
+  try{const r=await api("POST","/api/set/"+encodeURIComponent(id));await carica();st.textContent=base+" Catalogo di "+s.name.trim()+" pronto: lo trovi anche in Mancanti."}
+  catch(e){st.textContent=base+(e.code===409?" Il catalogo del set è già in preparazione.":" Il catalogo completo del set non si è scaricato, riprovo alla prossima scansione.")}}
 function unisci(c,set){if(!c||!c.i)return;if(set&&!SETS[set.id]){SETS[set.id]=set;META.sets.push(set)}if(!BY[c.i]){CAT.push(c);BY[c.i]=c}}
 function conv(d){const cm=(d.pricing||{}).cardmarket||{},v=d.variants||{};
   const c={i:d.id,s:d.set.id,n:d.localId,nm:d.name,c:d.category,r:d.rarity,ext:1};
@@ -367,7 +374,7 @@ function render(){$("#totVal").textContent=eur(value(owned()));const v=document.
 (async()=>{
   try{const r=await fetch("catalogo.json"),j=await r.json();CAT=j.carte;META=j.meta;CAT.forEach(c=>BY[c.i]=c);META.sets.forEach(s=>SETS[s.id]=s);
     $("#agg").textContent=META.aggiornato;
-    $("#mset").innerHTML=META.sets.filter(s=>s.official&&!s.ext).map(s=>`<option value="${esc(s.id)}"${s.id==="me02"?" selected":""}>${esc(s.name.trim())}</option>`).join("")}
+    fillSets()}
   catch{$("#banner").innerHTML=`<div class="note">Il catalogo delle carte non si è caricato: ricarica la pagina.</div>`}
   render();
   $("#login").onsubmit=async e=>{e.preventDefault();const m=$("#loginMsg");m.textContent="Controllo...";

@@ -14,6 +14,7 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 async function init() {
   await pool.query(`create table if not exists movimenti (id text primary key, data jsonb not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists desideri (card text primary key, d text not null)`);
+  await pool.query(`create table if not exists set_extra (id text primary key, data jsonb not null, creato timestamptz default now())`);
   await pool.query(`create table if not exists carte (id text primary key, data jsonb not null, creato timestamptz default now())`);
 }
 
@@ -72,7 +73,8 @@ app.get("/api/stato", auth, async (req, res) => {
   const m = await pool.query("select id, data from movimenti order by creato");
   const w = await pool.query("select card from desideri");
   const k = await pool.query("select data from carte");
-  res.json({ movimenti: m.rows.map(r => ({ ...r.data, _id: r.id })), desideri: w.rows.map(r => r.card), carte: k.rows.map(r => r.data) });
+  const x = await pool.query("select data from set_extra");
+  res.json({ movimenti: m.rows.map(r => ({ ...r.data, _id: r.id })), desideri: w.rows.map(r => r.card), carte: k.rows.map(r => r.data), sets: x.rows.map(r => r.data) });
 });
 
 const str = (v, n) => typeof v === "string" ? v.slice(0, n) : undefined;
@@ -114,6 +116,52 @@ app.post("/api/carte", auth, async (req, res) => {
   if (JSON.stringify(data).length > 20000) return res.status(400).json({ errore: "carta troppo grande" });
   await pool.query("insert into carte (id, data) values ($1, $2) on conflict (id) do update set data = excluded.data", [c.i, data]);
   res.json({ ok: true });
+});
+
+// catalogo completo di un altro set, scaricato da TCGdex una volta e tenuto sul server
+const TCG = "https://api.tcgdex.net/v2/";
+async function tcg(path) { const r = await fetch(TCG + path); if (!r.ok) throw new Error("tcgdex " + r.status); return r.json(); }
+function conv(d) {
+  const cm = (d.pricing || {}).cardmarket || {}, v = d.variants || {};
+  const c = { i: d.id, s: d.set.id, n: d.localId, nm: d.name, c: d.category, r: d.rarity, ext: 1 };
+  for (const [k, kk] of [["hp","hp"],["st","stage"],["sx","suffix"],["ev","evolveFrom"],["rt","retreat"],["il","illustrator"],["tt","trainerType"],["et","energyType"],["ef","effect"],["rg","regulationMark"]])
+    if (d[kk] != null && d[kk] !== "") c[k] = d[kk];
+  if (d.types) c.ty = d.types;
+  if (d.attacks) c.at = d.attacks.map(a => [a.name, (a.cost || []).map(x => x[0]).join(""), a.damage, a.effect]);
+  if (d.abilities) c.ab = d.abilities.map(a => [a.name, a.effect]);
+  if (d.weaknesses) c.wk = d.weaknesses.map(w => (w.type + " " + (w.value || "")).trim()).join(", ");
+  if (d.resistances) c.rs = d.resistances.map(w => (w.type + " " + (w.value || "")).trim()).join(", ");
+  c.va = [["N", v.normal], ["R", v.reverse], ["H", v.holo]].filter(x => x[1]).map(x => x[0]).join("");
+  if (cm.avg != null || cm.trend != null) c.p = [cm.avg, cm.low, cm.trend, cm.avg30, cm["trend-holo"] || null, cm.idProduct];
+  return c;
+}
+const inCorso = new Set();
+app.post("/api/set/:id", auth, async (req, res) => {
+  const id = String(req.params.id).slice(0, 40);
+  if (!/^[A-Za-z0-9.\-]+$/.test(id)) return res.status(400).json({ errore: "set non valido" });
+  const ce = await pool.query("select 1 from set_extra where id = $1", [id]);
+  if (ce.rowCount) return res.json({ ok: true, gia: true });
+  if (inCorso.has(id)) return res.status(409).json({ errore: "già in preparazione" });
+  if (limit("set", 20, 60 * 60e3)) return res.status(429).json({ errore: "troppi set in un'ora" });
+  inCorso.add(id);
+  try {
+    let lang = "it", st;
+    try { st = await tcg("it/sets/" + encodeURIComponent(id)); } catch {}
+    if (!st || !(st.cards || []).length) { lang = "en"; st = await tcg("en/sets/" + encodeURIComponent(id)); }
+    const lista = st.cards || [], carte = [];
+    for (let i = 0; i < lista.length; i += 8) {
+      const parte = await Promise.all(lista.slice(i, i + 8).map(x => tcg(lang + "/cards/" + encodeURIComponent(x.id)).then(conv).catch(() => ({ i: x.id, s: id, n: x.localId, nm: x.name, ext: 1 }))));
+      carte.push(...parte);
+    }
+    carte.sort((a, b) => String(a.n).localeCompare(String(b.n), undefined, { numeric: true }));
+    const cc = st.cardCount || {};
+    const data = { set: { id, name: st.name, official: cc.official, total: cc.total || carte.length, releaseDate: st.releaseDate, ext: 1, full: 1 }, carte };
+    await pool.query("insert into set_extra (id, data) values ($1, $2) on conflict (id) do update set data = excluded.data", [id, data]);
+    res.json({ ok: true, carte: carte.length });
+  } catch (err) {
+    console.error("set", id, err.message);
+    res.status(502).json({ errore: "set non scaricato" });
+  } finally { inCorso.delete(id); }
 });
 
 app.put("/api/desideri/:card", auth, async (req, res) => {
