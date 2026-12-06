@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le carte di Gabriel</title>
+<meta name="description" content="La raccolta di carte Pokémon di Gabriel: quali carte ha e quali doppioni può scambiare.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Vista pubblica, sola lettura: stesso raccoglitore rosso e bianco dell'app, senza soldi e senza dati personali. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f3,#121316);--card:light-dark(#ffffff,#1c1e22);--ink:light-dark(#14161a,#eceae6);--mute:light-dark(#5f646c,#a2a7ae);--line:light-dark(#e3e0da,#2c2f35);--red:#d7261e;--red2:light-dark(#b01d16,#ff5a50)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,select{font:inherit;font-size:16px;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px}
+button{cursor:pointer;font-weight:600}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--red2);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+.muted{color:var(--mute)}.small{font-size:14px}
+.top{background:var(--red);color:#fff;padding:20px 0 0;position:relative}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:#fff;border-top:4px solid #14161a}
+.top .wrap{padding-bottom:28px}
+.top h1{font-size:clamp(32px,7vw,48px)}
+.top p{margin:4px 0 0;opacity:.92}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat .num{font-size:32px}
+.stat span{display:block;color:var(--mute);font-size:14px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--red)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:0;margin:0 0 30px;list-style:none}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.c img,.c .ph{width:100%;aspect-ratio:63/88;border-radius:7px;object-fit:cover;background:var(--line)}
+.c .ph{display:grid;place-items:center;text-align:center;font-size:13px;color:var(--mute);padding:8px}
+.c b{font-size:15px;line-height:1.2}
+.c .dup{align-self:flex-start;background:var(--red);color:#fff;border-radius:20px;padding:1px 9px;font-size:13px;font-weight:600}
+footer{padding:20px 0 40px;font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Le carte di Gabriel</h1>
+  <p>La mia raccolta di carte Pokémon. I doppioni si possono scambiare.</p>
+</div></header>
+<main class="wrap">
+  <div id="stato" class="muted small" aria-live="polite" style="margin-top:14px">Carico la raccolta…</div>
+  <section class="stats" id="stats" aria-label="Riepilogo"></section>
+  <div class="tools">
+    <label for="set" class="small muted">Set</label>
+    <select id="set"></select>
+    <button id="dop" aria-pressed="false">Solo i doppioni</button>
+  </div>
+  <ul class="grid" id="grid"></ul>
+</main>
+<footer class="wrap muted">Raccolta di Gabriel su <a href="https://bedinburgh.net" style="color:var(--red2)">Bedinburgh</a>. Immagini delle carte da TCGdex; Pokémon e i nomi delle carte sono marchi dei rispettivi proprietari.</footer>
+<script>
+{
+const API="https://api-production-d018e720.up.railway.app";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let CARTE=[],SETS={},SOLO_DOP=false;
+const serie=id=>(String(id).match(/^[a-z]+/i)||["me"])[0];
+function img(c){return`https://assets.tcgdex.net/it/${serie(c.s)}/${c.s}/${c.n}/low.webp`}
+function num(c){const s=SETS[c.s];return c.n+(s&&s.official?"/"+String(s.official).padStart(3,"0"):"")}
+function render(){
+  const sel=$("#set").value;
+  const lista=CARTE.filter(c=>(sel==="tutti"||c.s===sel)&&(!SOLO_DOP||c.q>1));
+  const diverse=CARTE.filter(c=>sel==="tutti"||c.s===sel);
+  const dop=diverse.reduce((a,c)=>a+c.q-1,0);
+  let stat=`<div class="stat"><div class="num">${diverse.length}</div><span>carte diverse</span></div><div class="stat"><div class="num">${dop}</div><span>doppioni da scambiare</span></div>`;
+  const ss=sel==="tutti"?Object.keys(SETS).filter(id=>CARTE.some(c=>c.s===id)):[sel];
+  for(const id of ss){const s=SETS[id],h=CARTE.filter(c=>c.s===id).length,t=s.total||s.official||0;if(!t)continue;
+    stat+=`<div class="stat"><div class="num">${h} su ${t}</div><span>${esc((s.name||id).trim())}</span><div class="bar" role="img" aria-label="${h} su ${t}"><i style="width:${Math.min(100,h/t*100).toFixed(1)}%"></i></div></div>`}
+  $("#stats").innerHTML=stat;
+  $("#grid").innerHTML=lista.length?lista.map(c=>`<li class="c"><img loading="lazy" src="${esc(img(c))}" alt="${esc(c.nm)}" data-s="${esc(c.s)}" data-n="${esc(c.n)}"><b>${esc(c.nm)}</b><span class="muted small">${esc((SETS[c.s]?.name||c.s).trim())} · n. ${esc(num(c))}</span>${c.q>1?`<span class="dup">${c.q-1} ${c.q-1===1?"doppione":"doppioni"}</span>`:""}</li>`).join(""):`<li class="muted">Nessuna carta da mostrare qui.</li>`;
+}
+document.addEventListener("error",e=>{const im=e.target;if(im.tagName!=="IMG"||!im.dataset.s)return;
+  if(im.src.includes("/it/")){im.src=im.src.replace("/it/","/en/");return}
+  const d=document.createElement("div");d.className="ph";d.textContent="immagine non disponibile";im.replaceWith(d)},true);
+$("#set").onchange=render;
+$("#dop").onclick=()=>{SOLO_DOP=!SOLO_DOP;$("#dop").setAttribute("aria-pressed",SOLO_DOP);render()};
+(async()=>{
+  try{
+    const [cat,pub]=await Promise.all([fetch("../catalogo.json").then(r=>r.json()),fetch(API+"/api/pubblica").then(r=>{if(!r.ok)throw 0;return r.json()})]);
+    const BY={};cat.carte.forEach(c=>BY[c.i]=c);cat.meta.sets.forEach(s=>SETS[s.id]={name:s.name,official:s.official,total:s.total});
+    for(const id in pub.sets)SETS[id]=SETS[id]||pub.sets[id];
+    const ordine=Object.keys(SETS);
+    CARTE=pub.carte.map(x=>{const c=BY[x.i]||x;return{i:x.i,q:x.q,nm:c.nm||x.i,n:c.n||"",s:c.s||x.s||""}}).filter(c=>c.s)
+      .sort((a,b)=>ordine.indexOf(a.s)-ordine.indexOf(b.s)||String(a.n).localeCompare(String(b.n),undefined,{numeric:true}));
+    const usati=ordine.filter(id=>CARTE.some(c=>c.s===id));
+    $("#set").innerHTML=`<option value="tutti">Tutti i set</option>`+usati.map(id=>`<option value="${esc(id)}">${esc((SETS[id].name||id).trim())}</option>`).join("");
+    if(usati.includes("me02"))$("#set").value="me02";
+    $("#stato").textContent="";render();
+  }catch{ $("#stato").textContent="La raccolta non si carica in questo momento. Riprova tra poco."; }
+})();
+}
+</script>
+</body>
+</html>

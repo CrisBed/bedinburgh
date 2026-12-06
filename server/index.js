@@ -16,6 +16,42 @@ async function init() {
   await pool.query(`create table if not exists desideri (card text primary key, d text not null)`);
   await pool.query(`create table if not exists set_extra (id text primary key, data jsonb not null, creato timestamptz default now())`);
   await pool.query(`create table if not exists carte (id text primary key, data jsonb not null, creato timestamptz default now())`);
+  await pool.query(`create table if not exists importazioni (nome text primary key, esito jsonb, creato timestamptz default now())`);
+  await importa();
+}
+
+// importazioni una tantum dai file seed-*.json: ogni file gira una volta sola.
+// Porta ogni carta e variante almeno al numero di copie del file, contando cio che e gia registrato:
+// cosi una carta gia inserita a mano non viene contata due volte.
+async function importa() {
+  const fs = await import("fs");
+  const files = fs.readdirSync(new URL(".", import.meta.url)).filter(f => /^seed-.*\.json$/.test(f)).sort();
+  for (const f of files) {
+    const s = JSON.parse(fs.readFileSync(new URL(f, import.meta.url), "utf8"));
+    const gia = await pool.query("select 1 from importazioni where nome = $1", [s.nome]);
+    if (gia.rowCount) continue;
+    const m = await pool.query("select data from movimenti");
+    const st = {};
+    for (const r of m.rows) { const d = r.data; if (!d.card) continue; const k = d.card + "|" + (d.v || "N"); st[k] = (st[k] || 0) + (d.t === "entrata" ? 1 : -1) * (d.q || 1); }
+    let aggiunte = 0, gia_presenti = 0;
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      for (const c of s.carte) {
+        const ora = Math.max(0, st[c.card + "|" + c.v] || 0), manca = c.q - ora;
+        gia_presenti += Math.min(ora, c.q);
+        if (manca <= 0) continue;
+        const data = { t: "entrata", d: s.d, e: 0, card: c.card, v: c.v, q: manca, o: "Busta", note: s.note };
+        await client.query("insert into movimenti (id, data) values ($1, $2)", [crypto.randomUUID(), data]);
+        aggiunte += manca;
+      }
+      const esito = { aggiunte, gia_presenti, voci: s.carte.length };
+      await client.query("insert into importazioni (nome, esito) values ($1, $2)", [s.nome, esito]);
+      await client.query("commit");
+      console.log("importazione", s.nome, JSON.stringify(esito));
+    } catch (err) { await client.query("rollback"); console.error("importazione", s.nome, err.message); }
+    finally { client.release(); }
+  }
 }
 
 const app = express();
@@ -75,6 +111,26 @@ app.get("/api/stato", auth, async (req, res) => {
   const k = await pool.query("select data from carte");
   const x = await pool.query("select data from set_extra");
   res.json({ movimenti: m.rows.map(r => ({ ...r.data, _id: r.id })), desideri: w.rows.map(r => r.card), carte: k.rows.map(r => r.data), sets: x.rows.map(r => r.data) });
+});
+
+// vista pubblica, senza password: solo quali carte ha Gabriel e quante copie.
+// Niente euro, niente spese, niente note, foto o date: solo id carta, copie e i dati stampati della carta.
+app.get("/api/pubblica", async (req, res) => {
+  if (limit("pub:" + ip(req), 120, 60e3)) return res.status(429).json({ errore: "troppe richieste" });
+  try {
+    const m = await pool.query("select data from movimenti");
+    const st = {};
+    for (const r of m.rows) { const d = r.data; if (!d.card) continue; st[d.card] = (st[d.card] || 0) + (d.t === "entrata" ? 1 : -1) * (d.q || 1); }
+    const ids = Object.keys(st).filter(k => st[k] > 0);
+    const info = {}, sets = {};
+    const base = c => ({ nm: c.nm, n: c.n, s: c.s });
+    const k = await pool.query("select data from carte");
+    for (const r of k.rows) { const c = r.data.c, s = r.data.set; if (c && st[c.i] > 0) { info[c.i] = base(c); if (s) sets[s.id] = { name: s.name, official: s.official }; } }
+    const x = await pool.query("select data from set_extra");
+    for (const r of x.rows) { const s = r.data.set; for (const c of r.data.carte || []) if (st[c.i] > 0) { info[c.i] = base(c); sets[s.id] = { name: s.name, official: s.official }; } }
+    res.set("Cache-Control", "public, max-age=60");
+    res.json({ carte: ids.map(i => ({ i, q: st[i], ...(info[i] || {}) })), sets });
+  } catch (err) { console.error("pubblica", err.message); res.status(500).json({ errore: "non disponibile" }); }
 });
 
 const str = (v, n) => typeof v === "string" ? v.slice(0, n) : undefined;
