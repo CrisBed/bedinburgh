@@ -92,7 +92,7 @@ const ip = req => (req.headers["x-forwarded-for"] || req.socket.remoteAddress ||
 // token firmato, valido 180 giorni
 // token: "utente.scadenza.firma"; i token vecchi "scadenza.firma" sono di Gabriel
 const OWNER = "gabriel";
-const FREE_SCANS = Number(process.env.FREE_SCANS || 100);
+const FREE_SCANS = Number(process.env.FREE_SCANS || 250);
 function sign(x) { return crypto.createHmac("sha256", SECRET).update(String(x)).digest("base64url"); }
 function token(u = OWNER) { const exp = Date.now() + 180 * 864e5; return u + "." + exp + "." + sign(u + "|" + exp); }
 function eq(a, b) { a = Buffer.from(a); b = Buffer.from(b); return a.length === b.length && crypto.timingSafeEqual(a, b); }
