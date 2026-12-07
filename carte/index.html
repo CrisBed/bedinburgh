@@ -93,6 +93,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 .cands button{font-size:14px}
 </style>
 <section class="view on" id="v-scan">
+  <div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="aggApp" style="min-height:34px;font-size:14px">&#x21bb; Aggiorna app</button></div>
   <button class="big" id="scanBtn"><span class="ball" aria-hidden="true"></span>Scansiona una carta</button>
   <input type="file" id="photo" accept="image/*" capture="environment" hidden>
   <input type="file" id="imgs" accept="image/*" multiple hidden>
@@ -198,7 +199,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 .modal .sheet{max-width:640px;width:100%}
 </style>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Scheda della carta"><div class="sheet" id="mBody"></div></div>
-<p class="wrap muted small"><span id="tornaRiga"><a href="/">Torna a Bedinburgh</a> · </span><button id="logout" style="min-height:32px;font-size:14px">Esci</button><br>Prezzi Cardmarket in euro aggiornati al <span id="agg"></span>. App non ufficiale; nomi e carte Pokémon appartengono ai loro proprietari.</p>
+<p class="wrap muted small"><button class="aggApp" style="min-height:32px;font-size:14px">&#x21bb; Aggiorna app</button> · <span id="tornaRiga"><a href="/">Torna a Bedinburgh</a> · </span><button id="logout" style="min-height:32px;font-size:14px">Esci</button><br>Prezzi Cardmarket in euro aggiornati al <span id="agg"></span>. App non ufficiale; nomi e carte Pokémon appartengono ai loro proprietari.</p>
 
 <style>
 /* tema Bedinburgh: carattere a fumetto, bordi neri e ombre, restando ordinata */
@@ -222,9 +223,10 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07u";
+const VER="2026-12-07v";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
+document.addEventListener("click",e=>{if(e.target.closest(".aggApp"))location.replace(location.pathname+"?v="+Date.now()+location.hash)});
 /* anche se la pagina resta aperta sul telefono: controlla quando torna in primo piano e ogni 10 minuti */
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")nuovaVersione()});setInterval(nuovaVersione,600000);
 {
