@@ -394,8 +394,8 @@ function renderCont(){let spesi=0,inc=0,dato=0,ric=0;
     if(m.t==="uscita"&&m.o==="Vendita")inc+=m.e||0;
     if(m.t==="uscita"&&m.o==="Scambio")dato+=c?price(c,m.v):m.e||0;
     if(m.t==="entrata"&&m.o==="Scambio")ric+=c?price(c,m.v):0}
-  const val=value(owned()),bil=val+inc-spesi,sw=ric-dato;
-  $("#kpi").innerHTML=[["Soldi spesi (buste, box e carte comprate)",eur(spesi),""],["Incassato con le vendite registrate",eur(inc),""],["Guadagno con gli scambi registrati",eur(sw),sw>=0?"pos":"neg"],["Valore della raccolta: quanto varrebbero oggi le carte che hai",eur(val),""],["Bilancio: valore più incassi meno spese",eur(bil),bil>=0?"pos":"neg"]].map(k=>`<div><b class="${k[2]}">${k[1]}</b><span>${k[0]}</span></div>`).join("");
+  const val=value(owned()),bil=val+inc-spesi,sw=ric-dato,vero=inc-spesi;
+  $("#kpi").innerHTML=[["Soldi spesi (buste, box e carte comprate)",eur(spesi),""],["Incassato con le vendite registrate",eur(inc),""],["Guadagno con gli scambi registrati",eur(sw),sw>=0?"pos":"neg"],["Valore della raccolta: quanto varrebbero oggi le carte che hai",eur(val),""],["Bilancio vero: soldi incassati meno soldi spesi",eur(vero),vero>=0?"pos":"neg"],["Bilancio ipotetico: se vendessi tutto oggi (valore più incassi meno spese)",eur(bil),bil>=0?"pos":"neg"]].map(k=>`<div><b class="${k[2]}">${k[1]}</b><span>${k[0]}</span></div>`).join("");
   const mv=MOV.slice().sort((a,b)=>(b.d||"").localeCompare(a.d||""));
   $("#movList").innerHTML=mv.length?mv.slice(0,200).map(m=>{const c=BY[m.card],nm=c?c.nm+" "+c.n:(m.note||"Spesa");
     const lab=m.t==="spesa"?"Spesa":m.t==="entrata"?"Entrata · "+m.o:"Uscita · "+m.o;
