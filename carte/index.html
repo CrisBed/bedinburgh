@@ -223,7 +223,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07w";
+const VER="2026-12-07x";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",e=>{if(e.target.closest(".aggApp"))location.replace(location.pathname+"?v="+Date.now()+location.hash)});
@@ -479,7 +479,7 @@ function renderRacc(){const o=owned(),t=norm($("#rq").value),rs=$("#rset"),cur=r
   const it=id=>{const c=BY[id],q=Object.values(o[id]).reduce((a,b)=>a+b,0),v=Object.entries(o[id]).map(([k,n])=>n+" "+vn(k).toLowerCase()).join(", ");return row(c,`<b>${eur(value({[id]:o[id]}))}</b><small>${conta(q)}</small>`,c.r+" · "+v)};
   if($("#rsort").value==="val"){ids.sort((a,b)=>value({[b]:o[b]})-value({[a]:o[a]}));$("#rList").innerHTML=ids.length?`<div class="lst">${ids.map(it).join("")}</div>`:"";return}
   const g={};ids.forEach(id=>{const k=setOf(BY[id]);(g[k]=g[k]||[]).push(id)});
-  $("#rList").innerHTML=META.sets.filter(s=>g[s.id]).map(s=>`<h3 class="grp" style="display:flex;justify-content:space-between;gap:10px"><span>${esc(setName(s.id))}</span><span>${g[s.id].reduce((a,id)=>a+Object.values(o[id]).reduce((x,y)=>x+y,0),0)} carte · ${eur(valIds(g[s.id]))}</span></h3><div class="lst">${g[s.id].sort((a,b)=>(isPromo(BY[a])-isPromo(BY[b]))||BY[a].n.localeCompare(BY[b].n)).map(it).join("")}</div>`).join("")}
+  $("#rList").innerHTML=META.sets.filter(s=>g[s.id]).map(s=>`<h3 class="grp" style="display:flex;justify-content:space-between;gap:10px"><span>${esc(setName(s.id))}</span><span>${(n=>n===1?"1 carta":n+" carte")(g[s.id].reduce((a,id)=>a+Object.values(o[id]).reduce((x,y)=>x+y,0),0))} · ${eur(valIds(g[s.id]))}</span></h3><div class="lst">${g[s.id].sort((a,b)=>(isPromo(BY[a])-isPromo(BY[b]))||BY[a].n.localeCompare(BY[b].n)).map(it).join("")}</div>`).join("")}
 $("#rq").oninput=renderRacc;$("#rsort").onchange=renderRacc;$("#rset").onchange=renderRacc;
 document.addEventListener("click",e=>{const b=e.target.closest(".it[data-id]");if(b&&!e.target.closest(".star"))openModal(BY[b.dataset.id])});
 
