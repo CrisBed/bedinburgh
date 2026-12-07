@@ -73,6 +73,8 @@ a{color:var(--red2)}
 <section class="view on" id="v-scan">
   <button class="big" id="scanBtn"><span class="ball" aria-hidden="true"></span>Scansiona una carta</button>
   <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+  <input type="file" id="imgs" accept="image/*" multiple hidden>
+  <button id="imgsBtn" style="width:100%;margin-top:8px">Carica immagini dal telefono o dal computer</button>
   <p class="muted small">Inquadra la carta intera, dritta e con buona luce: il numero in basso deve leggersi bene.</p>
   <div class="status" id="scanStatus" aria-live="polite"></div>
   <div id="scanCands"></div>
@@ -84,9 +86,9 @@ a{color:var(--red2)}
 
 <style>
 .sheet{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
-.sheet .hd{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px}
-.sheet img{width:110px;border-radius:8px;display:block}
-.ph{width:110px;aspect-ratio:63/88;border-radius:8px;background:repeating-linear-gradient(45deg,var(--line) 0 8px,transparent 8px 16px);display:grid;place-items:center;color:var(--mute);font-size:12px;text-align:center}
+.sheet .hd{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px}
+.sheet img{width:150px;border-radius:8px;display:block}
+.ph{width:150px;aspect-ratio:63/88;border-radius:8px;background:repeating-linear-gradient(45deg,var(--line) 0 8px,transparent 8px 16px);display:grid;place-items:center;color:var(--mute);font-size:12px;text-align:center}
 .sheet h2{font-size:30px}
 .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:600;font-size:14px;border:1px solid currentColor}
 .b-Top{color:var(--gold)}.b-Forte{color:var(--red2)}.b-Buona{color:var(--ok)}.b-Normale{color:var(--mute)}
@@ -101,7 +103,7 @@ a{color:var(--red2)}
 </style>
 
 <section class="view" id="v-racc">
-  <div class="row"><input id="rq" placeholder="Cerca nella raccolta" style="flex:1 1 200px"><select id="rsort" style="flex:0 1 200px"><option value="set">Per set e numero</option><option value="val">Per valore</option></select></div>
+  <div class="row"><input id="rq" placeholder="Cerca nella raccolta" style="flex:1 1 200px"><select id="rsort" style="flex:0 1 200px"><option value="set">Per set e numero</option><option value="val">Per valore</option></select><select id="rset" style="flex:0 1 220px"><option value="">Tutti i set</option></select></div>
   <p class="muted small" id="rInfo"></p>
   <div id="rList"></div>
 </section>
@@ -147,6 +149,7 @@ a{color:var(--red2)}
 </style>
 <section class="view" id="v-cont">
   <div class="kpi" id="kpi"></div>
+  <p class="muted small">Incassi e scambi contano solo quello che hai registrato con "L'ho venduta" o "L'ho scambiata". Il valore della raccolta usa il prezzo di oggi su Cardmarket di ogni carta che hai. Se un numero non torna, controlla i movimenti qui sotto: ognuno si può modificare o cancellare.</p>
   <h3 class="grp">Registra una spesa o una vendita</h3>
   <div class="add" id="spesaForm">
     <div><label for="sTipo">Che cosa</label><select id="sTipo"><option value="spesa">Spesa (buste, box, raccoglitore)</option><option value="vendita">Vendita di una carta</option></select></div>
@@ -183,6 +186,7 @@ function esci(){TOKEN=null;try{localStorage.removeItem("carte-token")}catch{};$(
 const VAR={N:"Normale",R:"Reverse",H:"Olografica"};
 const CODES={PFL:"me02",ASC:"me02.5",MEG:"me01",PBL:"me05",DLR:"me06",POR:"me03",CRI:"me04"};
 
+function imgUrl(c,size){return c&&c.im&&/^[a-z]{2}\/[A-Za-z0-9.\/-]+$/.test(c.im)?"https://assets.tcgdex.net/"+c.im+"/"+size+".webp":null}
 function price(c,v){if(!c||!c.p)return 0;const[avg,low,trend,a30,th]=c.p;if(v==="R"&&th)return th;return trend||avg||a30||0}
 function giudizio(c){const r=c.r||"",p=price(c);
   if(/speciale|Iper|Attack|Futuristic|RGB/i.test(r)||p>=20)return"Top";
@@ -205,7 +209,8 @@ function show(v){document.querySelectorAll(".tabs button").forEach(b=>b.setAttri
 /* scheda */
 function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((a,b)=>a+b,0),g=giudizio(c);
   const foto=opt.foto||MOV.slice().reverse().find(m=>m.card===c.i&&m.foto)?.foto;
-  const img=foto&&/^data:image\//.test(foto)?`<img src="${esc(foto)}" alt="Foto della carta">`:`<div class="ph">foto non ancora salvata</div>`;
+  const off=imgUrl(c,"high");
+  const img=off?`<img src="${esc(off)}" alt="${esc(c.nm)}" loading="lazy">`:foto&&/^data:image\//.test(foto)?`<img src="${esc(foto)}" alt="Foto della carta">`:`<div class="ph">foto non ancora salvata</div>`;
   const at=(c.ab||[]).map(a=>`<div class="atk"><b>Abilità: ${esc(a[0])}</b><br>${esc(a[1])}</div>`).join("")+(c.at||[]).map(a=>`<div class="atk"><b>${esc(a[0])}</b> ${esc(a[2]||"")}${a[3]?"<br>"+esc(a[3]):""}</div>`).join("")+(c.ef?`<div class="atk">${esc(c.ef)}</div>`:"");
   const vs=(c.va||"N").split("");
   return`<div class="hd">${img}<div><h2>${esc(c.nm)}</h2>
@@ -240,6 +245,7 @@ function bindSheet(el,c,foto){el.onclick=async e=>{const a=e.target.closest("[da
     try{e.target.disabled=true;await api("POST","/api/movimenti",{card:c.i,v,q:1,d:today(),t:a==="piu"?"entrata":"uscita",o:"Correzione",e:0});await carica();
       const oo=owned()[c.i]||{};el.querySelectorAll("[data-cnt]").forEach(x=>x.textContent=oo[x.dataset.cnt]||0);const h=el.querySelector("[data-have]");if(h)h.textContent=Object.values(oo).reduce((x,y)=>x+y,0);msg.textContent="Copie aggiornate."}
     catch{msg.textContent="Non salvato, riprova."}finally{e.target.disabled=false}return}
+  if((a==="sold"||a==="swap")&&e.target.dataset.ok!=="1"){e.target.dataset.ok="1";e.target.textContent="Tocca ancora per confermare";return}
   const base={card:c.i,v:g("v")||"N",q:1,d:today()};let m;
   if(a==="add")m={...base,t:"entrata",o:g("o"),e:Number(g("e"))||0,...(foto?{foto}:{})};
   if(a==="sold")m={...base,t:"uscita",o:"Vendita",e:Number(g("ue"))||0};
@@ -254,23 +260,37 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 
 /* scansione */
 $("#scanBtn").onclick=()=>$("#photo").click();
-$("#photo").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-  const st=$("#scanStatus");$("#scanCard").innerHTML="";$("#scanCands").innerHTML="";
+$("#imgsBtn").onclick=()=>$("#imgs").click();
+$("#photo").onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)leggi(f)};
+$("#imgs").onchange=e=>{const f=[...e.target.files].slice(0,30);e.target.value="";if(f.length)leggi(f)};
+async function riconosci(f){const blob=await shrink(f,1280,.85);
+  const r=await api("POST","/api/scan",{image:await toB64(blob)});
+  if(r.errore)return{err:"Non vedo una carta: riprova con più luce."};
+  let found=match(r);const letta=[r.nome,r.numero&&r.numero+"/"+(r.totale||"")].filter(Boolean).join(" ");
+  if(!found.length){const fuori=await cercaFuori(r);
+    if(!fuori.length)return{err:"Ho letto "+letta+", ma non la trovo in nessun set. Cercala a mano qui sotto."};
+    for(const o of fuori)await salvaFuori(o);found=fuori.map(o=>BY[o.c.i])}
+  return{found,r,letta}}
+function errMsg(err){return err&&err.code==="auth"?"Inserisci la password.":err&&err.code===503?"La scansione non è ancora attiva: manca la chiave Claude sul server.":err&&err.code===429?"Troppe scansioni di fila: aspetta un po'.":"Non sono riuscito a leggere la carta: riprova."}
+async function leggi(files){const st=$("#scanStatus");$("#scanCard").innerHTML="";$("#scanCands").innerHTML="";
   if(!TOKEN){$("#login").hidden=false;return}
-  st.textContent="Sto leggendo la carta...";
-  try{const blob=await shrink(f,1280,.85);lastPhoto=await thumb(f);
-    const r=await api("POST","/api/scan",{image:await toB64(blob)});
-    if(r.errore){st.textContent="Non vedo una carta: riprova con più luce.";return}
-    let found=match(r);const letta=[r.nome,r.numero&&r.numero+"/"+(r.totale||"")].filter(Boolean).join(" ");
-    if(!found.length){st.textContent="Ho letto "+letta+": la cerco in tutti i set...";
-      const fuori=await cercaFuori(r);
-      if(!fuori.length){st.textContent="Ho letto "+letta+", ma non la trovo in nessun set. Cercala a mano qui sotto.";return}
-      for(const o of fuori)await salvaFuori(o);found=fuori.map(o=>BY[o.c.i])}
-    const setDaFare=found.length===1&&SETS[found[0].s]?.ext&&!SETS[found[0].s]?.full?found[0].s:null;
-    st.textContent=found.length>1?"Ho trovato più carte possibili: scegli quella giusta.":"Carta riconosciuta.";
-    pick(found[0],r);if(setDaFare)prepSet(setDaFare,st);
-    if(found.length>1)$("#scanCands").innerHTML=`<div class="cands">${found.slice(0,6).map(c=>`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")}</div>`;
-  }catch(err){st.textContent=err.code==="auth"?"Inserisci la password.":err.code===503?"La scansione non è ancora attiva: manca la chiave Claude sul server.":err.code===429?"Troppe scansioni di fila: aspetta un po'.":"Non sono riuscito a leggere la carta: riprova."}};
+  if(files.length===1){st.textContent="Sto leggendo la carta...";
+    try{lastPhoto=await thumb(files[0]);const x=await riconosci(files[0]);if(x.err){st.textContent=x.err;return}
+      const found=x.found,setDaFare=found.length===1&&SETS[found[0].s]?.ext&&!SETS[found[0].s]?.full?found[0].s:null;
+      st.textContent=found.length>1?"Ho trovato più carte possibili: scegli quella giusta.":"Carta riconosciuta.";
+      pick(found[0],x.r);if(setDaFare)prepSet(setDaFare,st);
+      if(found.length>1)$("#scanCands").innerHTML=`<div class="cands">${found.slice(0,6).map(c=>`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")}</div>`}
+    catch(err){st.textContent=errMsg(err)}
+    return}
+  lastPhoto=null;const out=[],sets=new Set();
+  for(let k=0;k<files.length;k++){st.textContent=`Leggo l'immagine ${k+1} di ${files.length}...`;
+    try{const x=await riconosci(files[k]);if(x.err){out.push(`<p class="muted small">Immagine ${k+1}: ${esc(x.err)}</p>`);continue}
+      const c=x.found[0];if(SETS[c.s]?.ext&&!SETS[c.s]?.full)sets.add(c.s);
+      out.push(`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}${x.found.length>1?" (controlla)":""}</button>`)}
+    catch(err){if(err&&err.code==="auth")break;out.push(`<p class="muted small">Immagine ${k+1}: ${esc(errMsg(err))}</p>`)}}
+  $("#scanCands").innerHTML=`<div class="cands">${out.join("")}</div>`;
+  st.textContent=`Ho letto ${files.length} immagini. Tocca ogni carta per vederla e aggiungerla alla raccolta.`;
+  for(const id of sets)await prepSet(id,st)}
 $("#scanCands").onclick=e=>{const id=e.target.closest("[data-id]")?.dataset.id;if(!id)return;pick(BY[id]);const sid=BY[id].s;if(SETS[sid]?.ext&&!SETS[sid]?.full)prepSet(sid,$("#scanStatus"))};
 function pick(c,r){const el=$("#scanCard");el.innerHTML=`<div class="sheet">${sheet(c,{foto:lastPhoto})}</div>`;
   if(r?.variante){const s=el.querySelector('[data-k="v"]'),v=/rev/i.test(r.variante)?"R":/olo/i.test(r.variante)?"H":"N";if([...s.options].some(o=>o.value===v))s.value=v}
@@ -292,7 +312,7 @@ async function prepSet(id,st){const s=SETS[id];if(!TOKEN||!s||s.full)return;
   catch(e){st.textContent=base+(e.code===409?" Il catalogo del set è già in preparazione.":" Il catalogo completo del set non si è scaricato, riprovo alla prossima scansione.")}}
 function unisci(c,set){if(!c||!c.i)return;if(set&&!SETS[set.id]){SETS[set.id]=set;META.sets.push(set)}if(!BY[c.i]){CAT.push(c);BY[c.i]=c}}
 function conv(d){const cm=(d.pricing||{}).cardmarket||{},v=d.variants||{};
-  const c={i:d.id,s:d.set.id,n:d.localId,nm:d.name,c:d.category,r:d.rarity,ext:1};
+  const c={i:d.id,s:d.set.id,n:d.localId,nm:d.name,c:d.category,r:d.rarity,ext:1};if(d.image)c.im=String(d.image).replace("https://assets.tcgdex.net/","");
   [["hp","hp"],["st","stage"],["sx","suffix"],["ev","evolveFrom"],["rt","retreat"],["il","illustrator"],["tt","trainerType"],["et","energyType"],["ef","effect"],["rg","regulationMark"]].forEach(([k,kk])=>{if(d[kk]!=null&&d[kk]!=="")c[k]=d[kk]});
   if(d.types)c.ty=d.types;
   if(d.attacks)c.at=d.attacks.map(a=>[a.name,(a.cost||[]).map(x=>x[0]).join(""),a.damage,a.effect]);
@@ -324,14 +344,17 @@ $("#qRes").onclick=e=>{const id=e.target.closest("[data-id]")?.dataset.id;if(id)
 
 /* raccolta */
 const row=(c,right,sub)=>`<button class="it" data-id="${esc(c.i)}"><span class="n">${esc(c.n)}</span><span>${esc(c.nm)}<small>${esc(sub)}</small></span><span class="r">${right}</span></button>`;
-function renderRacc(){const o=owned(),t=norm($("#rq").value);let ids=Object.keys(o).filter(id=>BY[id]&&(!t||norm(BY[id].nm).includes(t)));
+function renderRacc(){const o=owned(),t=norm($("#rq").value),rs=$("#rset"),cur=rs.value;
+  const mine=[...new Set(Object.keys(o).filter(id=>BY[id]).map(id=>BY[id].s))];
+  rs.innerHTML=`<option value="">Tutti i set</option>`+META.sets.filter(x=>mine.includes(x.id)).map(x=>`<option value="${esc(x.id)}"${x.id===cur?" selected":""}>${esc(x.name.trim())}</option>`).join("");
+  let ids=Object.keys(o).filter(id=>BY[id]&&(!t||norm(BY[id].nm).includes(t))&&(!rs.value||BY[id].s===rs.value));
   const tot=ids.reduce((a,id)=>a+Object.values(o[id]).reduce((x,y)=>x+y,0),0);
   $("#rInfo").textContent=ids.length?`${ids.length} carte diverse, ${tot} in tutto.`:"La raccolta è vuota: scansiona la prima carta.";
   const it=id=>{const c=BY[id],q=Object.values(o[id]).reduce((a,b)=>a+b,0),v=Object.entries(o[id]).map(([k,n])=>n+" "+VAR[k].toLowerCase()).join(", ");return row(c,`<b>${eur(value({[id]:o[id]}))}</b><small>${q} ${q>1?"copie":"copia"}</small>`,c.r+" · "+v)};
   if($("#rsort").value==="val"){ids.sort((a,b)=>value({[b]:o[b]})-value({[a]:o[a]}));$("#rList").innerHTML=ids.length?`<div class="lst">${ids.map(it).join("")}</div>`:"";return}
   const g={};ids.forEach(id=>(g[BY[id].s]=g[BY[id].s]||[]).push(id));
   $("#rList").innerHTML=META.sets.filter(s=>g[s.id]).map(s=>`<h3 class="grp">${esc(s.name.trim())}</h3><div class="lst">${g[s.id].sort((a,b)=>BY[a].n.localeCompare(BY[b].n)).map(it).join("")}</div>`).join("")}
-$("#rq").oninput=renderRacc;$("#rsort").onchange=renderRacc;
+$("#rq").oninput=renderRacc;$("#rsort").onchange=renderRacc;$("#rset").onchange=renderRacc;
 document.addEventListener("click",e=>{const b=e.target.closest(".it[data-id]");if(b&&!e.target.closest(".star"))openModal(BY[b.dataset.id])});
 
 /* mancanti */
@@ -365,12 +388,34 @@ function renderCont(){let spesi=0,inc=0,dato=0,ric=0;
     if(m.t==="uscita"&&m.o==="Scambio")dato+=c?price(c,m.v):m.e||0;
     if(m.t==="entrata"&&m.o==="Scambio")ric+=c?price(c,m.v):0}
   const val=value(owned()),bil=val+inc-spesi,sw=ric-dato;
-  $("#kpi").innerHTML=[["Soldi spesi",eur(spesi),""],["Incassato con le vendite",eur(inc),""],["Guadagno con gli scambi",eur(sw),sw>=0?"pos":"neg"],["Valore della raccolta",eur(val),""],["Bilancio: valore più incassi meno spese",eur(bil),bil>=0?"pos":"neg"]].map(k=>`<div><b class="${k[2]}">${k[1]}</b><span>${k[0]}</span></div>`).join("");
+  $("#kpi").innerHTML=[["Soldi spesi (buste, box e carte comprate)",eur(spesi),""],["Incassato con le vendite registrate",eur(inc),""],["Guadagno con gli scambi registrati",eur(sw),sw>=0?"pos":"neg"],["Valore della raccolta: quanto varrebbero oggi le carte che hai",eur(val),""],["Bilancio: valore più incassi meno spese",eur(bil),bil>=0?"pos":"neg"]].map(k=>`<div><b class="${k[2]}">${k[1]}</b><span>${k[0]}</span></div>`).join("");
   const mv=MOV.slice().sort((a,b)=>(b.d||"").localeCompare(a.d||""));
   $("#movList").innerHTML=mv.length?mv.slice(0,200).map(m=>{const c=BY[m.card],nm=c?c.nm+" "+c.n:(m.note||"Spesa");
     const lab=m.t==="spesa"?"Spesa":m.t==="entrata"?"Entrata · "+m.o:"Uscita · "+m.o;
-    return`<div class="it" style="grid-template-columns:96px minmax(0,1fr) auto 44px"><span class="n">${esc((m.d||"").split("-").reverse().join("/"))}</span><span>${esc(nm)}<small>${esc(lab)}</small></span><span class="r">${m.e?eur(m.e):""}</span><button class="star" data-del="${esc(m._id)}" aria-label="Cancella movimento" style="color:var(--mute)">✕</button></div>`}).join(""):`<p class="muted" style="padding:12px">Nessun movimento.</p>`}
-$("#movList").onclick=async e=>{const id=e.target.closest("[data-del]")?.dataset.del;if(!id||!TOKEN)return;
+    return`<div class="it" style="grid-template-columns:96px minmax(0,1fr) auto 44px 44px"><span class="n">${esc((m.d||"").split("-").reverse().join("/"))}</span><span>${esc(nm)}<small>${esc(lab)}${m.q>1?" · "+m.q+" copie":""}</small></span><span class="r">${m.e?eur(m.e):""}</span><button class="star" data-edit="${esc(m._id)}" aria-label="Modifica movimento" style="color:var(--mute)">✎</button><button class="star" data-del="${esc(m._id)}" aria-label="Cancella movimento" style="color:var(--mute)">✕</button></div>`}).join(""):`<p class="muted" style="padding:12px">Nessun movimento.</p>`}
+function editMov(m){const c=BY[m.card],b=$("#mBody"),sel=(k,opts,cur)=>`<select data-k="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
+  const origini=["Busta","Acquisto","Scambio","Regalo","Trovata","Vendita","Correzione"].map(x=>[x,x]);
+  b.innerHTML=`<h2>Modifica movimento</h2><p class="muted">${esc(c?c.nm+" · "+setName(c.s)+" "+c.n:(m.note||"Spesa"))}</p>
+   <div class="add">
+    <div><label>Data</label><input data-k="d" type="date" value="${esc(m.d||"")}"></div>
+    ${m.t==="spesa"?"":`<div><label>Tipo</label>${sel("t",[["entrata","Entrata: la carta arriva"],["uscita","Uscita: la carta va via"]],m.t)}</div>
+    <div><label>Come</label>${sel("o",origini,m.o)}</div>
+    <div><label>Variante</label>${sel("v",Object.entries(VAR),m.v)}</div>
+    <div><label>Copie</label><input data-k="q" type="number" min="1" max="99" step="1" value="${m.q||1}"></div>`}
+    <div><label>Euro</label><input data-k="e" type="number" inputmode="decimal" min="0" step="0.01" value="${m.e||0}"></div>
+    <div><label>Nota</label><input data-k="note" value="${esc(m.note||"")}"></div>
+   </div>
+   <div class="row" style="margin-top:10px"><button class="pri" data-act="savemov">Salva</button><span class="muted small" data-msg aria-live="polite"></span><button data-act="close" style="margin-left:auto">Chiudi</button></div>`;
+  b.onclick=async e=>{const a=e.target.closest("[data-act]")?.dataset.act;if(!a)return;if(a==="close")return closeModal();
+    const g=k=>b.querySelector(`[data-k="${k}"]`)?.value,msg=b.querySelector("[data-msg]");
+    const n={t:g("t")||m.t,d:g("d")||m.d,e:Number(g("e"))||0,note:g("note")||""};
+    if(m.t!=="spesa")Object.assign(n,{card:m.card,o:g("o"),v:g("v"),q:Number(g("q"))||1});
+    try{e.target.disabled=true;await api("PUT","/api/movimenti/"+encodeURIComponent(m._id),n);await carica();closeModal()}
+    catch{msg.textContent="Non salvato, riprova."}finally{e.target.disabled=false}};
+  $("#modal").classList.add("on")}
+$("#movList").onclick=async e=>{const ed=e.target.closest("[data-edit]")?.dataset.edit;if(ed&&TOKEN){const m=MOV.find(x=>x._id===ed);if(m)editMov(m);return}
+  const id=e.target.closest("[data-del]")?.dataset.del;if(!id||!TOKEN)return;
+
   const b=e.target.closest("button");if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Sì?";b.style.color="var(--red2)";return}
   try{await api("DELETE","/api/movimenti/"+encodeURIComponent(id));await carica()}catch{}};
 $("#sSave").onclick=async()=>{const e=Number($("#sEuro").value);if(!TOKEN||!(e>0))return;const t=$("#sTipo").value;

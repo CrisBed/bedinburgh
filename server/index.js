@@ -158,6 +158,17 @@ app.post("/api/movimenti", auth, async (req, res) => {
   res.json({ id });
 });
 
+app.put("/api/movimenti/:id", auth, async (req, res) => {
+  const id = String(req.params.id).slice(0, 60);
+  const old = await pool.query("select data from movimenti where id = $1", [id]);
+  if (!old.rowCount) return res.status(404).json({ errore: "movimento non trovato" });
+  const m = pulisci(req.body);
+  if (!m) return res.status(400).json({ errore: "dati non validi" });
+  if (!m.foto && old.rows[0].data.foto) m.foto = old.rows[0].data.foto;
+  await pool.query("update movimenti set data = $2 where id = $1", [id, m]);
+  res.json({ ok: true });
+});
+
 app.delete("/api/movimenti/:id", auth, async (req, res) => {
   await pool.query("delete from movimenti where id = $1", [String(req.params.id).slice(0, 60)]);
   res.json({ ok: true });
@@ -180,6 +191,7 @@ async function tcg(path) { const r = await fetch(TCG + path); if (!r.ok) throw n
 function conv(d) {
   const cm = (d.pricing || {}).cardmarket || {}, v = d.variants || {};
   const c = { i: d.id, s: d.set.id, n: d.localId, nm: d.name, c: d.category, r: d.rarity, ext: 1 };
+  if (d.image) c.im = String(d.image).replace("https://assets.tcgdex.net/", "");
   for (const [k, kk] of [["hp","hp"],["st","stage"],["sx","suffix"],["ev","evolveFrom"],["rt","retreat"],["il","illustrator"],["tt","trainerType"],["et","energyType"],["ef","effect"],["rg","regulationMark"]])
     if (d[kk] != null && d[kk] !== "") c[k] = d[kk];
   if (d.types) c.ty = d.types;
