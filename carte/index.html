@@ -64,12 +64,12 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout{display:non
  <p style="margin:0">Scansioni le tue carte con il telefono, vedi quanto valgono, quali ti mancano e quali doppie puoi scambiare con gli amici. L'ha creata Gabriel.</p>
 </div>
 <form id="login" class="note" hidden style="display:grid;gap:8px;max-width:440px">
- <div data-lp="ami" style="display:grid;gap:6px"><b>Entra</b><label for="lcod" class="small">I tuoi 4 numeri</label><input id="lcod" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></div>
- <div data-lp="isc" hidden style="display:grid;gap:6px"><b>Iscriviti</b><label for="inome" class="small">Il tuo nome</label><input id="inome" maxlength="30" autocomplete="name"><label for="imail" class="small">Mail di un genitore</label><input id="imail" type="email" autocomplete="email"><label for="icod" class="small">Scegli 4 numeri: ti serviranno per entrare</label><input id="icod" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><label class="small" style="display:flex;gap:8px;align-items:flex-start"><input id="icons" type="checkbox" style="width:auto;min-height:auto;margin-top:3px"> Sono il genitore, oppure il genitore mi ha dato il permesso di iscrivermi.</label><span class="muted small">L'iscrizione la approva Gabriel. Salviamo solo nome, mail del genitore e i 4 numeri, per l'accesso e per avvisi su questa app.</span></div>
+ <div data-lp="ami" style="display:grid;gap:6px"><b>Entra</b><label for="lmail" class="small">Mail del genitore</label><input id="lmail" type="email" autocomplete="username"><label for="lcod" class="small">I tuoi 4 numeri</label><input id="lcod" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></div>
+ <div data-lp="isc" hidden style="display:grid;gap:6px"><b>Iscriviti</b><label for="inome" class="small">Il tuo nome</label><input id="inome" maxlength="30" autocomplete="name"><label for="imail" class="small">Mail di un genitore</label><input id="imail" type="email" autocomplete="email"><label for="icod" class="small">Scegli 4 numeri: ti serviranno per entrare</label><input id="icod" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><label class="small" style="display:flex;gap:8px;align-items:flex-start"><input id="icons" type="checkbox" style="width:auto;min-height:auto;margin-top:3px"> Sono il genitore, oppure il genitore mi ha dato il permesso di iscrivermi.</label><span class="muted small">L'iscrizione la approva Gabriel. Per entrare userai la mail del genitore e i tuoi 4 numeri. Salviamo solo nome, mail e numeri, per l'accesso e per avvisi su questa app.</span></div>
  <div data-lp="gab" hidden style="display:grid;gap:6px"><b>Accesso di Gabriel</b><label for="pw" class="small">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
  <button class="pri" id="loginBtn">Entra</button><span class="small" id="loginMsg" aria-live="polite"></span>
  <div class="small" style="display:flex;flex-wrap:wrap;gap:6px 16px">
-  <a href="#" data-lm="ami" data-lmt>Ho già l'account</a><a href="#" data-lm="isc" data-lmt>Prima volta? Iscriviti</a><a href="gabriel/">Guarda la raccolta di Gabriel</a><a href="#" data-lm="gab" data-lmt class="muted">Accesso di Gabriel</a>
+  <a href="#" data-lm="ami" data-lmt>Ho già l'account</a><a href="#" data-lm="isc" data-lmt>Prima volta? Iscriviti</a><a href="#" id="dimenticati">Ho dimenticato i numeri</a><a href="gabriel/">Guarda la raccolta di Gabriel</a><a href="#" data-lm="gab" data-lmt class="muted">Accesso di Gabriel</a>
  </div>
 </form></div>
 
@@ -193,7 +193,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout{display:non
 
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07i";
+const VER="2026-12-07j";
 fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s);
@@ -478,6 +478,7 @@ async function loadMe(){try{ME=await api("GET","/api/me")}catch{ME=null}
 function fuori(on){document.body.classList.toggle("fuori",on);$("#benvenuto").hidden=!on}
 function loginMode(m){LM=m;document.querySelectorAll("[data-lm]").forEach(b=>b.hidden=b.dataset.lm===m);
   document.querySelectorAll("[data-lp]").forEach(p=>p.hidden=p.dataset.lp!==m);$("#loginBtn").textContent=m==="isc"?"Mandami l'iscrizione":"Entra";$("#loginMsg").textContent=""}
+$("#dimenticati").onclick=e=>{e.preventDefault();$("#loginMsg").textContent="Chiedi a Gabriel: ti dà 4 numeri nuovi in un attimo."};
 document.querySelectorAll("[data-lm]").forEach(b=>b.onclick=e=>{e.preventDefault();loginMode(b.dataset.lm);$("#login").hidden=false});
 /* amici: scambi possibili e console di Gabriel */
 async function renderAmici(){const box=$("#amList"),o=owned();
@@ -492,9 +493,11 @@ async function renderAmici(){const box=$("#amList"),o=owned();
   catch{box.innerHTML=`<p class="muted">Non riesco a caricare gli amici: riprova.</p>`}
   const adm=$("#amAdmin");adm.hidden=!(ME&&ME.admin);if(adm.hidden)return;
   try{const u=await api("GET","/api/admin/utenti"),lab={attesa:"in attesa",attivo:"attivo",rifiutato:"rifiutato",sospeso:"sospeso"};
-    $("#amUtenti").innerHTML=u.utenti.length?u.utenti.map(x=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(x.nome)}<small>${esc(lab[x.stato]||x.stato)} · mail genitore ${esc(x.email)} · scansioni ${x.scansioni} su ${u.limite}</small></span><span class="r">${x.stato!=="attivo"?`<button data-ua="attivo" data-uid="${esc(x.id)}">Approva</button>`:`<button data-ua="sospeso" data-uid="${esc(x.id)}">Sospendi</button>`}${x.stato==="attesa"?` <button data-ua="rifiutato" data-uid="${esc(x.id)}">Rifiuta</button>`:""}</span></div>`).join(""):`<p class="muted" style="padding:12px">Nessuna iscrizione.</p>`}
+    $("#amUtenti").innerHTML=u.utenti.length?u.utenti.map(x=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(x.nome)}<small>${esc(lab[x.stato]||x.stato)} · mail genitore ${esc(x.email)} · scansioni ${x.scansioni} su ${u.limite}</small></span><span class="r">${x.stato!=="attivo"?`<button data-ua="attivo" data-uid="${esc(x.id)}">Approva</button>`:`<button data-ua="sospeso" data-uid="${esc(x.id)}">Sospendi</button>`}${x.stato==="attesa"?` <button data-ua="rifiutato" data-uid="${esc(x.id)}">Rifiuta</button>`:` <button data-un="${esc(x.id)}">Nuovi numeri</button>`}</span></div>`).join(""):`<p class="muted" style="padding:12px">Nessuna iscrizione.</p>`}
   catch{$("#amUtenti").innerHTML=`<p class="muted" style="padding:12px">Console non disponibile.</p>`}}
-$("#amUtenti").onclick=async e=>{const b=e.target.closest("[data-ua]");if(!b)return;
+$("#amUtenti").onclick=async e=>{const n=e.target.closest("[data-un]");
+  if(n){try{n.disabled=true;const r=await api("POST","/api/admin/utenti/"+encodeURIComponent(n.dataset.un)+"/numeri");n.outerHTML=`<b>Numeri nuovi: ${esc(r.numeri)}</b>`}catch{n.disabled=false}return}
+  const b=e.target.closest("[data-ua]");if(!b)return;
   try{b.disabled=true;await api("PUT","/api/admin/utenti/"+encodeURIComponent(b.dataset.uid),{stato:b.dataset.ua});await renderAmici()}catch{b.disabled=false}};
 function render(){$("#totVal").textContent=eur(value(owned()));const v=document.querySelector(".view.on").id;
   if(v==="v-amic")renderAmici();if(v==="v-racc")renderRacc();if(v==="v-manc")renderManc();if(v==="v-scam")renderScam();if(v==="v-cont")renderCont()}
@@ -509,7 +512,7 @@ function render(){$("#totVal").textContent=eur(value(owned()));const v=document.
   $("#login").onsubmit=async e=>{e.preventDefault();const m=$("#loginMsg");m.textContent="Controllo...";
     try{if(LM==="isc"){await api("POST","/api/iscrizione",{nome:$("#inome").value,codice:$("#icod").value,email:$("#imail").value,consenso:$("#icons").checked});
         m.textContent="Iscrizione mandata. Quando Gabriel la approva, entri con i tuoi 4 numeri.";loginMode("ami");m.textContent="Iscrizione mandata. Quando Gabriel la approva, entri con i tuoi 4 numeri.";["#inome","#icod","#imail"].forEach(x=>$(x).value="");$("#icons").checked=false;return}
-      const j=await api("POST","/api/login",LM==="ami"?{codice:$("#lcod").value}:{password:$("#pw").value});
+      const j=await api("POST","/api/login",LM==="ami"?{email:$("#lmail").value,codice:$("#lcod").value}:{password:$("#pw").value});
       TOKEN=j.token;try{localStorage.setItem("carte-token",TOKEN)}catch{};["#pw","#lcod"].forEach(x=>$(x).value="");$("#login").hidden=true;fuori(false);m.textContent="";await carica();await loadMe()}
     catch(err){m.textContent=err.msg||"Server non raggiungibile."}};
   $("#logout").onclick=esci;

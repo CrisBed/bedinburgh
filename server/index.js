@@ -19,7 +19,7 @@ async function init() {
   await pool.query(`create table if not exists carte (id text primary key, data jsonb not null, creato timestamptz default now())`);
   await pool.query(`create table if not exists utenti (id text primary key, nome text not null, codice text not null, email text not null, stato text not null default 'attesa', scansioni int not null default 0, creato timestamptz not null default now())`);
   await pool.query(`alter table utenti add column if not exists chiave text`);
-  await pool.query(`create unique index if not exists utenti_chiave on utenti (chiave)`);
+  await pool.query(`drop index if exists utenti_chiave`);
   // ogni dato personale ha un proprietario: i dati di prima sono di Gabriel
   for (const t of ["movimenti", "desideri", "assegna"]) await pool.query(`alter table ${t} add column if not exists owner text not null default 'gabriel'`);
   for (const t of ["desideri", "assegna"]) await pool.query(`do $$ begin
@@ -125,12 +125,14 @@ app.get("/health", (req, res) => res.json({ ok: true }));
 app.post("/api/login", async (req, res) => {
   if (limit("login:" + ip(req), 10, 15 * 60e3)) return res.status(429).json({ errore: "troppi tentativi, riprova tra 15 minuti" });
   if (!PASS) return res.status(503).json({ errore: "password non impostata" });
-  if (req.body?.codice !== undefined && req.body?.nome === undefined) {
-    const r = await pool.query("select id, stato from utenti where chiave = $1", [chiave(String(req.body.codice))]);
-    if (!r.rowCount) return res.status(401).json({ errore: "codice sbagliato" });
-    if (r.rows[0].stato === "attesa") return res.status(403).json({ errore: "iscrizione in attesa: Gabriel deve ancora approvarla" });
-    if (r.rows[0].stato !== "attivo") return res.status(403).json({ errore: "accesso non attivo" });
-    return res.json({ token: token(r.rows[0].id) });
+  if (req.body?.email !== undefined) {
+    // mail del genitore + 4 numeri: con la stessa mail possono esserci piu figli, ognuno con i suoi numeri
+    const r = await pool.query("select id, codice, stato from utenti where email = $1", [String(req.body.email).trim().toLowerCase()]);
+    const u = r.rows.find(x => okCodice(String(req.body.codice || ""), x.codice));
+    if (!u) return res.status(401).json({ errore: "mail o numeri sbagliati" });
+    if (u.stato === "attesa") return res.status(403).json({ errore: "iscrizione in attesa: Gabriel deve ancora approvarla" });
+    if (u.stato !== "attivo") return res.status(403).json({ errore: "accesso non attivo" });
+    return res.json({ token: token(u.id) });
   }
   if (req.body?.nome !== undefined) {
     const id = slug(req.body.nome), r = await pool.query("select codice, stato from utenti where id = $1", [id]);
@@ -153,9 +155,9 @@ app.post("/api/iscrizione", async (req, res) => {
   if (!/^\d{4}$/.test(codice)) return res.status(400).json({ errore: "il codice deve essere di 4 cifre" });
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ errore: "mail non valida" });
   if (req.body?.consenso !== true) return res.status(400).json({ errore: "serve il consenso del genitore" });
-  const k = chiave(codice);
-  if ((await pool.query("select 1 from utenti where chiave = $1", [k])).rowCount) return res.status(409).json({ errore: "questi 4 numeri sono gia usati da un altro: scegline altri" });
-  const r = await pool.query("insert into utenti (id, nome, codice, email, chiave) values ($1, $2, $3, $4, $5) on conflict (id) do nothing", [id, nome, hashCodice(codice), email, k]);
+  const stessi = await pool.query("select codice from utenti where email = $1", [email]);
+  if (stessi.rows.some(x => okCodice(codice, x.codice))) return res.status(409).json({ errore: "con questa mail c'e gia un account con questi numeri: scegline altri" });
+  const r = await pool.query("insert into utenti (id, nome, codice, email) values ($1, $2, $3, $4) on conflict (id) do nothing", [id, nome, hashCodice(codice), email]);
   if (!r.rowCount) return res.status(409).json({ errore: "questo nome c'e gia: scegline un altro, per esempio con l'iniziale del cognome" });
   console.log("iscrizione nuova", id);
   res.json({ ok: true });
@@ -166,6 +168,13 @@ app.get("/api/me", auth, (req, res) => res.json({ u: req.u, nome: req.admin ? "G
 app.get("/api/admin/utenti", auth, admin, async (req, res) => {
   const r = await pool.query("select id, nome, email, stato, scansioni, creato from utenti order by creato desc");
   res.json({ utenti: r.rows, limite: FREE_SCANS });
+});
+// numeri dimenticati: Gabriel genera 4 numeri nuovi e li passa all'amico
+app.post("/api/admin/utenti/:id/numeri", auth, admin, async (req, res) => {
+  const n = String(crypto.randomInt(0, 10000)).padStart(4, "0");
+  const r = await pool.query("update utenti set codice = $2 where id = $1", [String(req.params.id).slice(0, 30), hashCodice(n)]);
+  if (!r.rowCount) return res.status(404).json({ errore: "utente non trovato" });
+  res.json({ numeri: n });
 });
 app.put("/api/admin/utenti/:id", auth, admin, async (req, res) => {
   const stato = String(req.body?.stato || "");
