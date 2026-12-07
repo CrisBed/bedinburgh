@@ -95,6 +95,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 <section class="view on" id="v-scan">
   <div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="aggApp" style="min-height:34px;font-size:14px">&#x21bb; Aggiorna app</button></div>
   <button class="big" id="scanBtn"><span class="ball" aria-hidden="true"></span>Scansiona una carta</button>
+  <button id="checkBtn" style="width:100%;margin-top:8px">&#x1F50D; Quanto vale? Controlla una carta senza aggiungerla</button>
   <input type="file" id="photo" accept="image/*" capture="environment" hidden>
   <input type="file" id="imgs" accept="image/*" multiple hidden>
   <button id="imgsBtn" style="width:100%;margin-top:8px">Carica immagini dal telefono o dal computer</button>
@@ -107,6 +108,8 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
   <h3 style="font-size:22px;margin:22px 0 8px">Oppure cerca a mano</h3>
   <input id="q" placeholder="Nome della carta, per esempio Charizard" autocomplete="off">
   <div id="qRes" class="cands"></div>
+  <button id="qWeb" style="width:100%;margin-top:8px" hidden>Cerca su tutte le carte Pokémon (online)</button>
+  <div id="qWebRes" class="cands"></div>
 </section>
 
 <style>
@@ -223,7 +226,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07x";
+const VER="2026-12-07y";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",e=>{if(e.target.closest(".aggApp"))location.replace(location.pathname+"?v="+Date.now()+location.hash)});
@@ -287,6 +290,7 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
    <div class="muted">${esc(setName(c.s))} · n. ${esc(num(c))}</div>
    <div style="margin:6px 0"><span class="badge b-${g}">${g}</span> <span class="muted small">${esc(c.r)}</span></div>
    <div class="muted small">${esc([c.c,(c.ty||[]).join(", "),c.st,c.tt,c.hp?"PV "+c.hp:""].filter(Boolean).join(" · "))}</div></div></div>
+  <div class="note" style="margin:10px 0">${have?`<b>Ce l'hai già:</b> ${have===1?"1 carta":have+" carte"}${have>1?", quindi "+(have-1)+(have-1===1?" doppia":" doppie"):""}.`:`<b>Non ce l'hai.</b>${Object.keys(owned()).some(id=>BY[id]&&setOf(BY[id])===setOf(c))?" Ti manca per completare "+esc(setName(setOf(c)))+".":""}`}<br><span class="small">Prezzo per versione: ${vs.map(v=>esc(vn(v))+" "+eur(price(c,v))).join(" · ")}</span></div>
   <div class="kv">
    <div><b>${eur(price(c))}</b><span>valore oggi (tendenza)</span></div>
    <div><b>${eur(c.p?.[0])}</b><span>prezzo medio di vendita</span></div>
@@ -349,7 +353,9 @@ $("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 
 /* scansione */
-$("#scanBtn").onclick=()=>$("#photo").click();
+let CHECK=false;
+$("#scanBtn").onclick=()=>{CHECK=false;$("#photo").click()};
+$("#checkBtn").onclick=()=>{CHECK=true;$("#photo").click()};
 $("#imgsBtn").onclick=()=>$("#imgs").click();
 $("#photo").onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)leggi(f)};
 $("#imgs").onchange=e=>{const f=[...e.target.files].slice(0,30);e.target.value="";if(f.length)leggi(f)};
@@ -392,7 +398,7 @@ async function leggi(files){const st=$("#scanStatus");$("#scanCard").innerHTML="
   st.textContent=`Ho letto ${files.length} immagini. Tocca ogni carta per vederla e aggiungerla alla raccolta.`;
   for(const id of sets)await prepSet(id,st)}
 $("#scanCands").onclick=e=>{const id=e.target.closest("[data-id]")?.dataset.id;if(!id)return;pick(BY[id]);const sid=BY[id].s;if(SETS[sid]?.ext&&!SETS[sid]?.full)prepSet(sid,$("#scanStatus"))};
-function pick(c,r){const el=$("#scanCard");el.innerHTML=`<div class="sheet">${sheet(c,{foto:lastPhoto})}</div>`;
+function pick(c,r){const el=$("#scanCard");el.innerHTML=`<div class="sheet">${CHECK?`<div class="note" style="margin:0 0 10px"><b>Solo controllo:</b> questa carta non è stata aggiunta alla raccolta. Se la prendi, tocca Aggiungi alla raccolta qui sotto.</div>`:""}${sheet(c,{foto:lastPhoto})}</div>`;
   if(r?.variante){const s=el.querySelector('[data-k="v"]'),rv=String(r.variante).toLowerCase(),nv=rv.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
     const sp=(c.vx||[]).find(x=>nv.includes(x[0].split(".")[1]));let v=sp?sp[0]:/rev/.test(rv)?"R":/olo|holo/.test(rv)?"H":"N";
     if([...s.options].some(o=>o.value===v))s.value=v;
@@ -464,7 +470,13 @@ function toB64(b){return new Promise(r=>{const fr=new FileReader();fr.onload=()=
 async function thumb(f){const b=await shrink(f,260,.6);return await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}
 
 /* ricerca a mano */
-$("#q").oninput=()=>{const t=norm($("#q").value);$("#qRes").innerHTML=t.length<2?"":CAT.filter(c=>norm(c.nm).includes(t)).slice(0,12).map(c=>`<button data-id="${esc(c.i)}">${esc(dn(c))} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")};
+$("#q").oninput=()=>{const t=norm($("#q").value);$("#qWeb").hidden=t.length<3;$("#qWebRes").innerHTML="";$("#qRes").innerHTML=t.length<2?"":CAT.filter(c=>norm(c.nm).includes(t)).slice(0,12).map(c=>`<button data-id="${esc(c.i)}">${esc(dn(c))} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")};
+$("#qWeb").onclick=async()=>{const q=$("#q").value.trim(),el=$("#qWebRes");if(q.length<3)return;el.innerHTML='<span class="muted small">Cerco in tutti i set…</span>';
+  let l=[];for(const lang of["it","en"]){try{const x=await tcgGet(lang+"/cards?name="+encodeURIComponent(q));if(Array.isArray(x)&&x.length){l=x.map(y=>({...y,lang}));break}}catch{}}
+  if(!l.length){el.innerHTML='<span class="muted small">Non ho trovato carte con questo nome. Prova a scriverlo in inglese o solo la prima parola.</span>';return}
+  el.innerHTML=`<p class="muted small">${l.length>40?"Le prime 40 di "+l.length+": scrivi un nome più preciso per restringere.":l.length+" carte trovate. Tocca quella giusta per vedere quanto vale."}</p>`+l.slice(0,40).map(x=>`<button data-web="${esc(x.lang+"|"+x.id)}" style="display:flex;gap:8px;align-items:center;text-align:left">${x.image?`<img src="${esc(x.image)}/low.webp" alt="" loading="lazy" style="width:44px;border-radius:4px">`:""}<span>${esc(x.name)}<br><small class="muted">${esc(x.id.replace(/-[^-]*$/,""))} · n. ${esc(x.localId)}</small></span></button>`).join("")};
+$("#qWebRes").onclick=async e=>{const b=e.target.closest("[data-web]");if(!b)return;const[lang,id]=b.dataset.web.split("|"),st=$("#scanStatus");st.textContent="Apro la carta…";
+  try{const o=conv(await tcgGet(lang+"/cards/"+encodeURIComponent(id)),lang);await salvaFuori(o);lastPhoto=null;$("#scanCands").innerHTML="";st.textContent="";pick(BY[o.c.i]);$("#scanCard").scrollIntoView({behavior:"smooth"})}catch{st.textContent="Il catalogo online non risponde: riprova tra un minuto."}};
 $("#qRes").onclick=e=>{const id=e.target.closest("[data-id]")?.dataset.id;if(id){lastPhoto=null;$("#scanStatus").textContent="";$("#scanCands").innerHTML="";pick(BY[id])}};
 
 /* raccolta */
