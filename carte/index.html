@@ -155,7 +155,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 <section class="view" id="v-manc">
   <div class="row"><select id="mset" style="flex:1 1 220px"></select>
   <select id="mmode" style="flex:0 1 220px"><option value="base">Solo numerate</option><option value="all">Tutte, segrete comprese</option></select></div>
-  <h2 class="num" id="mHead" style="font-size:24px;margin-top:14px"></h2>
+  <h2 class="num" id="mHead" style="font-size:24px;margin-top:14px"></h2><div id="mDett" class="small" style="margin:4px 0 8px;line-height:1.6"></div>
   <div class="bar"><i id="mBar" style="width:0"></i></div>
   <p class="muted small" id="mInfo"></p>
   <div class="lst" id="mList"></div>
@@ -227,7 +227,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-08b";
+const VER="2026-12-08c";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -504,7 +504,14 @@ document.addEventListener("click",e=>{const b=e.target.closest(".it[data-id]");i
 function renderManc(){const sid=$("#mset").value,s=SETS[sid];if(!s)return;const o=owned(),all=$("#mmode").value==="all";
   const cards=CAT.filter(c=>setOf(c)===sid&&(all||c.s!==sid||!s.official||Number(c.n)<=s.official));
   const have=cards.filter(c=>o[c.i]).length,miss=cards.filter(c=>!o[c.i]);
-  {const extra=all?0:Object.keys(o).filter(id=>BY[id]&&setOf(BY[id])===sid&&!cards.includes(BY[id])).length;$("#mHead").textContent=`Ne hai ${have} su ${cards.length}, ne mancano ${cards.length-have}`+(extra?` (più ${extra} ${extra===1?"carta segreta":"carte segrete"} oltre il ${s.official})`:"")}$("#mBar").style.width=(cards.length?have/cards.length*100:0)+"%";
+  {const tutte=CAT.filter(c=>setOf(c)===sid&&c.s===sid),off=s.official||0,nn=c=>Number(String(c.n).replace(/\D/g,""))||0;
+  const base=tutte.filter(c=>!off||nn(c)<=off),hb=base.filter(c=>o[c.i]).length;
+  $("#mHead").textContent=all?`Ne hai ${have} su ${cards.length}, ne mancano ${cards.length-have}`:`Carte normali: ne hai ${hb} su ${base.length}, ne mancano ${base.length-hb}`;
+  /* carte segrete divise per rarità, nell'ordine dei numeri */
+  const sec=off?tutte.filter(c=>nn(c)>off).sort((a,b)=>nn(a)-nn(b)):[],gr=[];
+  sec.forEach(c=>{let g=gr.find(x=>x.r===c.r);if(!g){g={r:c.r||"Altre",l:[]};gr.push(g)}g.l.push(c)});
+  const rng=l=>{const a=nn(l[0]),b=nn(l[l.length-1]);return a===b?"n. "+a:"dalla "+a+" alla "+b};
+  $("#mDett").innerHTML=sec.length?`<b>Carte segrete, oltre il ${off}: ne hai ${sec.filter(c=>o[c.i]).length} su ${sec.length}</b><br>`+gr.map(g=>`${esc(g.r)} (${rng(g.l)}): ${g.l.filter(c=>o[c.i]).length} su ${g.l.length}`).join("<br>")+(all?"":`<br><span class="muted">Per vederle nell'elenco scegli "Tutte, segrete comprese" qui sopra.</span>`):"";}$("#mBar").style.width=(cards.length?have/cards.length*100:0)+"%";
   const cost=miss.reduce((a,c)=>a+price(c),0);
   const valHave=cards.filter(c=>o[c.i]).reduce((a,c)=>a+value({[c.i]:o[c.i]}),0);
   $("#mInfo").textContent=`Le tue carte di ${s.name.trim()} valgono ${eur(valHave)}. `+(miss.length?`Ne mancano ${miss.length}. Comprarle tutte singole costerebbe circa ${eur(cost)}. Si trovano nelle buste di ${s.name.trim()}.`:"Set completo.");
