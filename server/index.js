@@ -347,7 +347,7 @@ app.delete("/api/desideri/:card", auth, async (req, res) => {
 const PROMPT = `Questa e la foto di una carta del gioco di carte Pokemon, di qualsiasi set e lingua.
 Leggi solo cio che e stampato, con attenzione al numero piccolo in basso a sinistra: se non lo leggi con certezza lascialo vuoto, non indovinarlo.
 Rispondi subito e soltanto con un oggetto JSON, senza spiegazioni prima o dopo:
-{"nome":"nome della carta come stampato, per esempio Charizard-ex","pv":"punti vita stampati in alto a destra, solo il numero","numero":"numero in basso, per esempio 013","totale":"numero dopo la barra, per esempio 094","sigla":"sigla del set stampata vicino al numero, per esempio PFL","variante":"normale o reverse o olografica"}
+{"nome":"nome della carta come stampato, per esempio Charizard-ex","pv":"punti vita stampati in alto a destra, solo il numero","numero":"numero in basso, per esempio 013","totale":"numero dopo la barra, per esempio 094","sigla":"sigla del set stampata vicino al numero, per esempio PFL","variante":"normale o reverse o olografica","lingua":"lingua in cui e stampata la carta: it, en, ja, fr, de, es, pt, zh, ko o altro"}
 Se non e una carta Pokemon rispondi {"errore":"non e una carta"}.`;
 
 app.post("/api/scan", auth, async (req, res) => {

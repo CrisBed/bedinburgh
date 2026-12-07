@@ -221,7 +221,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07n";
+const VER="2026-12-07o";
 fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s);
@@ -334,6 +334,7 @@ $("#imgs").onchange=e=>{const f=[...e.target.files].slice(0,30);e.target.value="
 async function riconosci(f){const blob=await shrink(f,1280,.85);
   const r=await api("POST","/api/scan",{image:await toB64(blob)});
   if(r.errore)return{err:"Non riesco a leggere bene questa foto: rifalla con la carta intera e dritta, buona luce e il numero in basso leggibile.",rifai:true};
+  const li=linguaIgnota(r);if(li)return{err:"Questa sembra una carta "+li+" ("+[r.nome,r.numero&&"n. "+r.numero+"/"+(r.totale||"?"),r.sigla].filter(Boolean).join(" · ")+"). Conosco solo le carte italiane e inglesi, quindi non la riconosco e non aggiungo niente al posto suo."};
   if(!String(r.numero||"").trim()||!String(r.nome||"").trim()){const v=vicine(r);return{err:"Non riesco a leggere bene questa foto: rifalla con la carta intera e dritta, buona luce e il numero in basso leggibile.",rifai:true,found:v,r,letta:[r.nome,r.pv&&"PV "+r.pv].filter(Boolean).join(" ")}}
   let found=match(r);const letta=[r.nome,r.pv&&"PV "+r.pv,r.numero&&"n. "+r.numero+"/"+(r.totale||"?")].filter(Boolean).join(" ");
   if(!found.length){const fuori=await cercaFuori(r);
@@ -371,7 +372,11 @@ function pick(c,r){const el=$("#scanCard");el.innerHTML=`<div class="sheet">${sh
   if(r?.variante){const s=el.querySelector('[data-k="v"]'),v=/rev/i.test(r.variante)?"R":/olo/i.test(r.variante)?"H":"N";if([...s.options].some(o=>o.value===v))s.value=v}
   bindSheet(el,c,lastPhoto)}
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g,"")}
-function nameOk(x,nm){const a=norm(x.nm);return!!nm&&(a===nm||a.includes(nm)||nm.includes(a))}
+const nb=s=>norm(s).replace(/(ex|gx|vmax|vstar|v)$/,"");
+function nameOk(x,nm){const a=nb(x.nm),b=nm.replace(/(ex|gx|vmax|vstar|v)$/,"");if(!b||!a)return false;return a===b||(b.length>=5&&a.length>=5&&(a.includes(b)||b.includes(a)))}
+/* carte in lingue che il catalogo non ha: mai indovinare */
+const LINGUE={ja:"giapponese",zh:"cinese",ko:"coreana",fr:"francese",de:"tedesca",es:"spagnola",pt:"portoghese"};
+function linguaIgnota(r){const t=String(r.nome||"");if(/[\u3040-\u30ff\u4e00-\u9fff]/.test(t))return/[\u3040-\u30ff]/.test(t)?"giapponese":"cinese";if(/[\uac00-\ud7af]/.test(t))return"coreana";const l=String(r.lingua||"").toLowerCase().trim();return l&&l!=="it"&&l!=="en"?(LINGUE[l]||"in un'altra lingua"):null}
 /* una carta e certa solo se numero e nome stampati coincidono: mai il solo numero */
 function match(r){const n=String(r.numero||"").replace(/\D/g,""),tot=Number(String(r.totale||"").replace(/\D/g,"")),nm=norm(r.nome),code=CODES[String(r.sigla||"").toUpperCase().trim()],hp=Number(String(r.pv||"").replace(/\D/g,""));
   if(!n||!nm)return[];
@@ -408,7 +413,7 @@ async function cercaFuori(r){const n=Number(String(r.numero||"").replace(/\D/g,"
   for(const lang of["it","en"]){let l=[];try{l=await tcgGet(lang+"/cards?name="+encodeURIComponent(base))}catch{continue}
     if(!Array.isArray(l))continue;
     let cand=l.filter(x=>Number(String(x.localId).replace(/\D/g,""))===n);
-    if(cand.some(x=>nameOk({nm:x.name},nm)))cand=cand.filter(x=>nameOk({nm:x.name},nm));
+    cand=cand.filter(x=>nameOk({nm:x.name},nm));
     if(!cand.length)continue;
     const out=[];for(const x of cand.slice(0,8)){try{out.push(conv(await tcgGet(lang+"/cards/"+encodeURIComponent(x.id))))}catch{}}
     let best=tot?out.filter(o=>o.set.official===tot||o.set.total===tot):out;if(!best.length)best=out;
