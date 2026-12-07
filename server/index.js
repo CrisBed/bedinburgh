@@ -252,9 +252,10 @@ app.delete("/api/desideri/:card", auth, async (req, res) => {
   res.json({ ok: true });
 });
 
-const PROMPT = `Questa e la foto di una carta del gioco di carte Pokemon, quasi sempre in italiano, epoca Megaevoluzione.
-Leggi solo cio che e stampato. Rispondi con un solo oggetto JSON, senza altro testo:
-{"nome":"nome della carta come stampato","numero":"numero in basso, per esempio 013","totale":"numero dopo la barra, per esempio 094","sigla":"sigla del set stampata vicino al numero, per esempio PFL","variante":"normale o reverse o olografica"}
+const PROMPT = `Questa e la foto di una carta del gioco di carte Pokemon, di qualsiasi set e lingua.
+Leggi solo cio che e stampato, con attenzione al numero piccolo in basso a sinistra: se non lo leggi con certezza lascialo vuoto, non indovinarlo.
+Rispondi con un solo oggetto JSON, senza altro testo:
+{"nome":"nome della carta come stampato, per esempio Charizard-ex","pv":"punti vita stampati in alto a destra, solo il numero","numero":"numero in basso, per esempio 013","totale":"numero dopo la barra, per esempio 094","sigla":"sigla del set stampata vicino al numero, per esempio PFL","variante":"normale o reverse o olografica"}
 Se non e una carta Pokemon rispondi {"errore":"non e una carta"}.`;
 
 app.post("/api/scan", auth, async (req, res) => {
@@ -274,7 +275,9 @@ app.post("/api/scan", auth, async (req, res) => {
     if (!r.ok) { console.error("anthropic", r.status, j?.error?.type); return res.status(502).json({ errore: "riconoscimento non riuscito" }); }
     const text = (j.content || []).filter(c => c.type === "text").map(c => c.text).join("");
     const s = text.indexOf("{"), e = text.lastIndexOf("}");
-    res.json(JSON.parse(text.slice(s, e + 1)));
+    const out = JSON.parse(text.slice(s, e + 1));
+    console.log("scan", JSON.stringify({ nome: out.nome, pv: out.pv, numero: out.numero, totale: out.totale, sigla: out.sigla }));
+    res.json(out);
   } catch (err) {
     console.error("scan", err.message);
     res.status(502).json({ errore: "riconoscimento non riuscito" });
