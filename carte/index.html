@@ -6,7 +6,7 @@
 <title>Carte di Gabriel</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: professionale e asciutto, come il registro di un negoziante di carte.
    IDEA: il raccoglitore del collezionista, con la busta rossa e bianca come copertina.
@@ -41,7 +41,15 @@ a{color:var(--red2)}
 .tabs button{flex:none;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #login[hidden],[data-lp][hidden],#benvenuto[hidden],[data-lmt][hidden]{display:none!important}
-body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout{display:none!important}
+/* pulsanti nello stile di Bedinburgh */
+.btn-bed{font-family:'Bangers',cursive;font-size:1.35rem;letter-spacing:1.5px;padding:.55rem 1.6rem;background:#FFD700;color:#222;border:3px solid #222;border-radius:50px;box-shadow:3px 3px 0 #222;cursor:pointer;transition:transform .15s,background .15s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:48px}
+.btn-bed:hover{transform:scale(1.05) rotate(-1.5deg);background:#FF6B35;color:#fff}
+.btn-bed:active{transform:scale(.96);box-shadow:1px 1px 0 #222}
+.btn-bed.sm{font-size:1.05rem;padding:.4rem 1.1rem;min-height:44px;background:#fff}
+.btn-bed.sm:hover{background:#FF6B35;color:#fff}
+.btn-bed.az{background:#00D4FF}
+.bed-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori #tornaRiga{display:none!important}
 .note{margin:8px 0;padding:10px 12px;border-radius:10px;background:light-dark(#fff4d6,#2b2414);font-size:14px}
 </style>
 <header class="top">
@@ -61,15 +69,15 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout{display:non
 <div class="wrap"><div id="banner"></div>
 <div id="benvenuto" hidden style="max-width:560px;margin:8px 0 6px">
  <h2 style="margin:0 0 6px">Benvenuto nell'app dei collezionisti Pokémon</h2>
- <p style="margin:0">Scansioni le tue carte con il telefono, vedi quanto valgono, quali ti mancano e quali doppie puoi scambiare con gli amici. L'ha creata Gabriel.</p>
+ <p style="margin:0">Scansioni le tue carte con il telefono, oppure dal computer caricando le foto. Vedi quanto valgono, quali ti mancano e quali doppie puoi scambiare con gli amici. L'ha creata Gabriel.</p>
 </div>
 <form id="login" class="note" hidden style="display:grid;gap:8px;max-width:440px">
- <div data-lp="ami" style="display:grid;gap:6px"><b>Entra</b><label for="lmail" class="small">Mail del genitore</label><input id="lmail" type="email" autocomplete="username"><label for="lcod" class="small">I tuoi 4 numeri</label><input id="lcod" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></div>
- <div data-lp="isc" hidden style="display:grid;gap:6px"><b>Iscriviti</b><label for="inome" class="small">Il tuo nome</label><input id="inome" maxlength="30" autocomplete="name"><label for="imail" class="small">Mail di un genitore</label><input id="imail" type="email" autocomplete="email"><label for="icod" class="small">Scegli 4 numeri: ti serviranno per entrare</label><input id="icod" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><label class="small" style="display:flex;gap:8px;align-items:flex-start"><input id="icons" type="checkbox" style="width:auto;min-height:auto;margin-top:3px"> Sono il genitore, oppure il genitore mi ha dato il permesso di iscrivermi.</label><span class="muted small">L'iscrizione la approva Gabriel. Per entrare userai la mail del genitore e i tuoi 4 numeri. Salviamo solo nome, mail e numeri, per l'accesso e per avvisi su questa app.</span></div>
+ <div data-lp="ami" style="display:grid;gap:6px"><b>Entra</b><label for="lmail" class="small">La tua mail, o quella di un genitore se sei minorenne</label><input id="lmail" type="email" autocomplete="username"><label for="lcod" class="small">I tuoi 4 numeri, la tua password</label><input id="lcod" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></div>
+ <div data-lp="isc" hidden style="display:grid;gap:6px"><b>Iscriviti</b><label for="inome" class="small">Il tuo nome</label><input id="inome" maxlength="30" autocomplete="name"><label for="imail" class="small">La tua mail, o quella di un genitore se sei minorenne</label><input id="imail" type="email" autocomplete="email"><label for="icod" class="small">Scegli 4 numeri: sono la tua password per entrare</label><input id="icod" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><label class="small" style="display:flex;gap:8px;align-items:flex-start"><input id="icons" type="checkbox" style="width:auto;min-height:auto;margin-top:3px"> Ho almeno 14 anni, oppure un genitore mi ha dato il permesso di iscrivermi.</label><span class="muted small">L'iscrizione la approva Gabriel. Per entrare userai la mail e i tuoi 4 numeri. Salviamo solo nome, mail e numeri, per l'accesso e per avvisi su questa app.</span></div>
  <div data-lp="gab" hidden style="display:grid;gap:6px"><b>Accesso di Gabriel</b><label for="pw" class="small">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
- <button class="pri" id="loginBtn">Entra</button><span class="small" id="loginMsg" aria-live="polite"></span>
- <div class="small" style="display:flex;flex-wrap:wrap;gap:6px 16px">
-  <a href="#" data-lm="ami" data-lmt>Ho già l'account</a><a href="#" data-lm="isc" data-lmt>Prima volta? Iscriviti</a><a href="#" id="dimenticati">Ho dimenticato i numeri</a><a href="gabriel/">Guarda la raccolta di Gabriel</a><a href="#" data-lm="gab" data-lmt class="muted">Accesso di Gabriel</a>
+ <button class="btn-bed" id="loginBtn">Entra</button><span class="small" id="loginMsg" aria-live="polite"></span>
+ <div class="bed-row">
+  <button type="button" class="btn-bed sm" data-lm="ami" data-lmt>Ho già l'account</button><button type="button" class="btn-bed sm" data-lm="isc" data-lmt>Prima volta? Iscriviti</button><button type="button" class="btn-bed sm" id="dimenticati">Ho dimenticato i numeri</button><a class="btn-bed sm az" href="gabriel/">Guarda la raccolta di Gabriel</a><button type="button" class="btn-bed sm" data-lm="gab" data-lmt>Accesso di Gabriel</button><a class="btn-bed sm" href="/">Torna a Bedinburgh</a>
  </div>
 </form></div>
 
@@ -189,11 +197,11 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout{display:non
 .modal .sheet{max-width:640px;width:100%}
 </style>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Scheda della carta"><div class="sheet" id="mBody"></div></div>
-<p class="wrap muted small"><a href="/">Torna a Bedinburgh</a> · <button id="logout" style="min-height:32px;font-size:14px">Esci</button><br>Prezzi Cardmarket in euro aggiornati al <span id="agg"></span>. App non ufficiale; nomi e carte Pokémon appartengono ai loro proprietari.</p>
+<p class="wrap muted small"><span id="tornaRiga"><a href="/">Torna a Bedinburgh</a> · </span><button id="logout" style="min-height:32px;font-size:14px">Esci</button><br>Prezzi Cardmarket in euro aggiornati al <span id="agg"></span>. App non ufficiale; nomi e carte Pokémon appartengono ai loro proprietari.</p>
 
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07j";
+const VER="2026-12-07k";
 fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s);
