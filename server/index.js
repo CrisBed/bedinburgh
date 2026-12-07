@@ -254,7 +254,7 @@ app.delete("/api/desideri/:card", auth, async (req, res) => {
 
 const PROMPT = `Questa e la foto di una carta del gioco di carte Pokemon, di qualsiasi set e lingua.
 Leggi solo cio che e stampato, con attenzione al numero piccolo in basso a sinistra: se non lo leggi con certezza lascialo vuoto, non indovinarlo.
-Rispondi con un solo oggetto JSON, senza altro testo:
+Rispondi subito e soltanto con un oggetto JSON, senza spiegazioni prima o dopo:
 {"nome":"nome della carta come stampato, per esempio Charizard-ex","pv":"punti vita stampati in alto a destra, solo il numero","numero":"numero in basso, per esempio 013","totale":"numero dopo la barra, per esempio 094","sigla":"sigla del set stampata vicino al numero, per esempio PFL","variante":"normale o reverse o olografica"}
 Se non e una carta Pokemon rispondi {"errore":"non e una carta"}.`;
 
@@ -267,7 +267,7 @@ app.post("/api/scan", auth, async (req, res) => {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 400, messages: [{ role: "user", content: [
+      body: JSON.stringify({ model: MODEL, max_tokens: 1200, messages: [{ role: "user", content: [
         { type: "image", source: { type: "base64", media_type: "image/jpeg", data: img } },
         { type: "text", text: PROMPT } ] }] }),
     });
@@ -275,6 +275,7 @@ app.post("/api/scan", auth, async (req, res) => {
     if (!r.ok) { console.error("anthropic", r.status, j?.error?.type); return res.status(502).json({ errore: "riconoscimento non riuscito" }); }
     const text = (j.content || []).filter(c => c.type === "text").map(c => c.text).join("");
     const s = text.indexOf("{"), e = text.lastIndexOf("}");
+    if (s < 0 || e <= s) { console.error("scan senza json", j.stop_reason, text.slice(0, 200).replace(/\s+/g, " ")); return res.json({ errore: "illeggibile" }); }
     const out = JSON.parse(text.slice(s, e + 1));
     console.log("scan", JSON.stringify({ nome: out.nome, pv: out.pv, numero: out.numero, totale: out.totale, sigla: out.sigla }));
     res.json(out);

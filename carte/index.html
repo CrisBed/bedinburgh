@@ -172,7 +172,7 @@ a{color:var(--red2)}
 
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07d";
+const VER="2026-12-07e";
 fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s);
@@ -275,7 +275,8 @@ $("#photo").onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.leng
 $("#imgs").onchange=e=>{const f=[...e.target.files].slice(0,30);e.target.value="";if(f.length)leggi(f)};
 async function riconosci(f){const blob=await shrink(f,1280,.85);
   const r=await api("POST","/api/scan",{image:await toB64(blob)});
-  if(r.errore)return{err:"Non vedo una carta: riprova con più luce."};
+  if(r.errore)return{err:"Non riesco a leggere bene questa foto: rifalla con la carta intera e dritta, buona luce e il numero in basso leggibile.",rifai:true};
+  if(!String(r.numero||"").trim()||!String(r.nome||"").trim()){const v=vicine(r);return{err:"Non riesco a leggere bene questa foto: rifalla con la carta intera e dritta, buona luce e il numero in basso leggibile.",rifai:true,found:v,r,letta:[r.nome,r.pv&&"PV "+r.pv].filter(Boolean).join(" ")}}
   let found=match(r);const letta=[r.nome,r.pv&&"PV "+r.pv,r.numero&&"n. "+r.numero+"/"+(r.totale||"?")].filter(Boolean).join(" ");
   if(!found.length){const fuori=await cercaFuori(r);
     const tot=Number(String(r.totale||"").replace(/\D/g,""));
@@ -283,11 +284,12 @@ async function riconosci(f){const blob=await shrink(f,1280,.85);
     if(!fuori.length){const v=vicine(r);return v.length?{found:v,r,letta,incerta:true}:{err:"Ho letto "+letta+", ma non la trovo in nessun set. Cercala a mano qui sotto."}}
     for(const o of fuori)await salvaFuori(o);found=fuori.map(o=>BY[o.c.i])}
   return{found,r,letta}}
-function errMsg(err){return err&&err.code==="auth"?"Inserisci la password.":err&&err.code===503?"La scansione non è ancora attiva: manca la chiave Claude sul server.":err&&err.code===429?"Troppe scansioni di fila: aspetta un po'.":"Non sono riuscito a leggere la carta: riprova."}
+function errMsg(err){return err&&err.code===502?"Non riesco a leggere bene questa foto: rifalla con la carta intera e dritta, buona luce e il numero in basso leggibile.":err&&err.code==="auth"?"Inserisci la password.":err&&err.code===503?"La scansione non è ancora attiva: manca la chiave Claude sul server.":err&&err.code===429?"Troppe scansioni di fila: aspetta un po'.":"Non sono riuscito a leggere la carta: riprova."}
 async function leggi(files){const st=$("#scanStatus");$("#scanCard").innerHTML="";$("#scanCands").innerHTML="";
   if(!TOKEN){$("#login").hidden=false;return}
   if(files.length===1){st.textContent="Sto leggendo la carta...";
-    try{lastPhoto=await thumb(files[0]);const x=await riconosci(files[0]);if(x.err){st.textContent=x.err;return}
+    try{lastPhoto=await thumb(files[0]);const x=await riconosci(files[0]);
+      if(x.err){st.textContent=x.err+(x.found&&x.found.length?" Oppure, se la riconosci qui sotto, toccala.":"");if(x.found&&x.found.length)$("#scanCands").innerHTML=`<div class="cands">${x.found.map(c=>`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")}</div>`;return}
       const found=x.found,setDaFare=!x.incerta&&found.length===1&&SETS[found[0].s]?.ext&&!SETS[found[0].s]?.full?found[0].s:null;
       const cands=`<div class="cands">${found.slice(0,8).map(c=>`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")}</div>`;
       if(x.incerta){st.textContent="Ho letto: "+x.letta+". Il numero non torna con il nome, quindi non scelgo da solo: tocca la carta giusta qui sotto oppure rifai la foto più vicina al numero.";$("#scanCands").innerHTML=cands;return}
