@@ -235,7 +235,7 @@ function pulisci(b) {
   const e = Number(b.e); m.e = Number.isFinite(e) && e >= 0 && e <= 100000 ? Math.round(e * 100) / 100 : 0;
   if (t !== "spesa") {
     m.card = str(b.card, 40); if (!m.card) return null;
-    m.v = ["N", "R", "H"].includes(b.v) ? b.v : "N";
+    m.v = /^[NRH](\.[a-z0-9]{2,20})?$/.test(String(b.v || "")) ? b.v : "N";
     const q = Number(b.q); m.q = Number.isInteger(q) && q >= 1 && q <= 99 ? q : 1;
     m.o = ["Busta", "Acquisto", "Scambio", "Regalo", "Trovata", "Vendita", "Correzione"].includes(b.o) ? b.o : "Busta";
   }
@@ -273,7 +273,7 @@ app.post("/api/carte", auth, async (req, res) => {
   const c = req.body?.c, set = req.body?.set;
   if (!c || typeof c.i !== "string" || !c.i || c.i.length > 40 || !set || typeof set.id !== "string")
     return res.status(400).json({ errore: "carta non valida" });
-  const data = { c, set };
+  const data = { c, set, vv: 2 };
   if (JSON.stringify(data).length > 20000) return res.status(400).json({ errore: "carta troppo grande" });
   await pool.query("insert into carte (id, data) values ($1, $2) on conflict (id) do update set data = excluded.data", [c.i, data]);
   res.json({ ok: true });
@@ -295,8 +295,12 @@ function conv(d, pre = "") {
   if (d.resistances) c.rs = d.resistances.map(w => (w.type + " " + (w.value || "")).trim()).join(", ");
   c.va = [["N", v.normal], ["R", v.reverse], ["H", v.holo]].filter(x => x[1]).map(x => x[0]).join("");
   if (cm.avg != null || cm.trend != null) c.p = [cm.avg, cm.low, cm.trend, cm.avg30, cm["trend-holo"] || null, cm.idProduct];
+  const vx = variantiExtra(d); if (vx.length) c.vx = vx;
   return c;
 }
+function variantiExtra(d){const out=[],seen={};for(const x of d.variants_detailed||[]){if(!x.foil)continue;const t=String(x.type||"").toLowerCase(),b=/reverse/.test(t)?"R":/holo|olograf/.test(t)?"H":/norm/.test(t)?"N":"";if(!b)continue;
+    const slug=String(x.foil).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"").slice(0,20),k=b+"."+slug;if(!slug||seen[k])continue;seen[k]=1;
+    const cm=(x.pricing||{}).cardmarket||{},pr=cm["trend-holo"]||cm["avg7-holo"]||cm.trend||cm.avg30||cm.low||0;out.push([k,String(x.foil).slice(0,30),pr||0])}return out}
 const inCorso = new Set();
 app.post("/api/set/:id", auth, async (req, res) => {
   const id = String(req.params.id).slice(0, 40);
@@ -322,7 +326,7 @@ app.post("/api/set/:id", auth, async (req, res) => {
     }
     carte.sort((a, b) => String(a.n).localeCompare(String(b.n), undefined, { numeric: true }));
     const cc = st.cardCount || {};
-    const data = { set: { id, name: st.name, official: cc.official, total: cc.total || carte.length, releaseDate: st.releaseDate, ext: 1, full: 1 }, carte };
+    const data = { set: { id, name: st.name, official: cc.official, total: cc.total || carte.length, releaseDate: st.releaseDate, ext: 1, full: 1 }, carte, vv: 2 };
     await pool.query("insert into set_extra (id, data) values ($1, $2) on conflict (id) do update set data = excluded.data", [id, data]);
     res.json({ ok: true, carte: carte.length });
   } catch (err) {
@@ -352,7 +356,7 @@ app.delete("/api/desideri/:card", auth, async (req, res) => {
 const PROMPT = `Questa e la foto di una carta del gioco di carte Pokemon, di qualsiasi set e lingua.
 Leggi solo cio che e stampato, con attenzione al numero piccolo in basso a sinistra: se non lo leggi con certezza lascialo vuoto, non indovinarlo.
 Rispondi subito e soltanto con un oggetto JSON, senza spiegazioni prima o dopo:
-{"nome":"nome della carta come stampato, per esempio Charizard-ex","pv":"punti vita stampati in alto a destra, solo il numero","numero":"numero in basso, per esempio 013","totale":"numero dopo la barra, per esempio 094","sigla":"sigla del set stampata vicino al numero, per esempio PFL","variante":"normale o reverse o olografica","lingua":"lingua in cui e stampata la carta: it, en, ja, fr, de, es, pt, zh, ko o altro","nome_it":"solo se la carta non e in italiano o inglese: il nome italiano della carta se lo conosci con certezza, altrimenti vuoto"}
+{"nome":"nome della carta come stampato, per esempio Charizard-ex","pv":"punti vita stampati in alto a destra, solo il numero","numero":"numero in basso, per esempio 013","totale":"numero dopo la barra, per esempio 094","sigla":"sigla del set stampata vicino al numero, per esempio PFL","variante":"normale, reverse o olografica; se lo sfondo lucido ha un motivo ripetuto scrivi anche quale, per esempio reverse poke ball, reverse master ball, reverse love ball, reverse energia, olografica cosmo","lingua":"lingua in cui e stampata la carta: it, en, ja, fr, de, es, pt, zh, ko o altro","nome_it":"solo se la carta non e in italiano o inglese: il nome italiano della carta se lo conosci con certezza, altrimenti vuoto"}
 Il nome scrivilo esattamente come stampato, nella sua scrittura originale (per esempio in giapponese con kana e kanji).
 Se non e una carta Pokemon rispondi {"errore":"non e una carta"}.`;
 
@@ -385,5 +389,32 @@ app.post("/api/scan", auth, async (req, res) => {
   }
 });
 
-init().then(() => app.listen(PORT, () => console.log("carte-gabriel api su porta " + PORT)))
+// una volta: aggiorna set e carte gia salvati con le varianti speciali (Poke Ball, Master Ball...)
+async function rinnova() {
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    const sets = await pool.query("select id, data from set_extra where coalesce((data->>'vv')::int, 0) < 2");
+    for (const row of sets.rows) {
+      const id = row.id, pm = /^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\.(.+)$/.exec(id), pre = pm ? pm[1] + "." : "", sid = pm ? pm[2] : id;
+      const old = row.data.carte || [], lang = pm ? pm[1] : (String((old.find(c => c.im) || {}).im || "it/").slice(0, 2));
+      const carte = [];
+      for (let i = 0; i < old.length; i += 6) {
+        carte.push(...await Promise.all(old.slice(i, i + 6).map(c => tcg(lang + "/cards/" + encodeURIComponent(String(c.i).slice(pre.length))).then(d => conv(d, pre)).catch(() => c))));
+        await pause(200);
+      }
+      await pool.query("update set_extra set data = $2 where id = $1", [id, { ...row.data, carte, vv: 2 }]);
+      console.log("rinnovato set", id, carte.filter(c => c.vx).length, "con varianti speciali");
+    }
+    const cs = await pool.query("select id, data from carte where coalesce((data->>'vv')::int, 0) < 2");
+    for (const row of cs.rows) {
+      const c = row.data.c || {}, pm = /^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\.(.+)$/.exec(c.i || ""), pre = pm ? pm[1] + "." : "";
+      const lang = pm ? pm[1] : String(c.im || "it/").slice(0, 2);
+      try { const n = conv(await tcg(lang + "/cards/" + encodeURIComponent(String(c.i).slice(pre.length))), pre); if (c.nl) n.nl = c.nl;
+        await pool.query("update carte set data = $2 where id = $1", [row.id, { ...row.data, c: n, vv: 2 }]); } catch {}
+      await pause(150);
+    }
+    console.log("rinnovo varianti finito");
+  } catch (err) { console.error("rinnova", err.message); }
+}
+init().then(() => { app.listen(PORT, () => console.log("carte-gabriel api su porta " + PORT)); setTimeout(rinnova, 5000); })
   .catch(err => { console.error("avvio", err.message); process.exit(1); });
