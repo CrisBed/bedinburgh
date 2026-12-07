@@ -221,7 +221,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07m";
+const VER="2026-12-07n";
 fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s);
@@ -296,6 +296,8 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
    <div style="align-self:end"><button data-act="swap" style="width:100%">L'ho scambiata</button></div></div>`:""}
   <div class="row" style="margin-top:10px"><span class="muted small" data-msg aria-live="polite"></span>${opt.modal?`<button data-act="close" style="margin-left:auto">Chiudi</button>`:""}</div>`}
 
+const RECENT={};
+function giaHo(c){return Object.values(owned()[c.i]||{}).reduce((x,y)=>x+y,0)}
 function bindSheet(el,c,foto){const as=el.querySelector('[data-k="as"]');if(as)as.onchange=async()=>{const msg=el.querySelector("[data-msg]");
     if(!TOKEN){$("#login").hidden=false;return}
     try{await api("PUT","/api/assegna/"+encodeURIComponent(c.i),{set:as.value});await carica();msg.textContent=as.value?"Promo messa in "+setName(as.value)+".":"Promo tolta dal set."}catch{msg.textContent="Non salvato, riprova."}};
@@ -307,12 +309,16 @@ function bindSheet(el,c,foto){const as=el.querySelector('[data-k="as"]');if(as)a
     try{e.target.disabled=true;await api("POST","/api/movimenti",{card:c.i,v,q:1,d:today(),t:a==="piu"?"entrata":"uscita",o:"Correzione",e:0});await carica();
       const oo=owned()[c.i]||{};el.querySelectorAll("[data-cnt]").forEach(x=>x.textContent=oo[x.dataset.cnt]||0);const h=el.querySelector("[data-have]");if(h)h.textContent=Object.values(oo).reduce((x,y)=>x+y,0);msg.textContent="Aggiornato."}
     catch{msg.textContent="Non salvato, riprova."}finally{e.target.disabled=false}return}
+  if(a==="noadd"){const q=el.querySelector("[data-dup]");if(q)q.remove();el.querySelector('[data-act="add"]').hidden=false;msg.textContent="Va bene, non l'ho aggiunta: era la stessa carta.";return}
+  if(a==="add"&&e.target.dataset.ok!=="1"){const n=Object.values(owned()[c.i]||{}).reduce((x,y)=>x+y,0);
+    if(n>0){const ago=RECENT[c.i]?Math.round((Date.now()-RECENT[c.i])/60000):null;e.target.hidden=true;
+      e.target.closest(".add").insertAdjacentHTML("afterend",`<div data-dup class="note" style="margin-top:8px"><b>Questa carta ce l'hai già: ${n===1?"1 carta":n+" carte"}.</b>${ago!=null?` L'hai aggiunta ${ago<1?"meno di un minuto":ago===1?"1 minuto":ago+" minuti"} fa.`:""} È una doppia nuova oppure hai rifotografato la stessa carta per sbaglio?<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="pri" data-act="add" data-ok="1">È una doppia: aggiungila</button><button data-act="noadd">Stessa carta: non aggiungere</button></div></div>`);return}}
   if((a==="sold"||a==="swap")&&e.target.dataset.ok!=="1"){e.target.dataset.ok="1";e.target.textContent="Tocca ancora per confermare";return}
   const base={card:c.i,v:g("v")||"N",q:1,d:today()};let m;
   if(a==="add")m={...base,t:"entrata",o:g("o"),e:Number(g("e"))||0,...(foto?{foto}:{})};
   if(a==="sold")m={...base,t:"uscita",o:"Vendita",e:Number(g("ue"))||0};
   if(a==="swap")m={...base,t:"uscita",o:"Scambio",e:Number(g("ue"))||0};
-  try{e.target.disabled=true;await api("POST","/api/movimenti",m);await carica();msg.textContent=a==="add"?"Aggiunta alla raccolta.":"Registrato.";}
+  try{e.target.disabled=true;await api("POST","/api/movimenti",m);if(a==="add"){RECENT[c.i]=Date.now();const q=el.querySelector("[data-dup]");if(q)q.remove();const b=el.querySelector('[data-act="add"]');if(b)b.hidden=false}await carica();msg.textContent=a==="add"?"Aggiunta alla raccolta.":"Registrato.";}
   catch(err){msg.textContent=err.code==="quota_exceeded"?"Spazio pieno: avvisa papà.":"Non salvato, riprova."}finally{e.target.disabled=false}}}
 
 function openModal(c){const b=$("#mBody");b.innerHTML=sheet(c,{modal:true});bindSheet(b,c);$("#modal").classList.add("on")}
@@ -345,7 +351,7 @@ async function leggi(files){const st=$("#scanStatus");$("#scanCard").innerHTML="
       const found=x.found,setDaFare=!x.incerta&&found.length===1&&SETS[found[0].s]?.ext&&!SETS[found[0].s]?.full?found[0].s:null;
       const cands=`<div class="cands">${found.slice(0,8).map(c=>`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")}</div>`;
       if(x.incerta){st.textContent="Ho letto: "+x.letta+". Il numero non torna con il nome, quindi non scelgo da solo: tocca la carta giusta qui sotto oppure rifai la foto più vicina al numero.";$("#scanCands").innerHTML=cands;return}
-      st.textContent=(found.length>1?"Ho trovato più carte possibili: scegli quella giusta. ":"Carta riconosciuta: controlla che sia la stessa. ")+"Ho letto: "+x.letta+".";
+      st.textContent=(found.length>1?"Ho trovato più carte possibili: scegli quella giusta. ":"Carta riconosciuta: controlla che sia la stessa. ")+"Ho letto: "+x.letta+"."+(giaHo(found[0])?" Attenzione: questa carta ce l'hai già, prima di aggiungerla ti chiedo se è una doppia.":"");
       pick(found[0],x.r);if(setDaFare)prepSet(setDaFare,st);
       if(found.length>1)$("#scanCands").innerHTML=cands}
     catch(err){st.textContent=errMsg(err)}
@@ -355,7 +361,7 @@ async function leggi(files){const st=$("#scanStatus");$("#scanCard").innerHTML="
     try{const x=await riconosci(files[k]);if(x.err){out.push(`<p class="muted small">Immagine ${k+1}: ${esc(x.err)}</p>`);continue}
       if(x.incerta){out.push(`<p class="muted small">Immagine ${k+1}: ho letto ${esc(x.letta)}, ma il numero non torna. Scegli tu:</p>`+x.found.slice(0,4).map(c=>`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join(""));continue}
       const c=x.found[0];if(SETS[c.s]?.ext&&!SETS[c.s]?.full)sets.add(c.s);
-      out.push(`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}${x.found.length>1?" (controlla)":""}</button>`)}
+      out.push(`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}${x.found.length>1?" (controlla)":""}${giaHo(c)?" (ce l'hai già)":""}</button>`)}
     catch(err){if(err&&err.code==="auth")break;out.push(`<p class="muted small">Immagine ${k+1}: ${esc(errMsg(err))}</p>`)}}
   $("#scanCands").innerHTML=`<div class="cands">${out.join("")}</div>`;
   st.textContent=`Ho letto ${files.length} immagini. Tocca ogni carta per vederla e aggiungerla alla raccolta.`;
