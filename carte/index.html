@@ -227,7 +227,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07z";
+const VER="2026-12-08a";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -315,6 +315,8 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
    <div style="align-self:end"><button data-act="swap" style="width:100%">L'ho scambiata</button></div></div>`:""}
   <div class="row" style="margin-top:10px"><span class="muted small" data-msg aria-live="polite"></span>${opt.modal?`<button data-act="close" style="margin-left:auto">Chiudi</button>`:""}</div>`}
 
+/* contatore: 90 carte: 56 singole e 34 doppie */
+function riep(n,d){const dp=n-d;return(n===1?"1 carta":n+" carte")+(dp?`: ${d===1?"1 singola":d+" singole"} e ${dp===1?"1 doppia":dp+" doppie"}`:"")}
 const RECENT={};
 function giaHo(c){return Object.values(owned()[c.i]||{}).reduce((x,y)=>x+y,0)}
 function bindSheet(el,c,foto,dd){const as=el.querySelector('[data-k="as"]');if(as)as.onchange=async()=>{const msg=el.querySelector("[data-msg]");
@@ -494,7 +496,7 @@ function renderRacc(){const o=owned(),t=norm($("#rq").value),rs=$("#rset"),cur=r
   const it=id=>{const c=BY[id],q=Object.values(o[id]).reduce((a,b)=>a+b,0),v=Object.entries(o[id]).map(([k,n])=>n+" "+vn(k).toLowerCase()).join(", ");return row(c,`<b>${eur(value({[id]:o[id]}))}</b><small>${conta(q)}</small>`,c.r+" · "+v)};
   if($("#rsort").value==="val"){ids.sort((a,b)=>value({[b]:o[b]})-value({[a]:o[a]}));$("#rList").innerHTML=ids.length?`<div class="lst">${ids.map(it).join("")}</div>`:"";return}
   const g={};ids.forEach(id=>{const k=setOf(BY[id]);(g[k]=g[k]||[]).push(id)});
-  $("#rList").innerHTML=META.sets.filter(s=>g[s.id]).map(s=>`<h3 class="grp" style="display:flex;justify-content:space-between;gap:10px"><span>${esc(setName(s.id))}</span><span>${(n=>n===1?"1 carta":n+" carte")(g[s.id].reduce((a,id)=>a+Object.values(o[id]).reduce((x,y)=>x+y,0),0))} · ${eur(valIds(g[s.id]))}</span></h3><div class="lst">${g[s.id].sort((a,b)=>(isPromo(BY[a])-isPromo(BY[b]))||BY[a].n.localeCompare(BY[b].n)).map(it).join("")}</div>`).join("")}
+  $("#rList").innerHTML=META.sets.filter(s=>g[s.id]).map(s=>`<h3 class="grp" style="display:flex;justify-content:space-between;gap:10px"><span>${esc(setName(s.id))}</span><span>${riep(g[s.id].reduce((a,id)=>a+Object.values(o[id]).reduce((x,y)=>x+y,0),0),g[s.id].length)} · ${eur(valIds(g[s.id]))}</span></h3><div class="lst">${g[s.id].sort((a,b)=>(isPromo(BY[a])-isPromo(BY[b]))||BY[a].n.localeCompare(BY[b].n)).map(it).join("")}</div>`).join("")}
 $("#rq").oninput=renderRacc;$("#rsort").onchange=renderRacc;$("#rset").onchange=renderRacc;
 document.addEventListener("click",e=>{const b=e.target.closest(".it[data-id]");if(b&&!e.target.closest(".star"))openModal(BY[b.dataset.id])});
 
@@ -594,7 +596,7 @@ $("#amUtenti").onclick=async e=>{const dl=e.target.closest("[data-udel]");
   if(n){try{n.disabled=true;const r=await api("POST","/api/admin/utenti/"+encodeURIComponent(n.dataset.un)+"/numeri");n.outerHTML=`<b>Numeri nuovi: ${esc(r.numeri)}</b>`}catch{n.disabled=false}return}
   const b=e.target.closest("[data-ua]");if(!b)return;
   try{b.disabled=true;await api("PUT","/api/admin/utenti/"+encodeURIComponent(b.dataset.uid),{stato:b.dataset.ua});await renderAmici()}catch{b.disabled=false}};
-function render(){$("#totVal").textContent=eur(value(owned()));{const oo=owned(),n=Object.values(oo).reduce((a,x)=>a+Object.values(x).reduce((p,q)=>p+q,0),0),d=Object.keys(oo).length;const el=$("#totCarte");if(el)el.textContent=n?`${n} carte · ${d} diverse`:""}renderDD();const v=document.querySelector(".view.on").id;
+function render(){$("#totVal").textContent=eur(value(owned()));{const oo=owned(),n=Object.values(oo).reduce((a,x)=>a+Object.values(x).reduce((p,q)=>p+q,0),0),d=Object.keys(oo).length;const el=$("#totCarte");if(el)el.textContent=n?riep(n,d):""}renderDD();const v=document.querySelector(".view.on").id;
   if(v==="v-amic")renderAmici();if(v==="v-racc")renderRacc();if(v==="v-manc")renderManc();if(v==="v-scam")renderScam();if(v==="v-cont")renderCont()}
 
 /* avvio */
