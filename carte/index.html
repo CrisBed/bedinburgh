@@ -221,7 +221,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07q";
+const VER="2026-12-07r";
 fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s);
@@ -240,7 +240,7 @@ async function carica(){const j=await api("GET","/api/stato");ASSIGN=j.assegna||
 function esci(){TOKEN=null;ME=null;fuori(true);try{localStorage.removeItem("carte-token")}catch{};$("h1").textContent="Le carte di Gabriel";$("#login").hidden=false}
 const VAR={N:"Normale",R:"Reverse",H:"Olografica"},VLAB={};
 /* varianti speciali: Poké Ball, Master Ball, Energia, Cosmo... chiave tipo R.pokeball */
-function vn(v){if(VAR[v])return VAR[v];const[b,f]=String(v).split(".");return VLAB[v]||((VAR[b]||"")+" "+(f||"")).trim()}
+function vn(v){if(VAR[v])return VAR[v];if(!VLAB[v])for(const c of CAT)for(const x of c.vx||[])VLAB[x[0]]=VAR[x[0][0]]+" "+x[1];const[b,f]=String(v).split(".");return VLAB[v]||((VAR[b]||"")+" "+(f||"")).trim()}
 function varianti(c){const l=(c.va||"N").split("");for(const x of c.vx||[]){VLAB[x[0]]=VAR[x[0][0]]+" "+x[1];l.push(x[0])}return l}
 function variantiExtra(d){const out=[],seen={};for(const x of d.variants_detailed||[]){if(!x.foil)continue;const t=String(x.type||"").toLowerCase(),b=/reverse/.test(t)?"R":/holo|olograf/.test(t)?"H":/norm/.test(t)?"N":"";if(!b)continue;
     const slug=String(x.foil).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"").slice(0,20),k=b+"."+slug;if(!slug||seen[k])continue;seen[k]=1;
