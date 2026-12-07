@@ -99,6 +99,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
   <button id="imgsBtn" style="width:100%;margin-top:8px">Carica immagini dal telefono o dal computer</button>
   <p class="muted small">Inquadra la carta intera, dritta e con buona luce: il numero in basso deve leggersi bene.</p>
   <p class="muted small" id="scanLeft"></p>
+  <div id="ddBox"></div>
   <div class="status" id="scanStatus" aria-live="polite"></div>
   <div id="scanCands"></div>
   <div id="scanCard"></div>
@@ -221,7 +222,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07t";
+const VER="2026-12-07u";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 /* anche se la pagina resta aperta sul telefono: controlla quando torna in primo piano e ogni 10 minuti */
@@ -239,7 +240,7 @@ async function api(method,path,body){const r=await fetch(API+path,{method,header
 let ASSIGN={};
 function isPromo(c){return!!c&&(c.s==="mep"||/promo/i.test(SETS[c.s]?.name||""))}
 function setOf(c){return(c&&ASSIGN[c.i])||c.s}
-async function carica(){const j=await api("GET","/api/stato");ASSIGN=j.assegna||{};(j.sets||[]).forEach(x=>{if(SETS[x.set.id])Object.assign(SETS[x.set.id],x.set);(x.carte||[]).forEach(c=>unisci(c,x.set))});(j.carte||[]).forEach(x=>unisci(x.c,x.set));fillSets();MOV=j.movimenti||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render()}
+async function carica(){const j=await api("GET","/api/stato");ASSIGN=j.assegna||{};(j.sets||[]).forEach(x=>{if(SETS[x.set.id])Object.assign(SETS[x.set.id],x.set);(x.carte||[]).forEach(c=>unisci(c,x.set))});(j.carte||[]).forEach(x=>unisci(x.c,x.set));fillSets();MOV=j.movimenti||[];DD=j.dadecidere||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render()}
 function esci(){TOKEN=null;ME=null;fuori(true);try{localStorage.removeItem("carte-token")}catch{};$("h1").textContent="Le carte di Gabriel";$("#login").hidden=false}
 const VAR={N:"Normale",R:"Reverse",H:"Olografica"},VLAB={};
 /* varianti speciali: Poké Ball, Master Ball, Energia, Cosmo... chiave tipo R.pokeball */
@@ -307,7 +308,7 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
 
 const RECENT={};
 function giaHo(c){return Object.values(owned()[c.i]||{}).reduce((x,y)=>x+y,0)}
-function bindSheet(el,c,foto){const as=el.querySelector('[data-k="as"]');if(as)as.onchange=async()=>{const msg=el.querySelector("[data-msg]");
+function bindSheet(el,c,foto,dd){const as=el.querySelector('[data-k="as"]');if(as)as.onchange=async()=>{const msg=el.querySelector("[data-msg]");
     if(!TOKEN){$("#login").hidden=false;return}
     try{await api("PUT","/api/assegna/"+encodeURIComponent(c.i),{set:as.value});await carica();msg.textContent=as.value?"Promo messa in "+setName(as.value)+".":"Promo tolta dal set."}catch{msg.textContent="Non salvato, riprova."}};
   el.onclick=async e=>{const a=e.target.closest("[data-act]")?.dataset.act;if(!a)return;
@@ -327,10 +328,20 @@ function bindSheet(el,c,foto){const as=el.querySelector('[data-k="as"]');if(as)a
   if(a==="add")m={...base,t:"entrata",o:g("o"),e:Number(g("e"))||0,...(foto?{foto}:{})};
   if(a==="sold")m={...base,t:"uscita",o:"Vendita",e:Number(g("ue"))||0};
   if(a==="swap")m={...base,t:"uscita",o:"Scambio",e:Number(g("ue"))||0};
-  try{e.target.disabled=true;await api("POST","/api/movimenti",m);if(a==="add"){RECENT[c.i]=Date.now();const q=el.querySelector("[data-dup]");if(q)q.remove();const b=el.querySelector('[data-act="add"]');if(b)b.hidden=false}await carica();{const oo=owned()[c.i]||{};el.querySelectorAll("[data-cnt]").forEach(x=>x.textContent=oo[x.dataset.cnt]||0);const h=el.querySelector("[data-have]");if(h)h.textContent=Object.values(oo).reduce((x,y)=>x+y,0)}msg.textContent=a==="add"?"Aggiunta alla raccolta.":"Registrato.";}
+  try{e.target.disabled=true;await api("POST","/api/movimenti",m);if(a==="add"){RECENT[c.i]=Date.now();if(dd){try{await api("DELETE","/api/dadecidere/"+encodeURIComponent(dd))}catch{}dd=null}const q=el.querySelector("[data-dup]");if(q)q.remove();const b=el.querySelector('[data-act="add"]');if(b)b.hidden=false}await carica();{const oo=owned()[c.i]||{};el.querySelectorAll("[data-cnt]").forEach(x=>x.textContent=oo[x.dataset.cnt]||0);const h=el.querySelector("[data-have]");if(h)h.textContent=Object.values(oo).reduce((x,y)=>x+y,0)}msg.textContent=a==="add"?"Aggiunta alla raccolta.":"Registrato.";}
   catch(err){msg.textContent=err.code==="quota_exceeded"?"Spazio pieno: avvisa papà.":"Non salvato, riprova."}finally{e.target.disabled=false}}}
 
-function openModal(c){const b=$("#mBody");b.innerHTML=sheet(c,{modal:true});bindSheet(b,c);$("#modal").classList.add("on")}
+function openModal(c,op){op=op||{};const b=$("#mBody");b.innerHTML=sheet(c,{modal:true,foto:op.foto});bindSheet(b,c,op.foto,op.dd);
+  if(op.v){const s=b.querySelector('[data-k="v"]');if(s&&[...s.options].some(o=>o.value===op.v))s.value=op.v}$("#modal").classList.add("on")}
+/* da decidere: carte messe da parte, sceglie Gabriel */
+let DD=[];
+function renderDD(){const el=$("#ddBox");if(!el)return;if(!DD.length){el.innerHTML="";return}
+  el.innerHTML=`<div class="note" style="margin:10px 0"><b>Da decidere: ${DD.length===1?"1 carta":DD.length+" carte"}</b><p class="muted small" style="margin:4px 0 8px">Le ho messe da parte perché non sono sicuro. Tocca la carta giusta, controlla la variante e aggiungila. Se nessuna va bene, tocca Scarta.</p>
+  ${DD.map(d=>`<div class="row" style="gap:8px;align-items:flex-start;margin:8px 0;border-top:1px solid #0002;padding-top:8px">${d.foto?`<img src="${d.foto}" alt="" style="width:64px;border-radius:6px">`:""}<div style="flex:1"><div class="small"><b>${esc(d.letta||"")}</b></div><div class="muted small">${esc(d.nota||"")}</div>
+   <div class="cands">${(d.cand||[]).map((x,k)=>{const c=BY[x.card];return c?`<button data-dd="${esc(d._id)}" data-k="${k}">${esc(dn(c))} · ${esc(setName(c.s))} ${esc(c.n)}${x.v?" · "+esc(vn(x.v)):""}</button>`:""}).join("")}<button data-ddx="${esc(d._id)}">Scarta</button></div></div></div>`).join("")}</div>`}
+document.addEventListener("click",async e=>{const a=e.target.closest("[data-dd]"),x=e.target.closest("[data-ddx]");
+  if(a){const d=DD.find(y=>y._id===a.dataset.dd),cc=d&&d.cand[+a.dataset.k];if(cc&&BY[cc.card])openModal(BY[cc.card],{foto:d.foto,v:cc.v,dd:d._id});return}
+  if(x){if(x.dataset.ok!=="1"){x.dataset.ok="1";x.textContent="Tocca ancora per scartare";return}try{await api("DELETE","/api/dadecidere/"+encodeURIComponent(x.dataset.ddx));await carica()}catch{}}});
 function closeModal(){$("#modal").classList.remove("on")}
 $("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
@@ -564,7 +575,7 @@ $("#amUtenti").onclick=async e=>{const n=e.target.closest("[data-un]");
   if(n){try{n.disabled=true;const r=await api("POST","/api/admin/utenti/"+encodeURIComponent(n.dataset.un)+"/numeri");n.outerHTML=`<b>Numeri nuovi: ${esc(r.numeri)}</b>`}catch{n.disabled=false}return}
   const b=e.target.closest("[data-ua]");if(!b)return;
   try{b.disabled=true;await api("PUT","/api/admin/utenti/"+encodeURIComponent(b.dataset.uid),{stato:b.dataset.ua});await renderAmici()}catch{b.disabled=false}};
-function render(){$("#totVal").textContent=eur(value(owned()));const v=document.querySelector(".view.on").id;
+function render(){$("#totVal").textContent=eur(value(owned()));renderDD();const v=document.querySelector(".view.on").id;
   if(v==="v-amic")renderAmici();if(v==="v-racc")renderRacc();if(v==="v-manc")renderManc();if(v==="v-scam")renderScam();if(v==="v-cont")renderCont()}
 
 /* avvio */

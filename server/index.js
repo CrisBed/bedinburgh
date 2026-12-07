@@ -26,6 +26,7 @@ async function init() {
     if (select count(*) from information_schema.key_column_usage where table_name='${t}' and constraint_name='${t}_pkey') = 1 then
       alter table ${t} drop constraint ${t}_pkey; alter table ${t} add primary key (owner, card);
     end if; end $$`);
+  await pool.query(`create table if not exists dadecidere (id text primary key, owner text not null, data jsonb not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists importazioni (nome text primary key, esito jsonb, creato timestamptz default now())`);
   await importa();
 }
@@ -206,7 +207,8 @@ app.get("/api/stato", auth, async (req, res) => {
   const k = await pool.query("select data from carte");
   const x = await pool.query("select data from set_extra");
   const a = await pool.query("select card, set_id from assegna where owner = $1", [req.u]);
-  res.json({ movimenti: m.rows.map(r => ({ ...r.data, _id: r.id })), desideri: w.rows.map(r => r.card), carte: k.rows.map(r => r.data), sets: x.rows.map(r => r.data), assegna: Object.fromEntries(a.rows.map(r => [r.card, r.set_id])) });
+  const dd = await pool.query("select id, data from dadecidere where owner = $1 order by creato", [req.u]);
+  res.json({ dadecidere: dd.rows.map(r => ({ ...r.data, _id: r.id })), movimenti: m.rows.map(r => ({ ...r.data, _id: r.id })), desideri: w.rows.map(r => r.card), carte: k.rows.map(r => r.data), sets: x.rows.map(r => r.data), assegna: Object.fromEntries(a.rows.map(r => [r.card, r.set_id])) });
 });
 
 // vista pubblica, senza password: solo quali carte ha Gabriel e quante copie.
@@ -265,6 +267,20 @@ app.put("/api/movimenti/:id", auth, async (req, res) => {
 
 app.delete("/api/movimenti/:id", auth, async (req, res) => {
   await pool.query("delete from movimenti where id = $1 and owner = $2", [String(req.params.id).slice(0, 60), req.u]);
+  res.json({ ok: true });
+});
+
+// carte "da decidere": foto con le carte possibili, sceglie Gabriel
+app.post("/api/dadecidere", auth, async (req, res) => {
+  const b = req.body || {}, cand = Array.isArray(b.cand) ? b.cand.slice(0, 8).filter(x => x && typeof x.card === "string").map(x => ({ card: x.card.slice(0, 40), v: /^[NRH](\.[a-z0-9]{2,20})?$/.test(String(x.v || "")) ? x.v : undefined })) : [];
+  const data = { nota: str(b.nota, 200) || "", letta: str(b.letta, 120) || "", cand };
+  if (typeof b.foto === "string" && b.foto.startsWith("data:image/jpeg;base64,") && b.foto.length < 80000) data.foto = b.foto;
+  const id = crypto.randomUUID();
+  await pool.query("insert into dadecidere (id, owner, data) values ($1, $2, $3)", [id, req.u, data]);
+  res.json({ ok: true, id });
+});
+app.delete("/api/dadecidere/:id", auth, async (req, res) => {
+  await pool.query("delete from dadecidere where id = $1 and owner = $2", [String(req.params.id).slice(0, 60), req.u]);
   res.json({ ok: true });
 });
 
