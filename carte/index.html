@@ -221,7 +221,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07s";
+const VER="2026-12-07t";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 /* anche se la pagina resta aperta sul telefono: controlla quando torna in primo piano e ogni 10 minuti */
@@ -347,8 +347,9 @@ async function riconosci(f){const blob=await shrink(f,1280,.85);
   if(!String(r.numero||"").trim()||!String(r.nome||"").trim()){const v=vicine(r);return{err:"Non riesco a leggere bene questa foto: rifalla con la carta intera e dritta, buona luce e il numero in basso leggibile.",rifai:true,found:v,r,letta:[r.nome,r.pv&&"PV "+r.pv].filter(Boolean).join(" ")}}
   let found=match(r);const letta=[r.nome,r.pv&&"PV "+r.pv,r.numero&&"n. "+r.numero+"/"+(r.totale||"?")].filter(Boolean).join(" ");
   if(!found.length){const fuori=await cercaFuori(r);
-    const tot=Number(String(r.totale||"").replace(/\D/g,""));
+    const tot=totN(r.totale);
     if(fuori.length&&tot&&!fuori.some(o=>o.set.official===tot||o.set.total===tot)){for(const o of fuori)unisci(o.c,o.set);return{found:[...fuori.map(o=>BY[o.c.i]),...vicine(r)].slice(0,8),r,letta,incerta:true}}
+    if(!fuori.length&&r._neterr)return{err:"Il catalogo delle carte su internet in questo momento non risponde, quindi non scelgo a caso: riprova tra un minuto con la stessa foto."};
     if(!fuori.length&&lg)return{err:"Questa è una carta "+LINGUE[lg]+" ("+[r.nome,r.numero&&"n. "+r.numero+"/"+(r.totale||"?"),r.sigla].filter(Boolean).join(" · ")+"), ma non la trovo nel catalogo "+LINGUE[lg]+": non la riconosco e non aggiungo niente al posto suo. Rifai la foto con il numero in basso ben leggibile."};
     if(!fuori.length){const v=vicine(r);return v.length?{found:v,r,letta,incerta:true}:{err:"Ho letto "+letta+", ma non la trovo in nessun set. Cercala a mano qui sotto."}}
     for(const o of fuori)await salvaFuori(o);found=fuori.map(o=>BY[o.c.i])}
@@ -386,7 +387,11 @@ function pick(c,r){const el=$("#scanCard");el.innerHTML=`<div class="sheet">${sh
     else if(/ball|energ|cosm|motivo/.test(nv))st.textContent+=" Ho visto uno sfondo speciale ("+r.variante+"), ma questa carta non ha quella variante nel catalogo: scegli tu la variante giusta."}
   bindSheet(el,c,lastPhoto)}
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replace(/[^\p{L}\p{N}]/gu,"")}
-const nb=s=>norm(s).replace(/(ex|gx|vmax|vstar|v)$/,"");
+const nb=s=>norm(s).replace(/(ex|gx|vmax|vstar|vastro|vunione|vunion|break|v)$/,"");
+/* numeri come 066, TG01, SV106, SWSH104: confronto esatto di lettere e cifre, senza gli zeri davanti */
+function kn(s){const t=String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,""),m=/^([A-Z]*)0*(\d+)([A-Z]*)$/.exec(t);return m?m[1]+m[2]+m[3]:t}
+/* il totale conta solo se e un numero puro: TG30 o SV122 sono sottoserie */
+function totN(s){const t=String(s||"").trim();return/^\d+$/.test(t)?Number(t):0}
 function nameOk(x,nm){if(x.nl&&x.nl!==x.nm&&nameOk({nm:x.nl},nm))return true;const a=nb(x.nm),b=nm.replace(/(ex|gx|vmax|vstar|v)$/,"");if(!b||!a)return false;return a===b||(b.length>=5&&a.length>=5&&(a.includes(b)||b.includes(a)))}
 /* carte in lingue che il catalogo non ha: mai indovinare */
 const LINGUE={ja:"giapponese",ko:"coreana","zh-tw":"cinese","zh-cn":"cinese",fr:"francese",de:"tedesca",es:"spagnola",pt:"portoghese"};
@@ -396,9 +401,9 @@ function linguaCarta(r){const t=String(r.nome||"");if(/[\u3040-\u30ff]/.test(t))
 function lgDi(id){const m=/^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\./.exec(String(id||""));return m?m[1]:""}
 function dn(c){return c.nl&&norm(c.nl)!==norm(c.nm)?c.nl+" · "+c.nm:c.nm}
 /* una carta e certa solo se numero e nome stampati coincidono: mai il solo numero */
-function match(r){const n=String(r.numero||"").replace(/\D/g,""),tot=Number(String(r.totale||"").replace(/\D/g,"")),nm=norm(r.nome),code=CODES[String(r.sigla||"").toUpperCase().trim()],hp=Number(String(r.pv||"").replace(/\D/g,""));
+function match(r){const n=kn(r.numero),tot=totN(r.totale),nm=norm(r.nome),code=CODES[String(r.sigla||"").toUpperCase().trim()],hp=Number(String(r.pv||"").replace(/\D/g,""));
   if(!n||!nm)return[];
-  const lg=r.lg||"";let c=CAT.filter(x=>lgDi(x.i)===lg&&Number(String(x.n).replace(/\D/g,""))===Number(n)&&nameOk(x,nm));
+  const lg=r.lg||"";let c=CAT.filter(x=>lgDi(x.i)===lg&&kn(x.n)===n&&nameOk(x,nm));
   if(tot&&c.some(x=>SETS[x.s]?.official===tot||SETS[x.s]?.total===tot))c=c.filter(x=>SETS[x.s]?.official===tot||SETS[x.s]?.total===tot);
   if(code&&c.some(x=>x.s===code))c=c.filter(x=>x.s===code);
   if(hp&&c.length>1&&c.some(x=>Number(x.hp)===hp))c=c.filter(x=>Number(x.hp)===hp);
@@ -426,15 +431,17 @@ function conv(d,lang){const cm=(d.pricing||{}).cardmarket||{},v=d.variants||{},p
   const vx=variantiExtra(d);if(vx.length)c.vx=vx;
   const cc=d.set.cardCount||{};return{c,set:{id:pre+d.set.id,name:d.set.name,official:cc.official,total:cc.total,ext:1}}}
 async function tcgGet(path){const r=await fetch(TCG+path);if(!r.ok)throw 0;return r.json()}
-async function cercaFuori(r){const n=Number(String(r.numero||"").replace(/\D/g,"")),tot=Number(String(r.totale||"").replace(/\D/g,"")),nome=String(r.nome||"").trim();
+async function cercaFuori(r){const n=kn(r.numero),tot=totN(r.totale),nome=String(r.nome||"").trim();
   if(!nome||!n)return[];
-  const base=nome.replace(/[\s-]*(ex|EX|GX|V|VMAX|VSTAR)$/,"").trim()||nome,nm=norm(nome);
-  const lg=r.lg||"";for(const lang of lg?(lg==="zh-tw"?["zh-tw","zh-cn"]:[lg]):["it","en"]){let l=[];try{l=await tcgGet(lang+"/cards?name="+encodeURIComponent(base))}catch{continue}
+  const base=nome.replace(/[\s-]*(ex|GX|V[\s-]?ASTRO|V[\s-]?UNIONE|VMAX|VSTAR|V|BREAK)$/i,"").trim()||nome,nm=norm(nome);
+  /* prima il nome senza ex/V/ASTRO, poi solo la prima parola (per Palkia Originale, Clodsire di Paldea...) */
+  const nomi=[...new Set([base,base.split(/\s+/)[0]].filter(x=>x&&x.length>=3))];
+  const lg=r.lg||"";for(const lang of lg?(lg==="zh-tw"?["zh-tw","zh-cn"]:[lg]):["it","en"])for(const q of nomi){let l=[];try{l=await tcgGet(lang+"/cards?name="+encodeURIComponent(q))}catch{r._neterr=1;continue}
     if(!Array.isArray(l))continue;
-    let cand=l.filter(x=>Number(String(x.localId).replace(/\D/g,""))===n);
+    let cand=l.filter(x=>kn(x.localId)===n);
     cand=cand.filter(x=>nameOk({nm:x.name},nm));
     if(!cand.length)continue;
-    const out=[];for(const x of cand.slice(0,8)){try{{const o=conv(await tcgGet(lang+"/cards/"+encodeURIComponent(x.id)),lang);if(lg&&r.nome_it)o.c.nl=String(r.nome_it).slice(0,60);out.push(o)}}catch{}}
+    const out=[];for(const x of cand.slice(0,8)){try{{const o=conv(await tcgGet(lang+"/cards/"+encodeURIComponent(x.id)),lang);if(lg&&r.nome_it)o.c.nl=String(r.nome_it).slice(0,60);out.push(o)}}catch{r._neterr=1}}
     let best=tot?out.filter(o=>o.set.official===tot||o.set.total===tot):out;if(!best.length)best=out;
     if(best.length)return best}
   return[]}
