@@ -40,7 +40,8 @@ a{color:var(--red2)}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 16px;max-width:900px;margin:0 auto;position:sticky;top:0;z-index:5;background:var(--bg)}
 .tabs button{flex:none;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#login[hidden],[data-lp][hidden]{display:none!important}
+#login[hidden],[data-lp][hidden],#benvenuto[hidden]{display:none!important}
+body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout{display:none!important}
 .note{margin:8px 0;padding:10px 12px;border-radius:10px;background:light-dark(#fff4d6,#2b2414);font-size:14px}
 </style>
 <header class="top">
@@ -58,6 +59,11 @@ a{color:var(--red2)}
   <button role="tab" data-v="amic" aria-selected="false">Amici</button>
 </nav>
 <div class="wrap"><div id="banner"></div>
+<div id="benvenuto" hidden style="max-width:560px;margin:8px 0 14px">
+ <h2 style="margin:0 0 6px">Benvenuto nell'app dei collezionisti Pokémon</h2>
+ <p style="margin:0 0 12px">Scansioni le tue carte con il telefono, vedi quanto valgono, quali ti mancano e quali doppie puoi scambiare con gli amici. L'ha creata Gabriel.</p>
+ <div class="row"><button class="pri" type="button" data-go="ami">Entra</button><button type="button" data-go="isc">Iscriviti</button><a href="gabriel/" style="align-self:center">Guarda la raccolta di Gabriel</a></div>
+</div>
 <form id="login" class="note" hidden style="display:grid;gap:8px;max-width:440px"><b>Accesso riservato</b>
  <div class="row"><button type="button" data-lm="gab" class="pri">Sono Gabriel</button><button type="button" data-lm="ami">Sono un amico</button><button type="button" data-lm="isc">Iscriviti</button></div>
  <div data-lp="gab" style="display:grid;gap:6px"><label for="pw" class="small">Password della raccolta</label><input id="pw" type="password" autocomplete="current-password"></div>
@@ -185,8 +191,8 @@ a{color:var(--red2)}
 
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07g";
-fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v)}).catch(()=>{});
+const VER="2026-12-07h";
+fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -201,7 +207,7 @@ let ASSIGN={};
 function isPromo(c){return!!c&&(c.s==="mep"||/promo/i.test(SETS[c.s]?.name||""))}
 function setOf(c){return(c&&ASSIGN[c.i])||c.s}
 async function carica(){const j=await api("GET","/api/stato");ASSIGN=j.assegna||{};(j.sets||[]).forEach(x=>{if(SETS[x.set.id])Object.assign(SETS[x.set.id],x.set);(x.carte||[]).forEach(c=>unisci(c,x.set))});(j.carte||[]).forEach(x=>unisci(x.c,x.set));fillSets();MOV=j.movimenti||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render()}
-function esci(){TOKEN=null;ME=null;try{localStorage.removeItem("carte-token")}catch{};$("h1").textContent="Le carte di Gabriel";$("#login").hidden=false}
+function esci(){TOKEN=null;ME=null;fuori(true);try{localStorage.removeItem("carte-token")}catch{};$("h1").textContent="Le carte di Gabriel";$("#login").hidden=false}
 const VAR={N:"Normale",R:"Reverse",H:"Olografica"};
 const CODES={PFL:"me02",ASC:"me02.5",MEG:"me01",PBL:"me05",DLR:"me06",POR:"me03",CRI:"me04"};
 
@@ -467,6 +473,8 @@ let ME=null,LM="gab";
 async function loadMe(){try{ME=await api("GET","/api/me")}catch{ME=null}
   $("h1").textContent=ME?"Le carte di "+ME.nome:"Le carte di Gabriel";
   const s=$("#scanLeft");if(s)s.textContent=ME&&!ME.admin?`Scansioni gratuite rimaste: ${Math.max(0,ME.limite-ME.scansioni)} su ${ME.limite}.`:""}
+function fuori(on){document.body.classList.toggle("fuori",on);$("#benvenuto").hidden=!on}
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{loginMode(b.dataset.go);$("#login").hidden=false;$("#login").scrollIntoView({behavior:"smooth"})});
 function loginMode(m){LM=m;document.querySelectorAll("[data-lm]").forEach(b=>b.classList.toggle("pri",b.dataset.lm===m));
   document.querySelectorAll("[data-lp]").forEach(p=>p.hidden=p.dataset.lp!==m);$("#loginBtn").textContent=m==="isc"?"Mandami l'iscrizione":"Entra";$("#loginMsg").textContent=""}
 document.querySelectorAll("[data-lm]").forEach(b=>b.onclick=()=>loginMode(b.dataset.lm));
@@ -501,10 +509,11 @@ function render(){$("#totVal").textContent=eur(value(owned()));const v=document.
     try{if(LM==="isc"){await api("POST","/api/iscrizione",{nome:$("#inome").value,codice:$("#icod").value,email:$("#imail").value,consenso:$("#icons").checked});
         m.textContent="Iscrizione mandata. Quando Gabriel la approva entri con \"Sono un amico\", nome e codice.";["#inome","#icod","#imail"].forEach(x=>$(x).value="");$("#icons").checked=false;return}
       const j=await api("POST","/api/login",LM==="ami"?{nome:$("#lnome").value,codice:$("#lcod").value}:{password:$("#pw").value});
-      TOKEN=j.token;try{localStorage.setItem("carte-token",TOKEN)}catch{};["#pw","#lcod"].forEach(x=>$(x).value="");$("#login").hidden=true;m.textContent="";await carica();await loadMe()}
+      TOKEN=j.token;try{localStorage.setItem("carte-token",TOKEN)}catch{};["#pw","#lcod"].forEach(x=>$(x).value="");$("#login").hidden=true;fuori(false);m.textContent="";await carica();await loadMe()}
     catch(err){m.textContent=err.msg||"Server non raggiungibile."}};
   $("#logout").onclick=esci;
-  if(!TOKEN){$("#login").hidden=false;return}
+  if(location.hash==="#iscriviti")loginMode("isc");else if(location.hash==="#entra")loginMode("ami");
+  if(!TOKEN){fuori(true);if(location.hash)$("#login").hidden=false;return}
   try{await carica();await loadMe()}catch(err){if(err.code!=="auth")$("#banner").innerHTML=`<div class="note">Il server non risponde: riprova tra poco.</div>`}
 })();
 }
