@@ -171,6 +171,9 @@ a{color:var(--red2)}
 <p class="wrap muted small"><a href="/">Torna a Bedinburgh</a> · <button id="logout" style="min-height:32px;font-size:14px">Esci</button><br>Prezzi Cardmarket in euro aggiornati al <span id="agg"></span>. App non ufficiale; nomi e carte Pokémon appartengono ai loro proprietari.</p>
 
 <script>
+/* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
+const VER="2026-12-07c";
+fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -356,11 +359,12 @@ function renderRacc(){const o=owned(),t=norm($("#rq").value),rs=$("#rset"),cur=r
   rs.innerHTML=`<option value="">Tutti i set</option>`+META.sets.filter(x=>mine.includes(x.id)).map(x=>`<option value="${esc(x.id)}"${x.id===cur?" selected":""}>${esc(x.name.trim())}</option>`).join("");
   let ids=Object.keys(o).filter(id=>BY[id]&&(!t||norm(BY[id].nm).includes(t))&&(!rs.value||setOf(BY[id])===rs.value));
   const tot=ids.reduce((a,id)=>a+Object.values(o[id]).reduce((x,y)=>x+y,0),0);
-  $("#rInfo").textContent=ids.length?`${ids.length} carte diverse, ${tot} in tutto.`:"La raccolta è vuota: scansiona la prima carta.";
+  const valIds=x=>x.reduce((a,id)=>a+value({[id]:o[id]}),0);
+  $("#rInfo").textContent=ids.length?`${ids.length} carte diverse, ${tot} in tutto, valore ${eur(valIds(ids))}.`:"La raccolta è vuota: scansiona la prima carta.";
   const it=id=>{const c=BY[id],q=Object.values(o[id]).reduce((a,b)=>a+b,0),v=Object.entries(o[id]).map(([k,n])=>n+" "+VAR[k].toLowerCase()).join(", ");return row(c,`<b>${eur(value({[id]:o[id]}))}</b><small>${q} ${q>1?"copie":"copia"}</small>`,c.r+" · "+v)};
   if($("#rsort").value==="val"){ids.sort((a,b)=>value({[b]:o[b]})-value({[a]:o[a]}));$("#rList").innerHTML=ids.length?`<div class="lst">${ids.map(it).join("")}</div>`:"";return}
   const g={};ids.forEach(id=>{const k=setOf(BY[id]);(g[k]=g[k]||[]).push(id)});
-  $("#rList").innerHTML=META.sets.filter(s=>g[s.id]).map(s=>`<h3 class="grp">${esc(s.name.trim())}</h3><div class="lst">${g[s.id].sort((a,b)=>(isPromo(BY[a])-isPromo(BY[b]))||BY[a].n.localeCompare(BY[b].n)).map(it).join("")}</div>`).join("")}
+  $("#rList").innerHTML=META.sets.filter(s=>g[s.id]).map(s=>`<h3 class="grp" style="display:flex;justify-content:space-between;gap:10px"><span>${esc(s.name.trim())}</span><span>${eur(valIds(g[s.id]))}</span></h3><div class="lst">${g[s.id].sort((a,b)=>(isPromo(BY[a])-isPromo(BY[b]))||BY[a].n.localeCompare(BY[b].n)).map(it).join("")}</div>`).join("")}
 $("#rq").oninput=renderRacc;$("#rsort").onchange=renderRacc;$("#rset").onchange=renderRacc;
 document.addEventListener("click",e=>{const b=e.target.closest(".it[data-id]");if(b&&!e.target.closest(".star"))openModal(BY[b.dataset.id])});
 
@@ -370,7 +374,8 @@ function renderManc(){const sid=$("#mset").value,s=SETS[sid];if(!s)return;const 
   const have=cards.filter(c=>o[c.i]).length,miss=cards.filter(c=>!o[c.i]);
   $("#mHead").textContent=`${have} su ${cards.length}`;$("#mBar").style.width=(cards.length?have/cards.length*100:0)+"%";
   const cost=miss.reduce((a,c)=>a+price(c),0);
-  $("#mInfo").textContent=miss.length?`Ne mancano ${miss.length}. Comprarle tutte singole costerebbe circa ${eur(cost)}. Si trovano nelle buste di ${s.name.trim()}.`:"Set completo.";
+  const valHave=cards.filter(c=>o[c.i]).reduce((a,c)=>a+value({[c.i]:o[c.i]}),0);
+  $("#mInfo").textContent=`Le tue carte di ${s.name.trim()} valgono ${eur(valHave)}. `+(miss.length?`Ne mancano ${miss.length}. Comprarle tutte singole costerebbe circa ${eur(cost)}. Si trovano nelle buste di ${s.name.trim()}.`:"Set completo.");
   $("#mList").innerHTML=miss.map(c=>`<div class="it" style="grid-template-columns:52px minmax(0,1fr) auto 44px"><span class="n">${esc(c.n)}</span><span>${esc(c.nm)}<small>${esc(c.r)} · <a href="${cmLink(c)}" target="_blank" rel="noopener">compra su Cardmarket</a></small></span><span class="r"><b>${eur(price(c))}</b></span><button class="star" data-w="${esc(c.i)}" aria-label="Carta che cerco">${WANT[c.i]?"★":"☆"}</button></div>`).join("")}
 $("#mset").onchange=renderManc;$("#mmode").onchange=renderManc;
 $("#mList").onclick=async e=>{const id=e.target.closest("[data-w]")?.dataset.w;if(!id||!TOKEN)return;
