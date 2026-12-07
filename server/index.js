@@ -17,6 +17,13 @@ async function init() {
   await pool.query(`create table if not exists assegna (card text primary key, set_id text not null)`);
   await pool.query(`create table if not exists set_extra (id text primary key, data jsonb not null, creato timestamptz default now())`);
   await pool.query(`create table if not exists carte (id text primary key, data jsonb not null, creato timestamptz default now())`);
+  await pool.query(`create table if not exists utenti (id text primary key, nome text not null, codice text not null, email text not null, stato text not null default 'attesa', scansioni int not null default 0, creato timestamptz not null default now())`);
+  // ogni dato personale ha un proprietario: i dati di prima sono di Gabriel
+  for (const t of ["movimenti", "desideri", "assegna"]) await pool.query(`alter table ${t} add column if not exists owner text not null default 'gabriel'`);
+  for (const t of ["desideri", "assegna"]) await pool.query(`do $$ begin
+    if (select count(*) from information_schema.key_column_usage where table_name='${t}' and constraint_name='${t}_pkey') = 1 then
+      alter table ${t} drop constraint ${t}_pkey; alter table ${t} add primary key (owner, card);
+    end if; end $$`);
   await pool.query(`create table if not exists importazioni (nome text primary key, esito jsonb, creato timestamptz default now())`);
   await importa();
 }
@@ -31,7 +38,7 @@ async function importa() {
     const s = JSON.parse(fs.readFileSync(new URL(f, import.meta.url), "utf8"));
     const gia = await pool.query("select 1 from importazioni where nome = $1", [s.nome]);
     if (gia.rowCount) continue;
-    const m = await pool.query("select data from movimenti");
+    const m = await pool.query("select data from movimenti where owner = 'gabriel'");
     const st = {};
     for (const r of m.rows) { const d = r.data; if (!d.card) continue; const k = d.card + "|" + (d.v || "N"); st[k] = (st[k] || 0) + (d.t === "entrata" ? 1 : -1) * (d.q || 1); }
     let aggiunte = 0, gia_presenti = 0;
@@ -80,38 +87,103 @@ function limit(key, max, ms) {
 const ip = req => (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").toString().split(",")[0].trim();
 
 // token firmato, valido 180 giorni
-function sign(exp) { return crypto.createHmac("sha256", SECRET).update(String(exp)).digest("base64url"); }
-function token() { const exp = Date.now() + 180 * 864e5; return exp + "." + sign(exp); }
-function valid(t) {
-  const [exp, s] = String(t || "").split(".");
-  if (!exp || !s || Number(exp) < Date.now()) return false;
-  const a = Buffer.from(s), b = Buffer.from(sign(exp));
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+// token: "utente.scadenza.firma"; i token vecchi "scadenza.firma" sono di Gabriel
+const OWNER = "gabriel";
+const FREE_SCANS = Number(process.env.FREE_SCANS || 100);
+function sign(x) { return crypto.createHmac("sha256", SECRET).update(String(x)).digest("base64url"); }
+function token(u = OWNER) { const exp = Date.now() + 180 * 864e5; return u + "." + exp + "." + sign(u + "|" + exp); }
+function eq(a, b) { a = Buffer.from(a); b = Buffer.from(b); return a.length === b.length && crypto.timingSafeEqual(a, b); }
+function chi(t) {
+  const p = String(t || "").split(".");
+  if (p.length === 2) { const [exp, s] = p; return Number(exp) > Date.now() && eq(s, sign(exp)) ? OWNER : null; }
+  if (p.length === 3) { const [u, exp, s] = p; return /^[a-z0-9-]{1,30}$/.test(u) && Number(exp) > Date.now() && eq(s, sign(u + "|" + exp)) ? u : null; }
+  return null;
 }
-function auth(req, res, next) {
+async function auth(req, res, next) {
   if (!PASS) return res.status(503).json({ errore: "password non impostata" });
-  const t = (req.headers.authorization || "").replace(/^Bearer /, "");
-  if (!valid(t)) return res.status(401).json({ errore: "accesso richiesto" });
+  const u = chi((req.headers.authorization || "").replace(/^Bearer /, ""));
+  if (!u) return res.status(401).json({ errore: "accesso richiesto" });
+  req.u = u; req.admin = u === OWNER;
+  if (!req.admin) {
+    const r = await pool.query("select nome, stato, scansioni from utenti where id = $1", [u]);
+    if (!r.rowCount || r.rows[0].stato !== "attivo") return res.status(401).json({ errore: "accesso non attivo" });
+    req.utente = r.rows[0];
+  }
   next();
 }
+function admin(req, res, next) { if (!req.admin) return res.status(403).json({ errore: "solo per Gabriel" }); next(); }
+const slug = n => String(n || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
+function hashCodice(codice, salt = crypto.randomBytes(16).toString("hex")) { return salt + ":" + crypto.scryptSync(String(codice), salt, 32).toString("hex"); }
+function okCodice(codice, h) { const [salt, x] = String(h).split(":"); return eq(crypto.scryptSync(String(codice), salt, 32).toString("hex"), x); }
 
 app.get("/health", (req, res) => res.json({ ok: true }));
 
-app.post("/api/login", (req, res) => {
+app.post("/api/login", async (req, res) => {
   if (limit("login:" + ip(req), 10, 15 * 60e3)) return res.status(429).json({ errore: "troppi tentativi, riprova tra 15 minuti" });
   if (!PASS) return res.status(503).json({ errore: "password non impostata" });
+  if (req.body?.nome !== undefined) {
+    const id = slug(req.body.nome), r = await pool.query("select codice, stato from utenti where id = $1", [id]);
+    if (!r.rowCount || !okCodice(String(req.body.codice || ""), r.rows[0].codice)) return res.status(401).json({ errore: "nome o codice sbagliato" });
+    if (r.rows[0].stato === "attesa") return res.status(403).json({ errore: "iscrizione in attesa: Gabriel deve ancora approvarla" });
+    if (r.rows[0].stato !== "attivo") return res.status(403).json({ errore: "accesso non attivo" });
+    return res.json({ token: token(id) });
+  }
   const a = crypto.createHash("sha256").update(String(req.body?.password || "")).digest();
   const b = crypto.createHash("sha256").update(PASS).digest();
   if (!crypto.timingSafeEqual(a, b)) return res.status(401).json({ errore: "password sbagliata" });
   res.json({ token: token() });
 });
 
+// iscrizione di un amico: resta in attesa finche Gabriel non la approva
+app.post("/api/iscrizione", async (req, res) => {
+  if (limit("iscr:" + ip(req), 5, 60 * 60e3)) return res.status(429).json({ errore: "troppe iscrizioni, riprova piu tardi" });
+  const nome = String(req.body?.nome || "").trim().slice(0, 30), id = slug(nome), codice = String(req.body?.codice || ""), email = String(req.body?.email || "").trim().toLowerCase().slice(0, 120);
+  if (!id || id === OWNER || nome.length < 2) return res.status(400).json({ errore: "nome non valido" });
+  if (!/^\d{4}$/.test(codice)) return res.status(400).json({ errore: "il codice deve essere di 4 cifre" });
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ errore: "mail non valida" });
+  if (req.body?.consenso !== true) return res.status(400).json({ errore: "serve il consenso del genitore" });
+  const r = await pool.query("insert into utenti (id, nome, codice, email) values ($1, $2, $3, $4) on conflict (id) do nothing", [id, nome, hashCodice(codice), email]);
+  if (!r.rowCount) return res.status(409).json({ errore: "questo nome c'e gia: scegline un altro, per esempio con l'iniziale del cognome" });
+  console.log("iscrizione nuova", id);
+  res.json({ ok: true });
+});
+
+app.get("/api/me", auth, (req, res) => res.json({ u: req.u, nome: req.admin ? "Gabriel" : req.utente.nome, admin: req.admin, scansioni: req.admin ? null : req.utente.scansioni, limite: req.admin ? null : FREE_SCANS }));
+
+app.get("/api/admin/utenti", auth, admin, async (req, res) => {
+  const r = await pool.query("select id, nome, email, stato, scansioni, creato from utenti order by creato desc");
+  res.json({ utenti: r.rows, limite: FREE_SCANS });
+});
+app.put("/api/admin/utenti/:id", auth, admin, async (req, res) => {
+  const stato = String(req.body?.stato || "");
+  if (!["attivo", "rifiutato", "sospeso"].includes(stato)) return res.status(400).json({ errore: "stato non valido" });
+  await pool.query("update utenti set stato = $2" + (req.body?.azzera ? ", scansioni = 0" : "") + " where id = $1", [String(req.params.id).slice(0, 30), stato]);
+  res.json({ ok: true });
+});
+
+// scambi tra amici: per ogni altro collezionista attivo, i suoi doppioni e le carte che cerca
+async function scorte(owner) {
+  const m = await pool.query("select data from movimenti where owner = $1", [owner]), st = {};
+  for (const r of m.rows) { const d = r.data; if (!d.card) continue; st[d.card] = (st[d.card] || 0) + (d.t === "entrata" ? 1 : -1) * (d.q || 1); }
+  return st;
+}
+app.get("/api/amici", auth, async (req, res) => {
+  const u = await pool.query("select id, nome from utenti where stato = 'attivo'");
+  const tutti = [{ id: OWNER, nome: "Gabriel" }, ...u.rows].filter(x => x.id !== req.u);
+  const out = [];
+  for (const a of tutti) {
+    const st = await scorte(a.id), w = await pool.query("select card from desideri where owner = $1", [a.id]);
+    out.push({ nome: a.nome, doppi: Object.entries(st).filter(([, q]) => q >= 2).map(([card, q]) => ({ card, q: q - 1 })), cerca: w.rows.map(r => r.card).filter(c => !(st[c] > 0)) });
+  }
+  res.json({ amici: out });
+});
+
 app.get("/api/stato", auth, async (req, res) => {
-  const m = await pool.query("select id, data from movimenti order by creato");
-  const w = await pool.query("select card from desideri");
+  const m = await pool.query("select id, data from movimenti where owner = $1 order by creato", [req.u]);
+  const w = await pool.query("select card from desideri where owner = $1", [req.u]);
   const k = await pool.query("select data from carte");
   const x = await pool.query("select data from set_extra");
-  const a = await pool.query("select card, set_id from assegna");
+  const a = await pool.query("select card, set_id from assegna where owner = $1", [req.u]);
   res.json({ movimenti: m.rows.map(r => ({ ...r.data, _id: r.id })), desideri: w.rows.map(r => r.card), carte: k.rows.map(r => r.data), sets: x.rows.map(r => r.data), assegna: Object.fromEntries(a.rows.map(r => [r.card, r.set_id])) });
 });
 
@@ -120,9 +192,7 @@ app.get("/api/stato", auth, async (req, res) => {
 app.get("/api/pubblica", async (req, res) => {
   if (limit("pub:" + ip(req), 120, 60e3)) return res.status(429).json({ errore: "troppe richieste" });
   try {
-    const m = await pool.query("select data from movimenti");
-    const st = {};
-    for (const r of m.rows) { const d = r.data; if (!d.card) continue; st[d.card] = (st[d.card] || 0) + (d.t === "entrata" ? 1 : -1) * (d.q || 1); }
+    const st = await scorte(OWNER);
     const ids = Object.keys(st).filter(k => st[k] > 0);
     const info = {}, sets = {};
     const base = c => ({ nm: c.nm, n: c.n, s: c.s });
@@ -156,23 +226,23 @@ app.post("/api/movimenti", auth, async (req, res) => {
   const m = pulisci(req.body);
   if (!m) return res.status(400).json({ errore: "dati non validi" });
   const id = crypto.randomUUID();
-  await pool.query("insert into movimenti (id, data) values ($1, $2)", [id, m]);
+  await pool.query("insert into movimenti (id, data, owner) values ($1, $2, $3)", [id, m, req.u]);
   res.json({ id });
 });
 
 app.put("/api/movimenti/:id", auth, async (req, res) => {
   const id = String(req.params.id).slice(0, 60);
-  const old = await pool.query("select data from movimenti where id = $1", [id]);
+  const old = await pool.query("select data from movimenti where id = $1 and owner = $2", [id, req.u]);
   if (!old.rowCount) return res.status(404).json({ errore: "movimento non trovato" });
   const m = pulisci(req.body);
   if (!m) return res.status(400).json({ errore: "dati non validi" });
   if (!m.foto && old.rows[0].data.foto) m.foto = old.rows[0].data.foto;
-  await pool.query("update movimenti set data = $2 where id = $1", [id, m]);
+  await pool.query("update movimenti set data = $2 where id = $1 and owner = $3", [id, m, req.u]);
   res.json({ ok: true });
 });
 
 app.delete("/api/movimenti/:id", auth, async (req, res) => {
-  await pool.query("delete from movimenti where id = $1", [String(req.params.id).slice(0, 60)]);
+  await pool.query("delete from movimenti where id = $1 and owner = $2", [String(req.params.id).slice(0, 60), req.u]);
   res.json({ ok: true });
 });
 
@@ -237,18 +307,18 @@ app.post("/api/set/:id", auth, async (req, res) => {
 // promo assegnate a un set (es. promo di Fiamme Spettrali): scelta di Gabriel
 app.put("/api/assegna/:card", auth, async (req, res) => {
   const card = String(req.params.card).slice(0, 40), set = String(req.body?.set || "").slice(0, 40);
-  if (!set) { await pool.query("delete from assegna where card = $1", [card]); return res.json({ ok: true }); }
+  if (!set) { await pool.query("delete from assegna where card = $1 and owner = $2", [card, req.u]); return res.json({ ok: true }); }
   if (!/^[A-Za-z0-9.\-]+$/.test(set)) return res.status(400).json({ errore: "set non valido" });
-  await pool.query("insert into assegna (card, set_id) values ($1, $2) on conflict (card) do update set set_id = excluded.set_id", [card, set]);
+  await pool.query("insert into assegna (card, set_id, owner) values ($1, $2, $3) on conflict (owner, card) do update set set_id = excluded.set_id", [card, set, req.u]);
   res.json({ ok: true });
 });
 
 app.put("/api/desideri/:card", auth, async (req, res) => {
-  await pool.query("insert into desideri (card, d) values ($1, $2) on conflict (card) do nothing", [String(req.params.card).slice(0, 40), new Date().toISOString().slice(0, 10)]);
+  await pool.query("insert into desideri (card, d, owner) values ($1, $2, $3) on conflict (owner, card) do nothing", [String(req.params.card).slice(0, 40), new Date().toISOString().slice(0, 10), req.u]);
   res.json({ ok: true });
 });
 app.delete("/api/desideri/:card", auth, async (req, res) => {
-  await pool.query("delete from desideri where card = $1", [String(req.params.card).slice(0, 40)]);
+  await pool.query("delete from desideri where card = $1 and owner = $2", [String(req.params.card).slice(0, 40), req.u]);
   res.json({ ok: true });
 });
 
@@ -260,7 +330,8 @@ Se non e una carta Pokemon rispondi {"errore":"non e una carta"}.`;
 
 app.post("/api/scan", auth, async (req, res) => {
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ errore: "chiave Claude non impostata" });
-  if (limit("scan", 120, 60 * 60e3)) return res.status(429).json({ errore: "troppe scansioni in un'ora" });
+  if (limit("scan:" + req.u, req.admin ? 120 : 40, 60 * 60e3)) return res.status(429).json({ errore: "troppe scansioni in un'ora" });
+  if (!req.admin && req.utente.scansioni >= FREE_SCANS) return res.status(402).json({ errore: "scansioni gratuite finite" });
   const img = String(req.body?.image || "").replace(/^data:image\/jpeg;base64,/, "");
   if (!img || img.length > 7e6) return res.status(400).json({ errore: "foto mancante o troppo grande" });
   try {
@@ -278,6 +349,7 @@ app.post("/api/scan", auth, async (req, res) => {
     if (s < 0 || e <= s) { console.error("scan senza json", j.stop_reason, text.slice(0, 200).replace(/\s+/g, " ")); return res.json({ errore: "illeggibile" }); }
     const out = JSON.parse(text.slice(s, e + 1));
     console.log("scan", JSON.stringify({ nome: out.nome, pv: out.pv, numero: out.numero, totale: out.totale, sigla: out.sigla }));
+    if (!req.admin) await pool.query("update utenti set scansioni = scansioni + 1 where id = $1", [req.u]);
     res.json(out);
   } catch (err) {
     console.error("scan", err.message);

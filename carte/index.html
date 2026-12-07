@@ -40,7 +40,7 @@ a{color:var(--red2)}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 16px;max-width:900px;margin:0 auto;position:sticky;top:0;z-index:5;background:var(--bg)}
 .tabs button{flex:none;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#login[hidden]{display:none!important}
+#login[hidden],[data-lp][hidden]{display:none!important}
 .note{margin:8px 0;padding:10px 12px;border-radius:10px;background:light-dark(#fff4d6,#2b2414);font-size:14px}
 </style>
 <header class="top">
@@ -55,9 +55,15 @@ a{color:var(--red2)}
   <button role="tab" data-v="manc" aria-selected="false">Mancanti</button>
   <button role="tab" data-v="scam" aria-selected="false">Scambi</button>
   <button role="tab" data-v="cont" aria-selected="false">Conti</button>
+  <button role="tab" data-v="amic" aria-selected="false">Amici</button>
 </nav>
 <div class="wrap"><div id="banner"></div>
-<form id="login" class="note" hidden style="display:grid;gap:8px;max-width:420px"><b>Accesso riservato</b><label for="pw" class="small">Password della raccolta</label><input id="pw" type="password" autocomplete="current-password" required><button class="pri">Entra</button><span class="small" id="loginMsg" aria-live="polite"></span></form></div>
+<form id="login" class="note" hidden style="display:grid;gap:8px;max-width:440px"><b>Accesso riservato</b>
+ <div class="row"><button type="button" data-lm="gab" class="pri">Sono Gabriel</button><button type="button" data-lm="ami">Sono un amico</button><button type="button" data-lm="isc">Iscriviti</button></div>
+ <div data-lp="gab" style="display:grid;gap:6px"><label for="pw" class="small">Password della raccolta</label><input id="pw" type="password" autocomplete="current-password"></div>
+ <div data-lp="ami" hidden style="display:grid;gap:6px"><label for="lnome" class="small">Il tuo nome</label><input id="lnome" autocomplete="username"><label for="lcod" class="small">Il tuo codice di 4 cifre</label><input id="lcod" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></div>
+ <div data-lp="isc" hidden style="display:grid;gap:6px"><label for="inome" class="small">Nome (se è già usato, aggiungi l'iniziale del cognome)</label><input id="inome" maxlength="30"><label for="icod" class="small">Scegli un codice di 4 cifre</label><input id="icod" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><label for="imail" class="small">Mail di un genitore</label><input id="imail" type="email" autocomplete="email"><label class="small" style="display:flex;gap:8px;align-items:flex-start"><input id="icons" type="checkbox" style="width:auto;min-height:auto;margin-top:3px"> Sono il genitore, oppure il genitore mi ha dato il permesso di iscrivermi.</label><span class="muted small">L'iscrizione la approva Gabriel. Salviamo solo nome, codice e mail del genitore, per l'accesso e per avvisi su questa app.</span></div>
+ <button class="pri" id="loginBtn">Entra</button><span class="small" id="loginMsg" aria-live="polite"></span></form></div>
 
 <style>
 .view{display:none;max-width:900px;margin:0 auto;padding:6px 16px 48px}.view.on{display:block}
@@ -76,6 +82,7 @@ a{color:var(--red2)}
   <input type="file" id="imgs" accept="image/*" multiple hidden>
   <button id="imgsBtn" style="width:100%;margin-top:8px">Carica immagini dal telefono o dal computer</button>
   <p class="muted small">Inquadra la carta intera, dritta e con buona luce: il numero in basso deve leggersi bene.</p>
+  <p class="muted small" id="scanLeft"></p>
   <div class="status" id="scanStatus" aria-live="polite"></div>
   <div id="scanCands"></div>
   <div id="scanCard"></div>
@@ -133,6 +140,12 @@ a{color:var(--red2)}
   <div class="lst" id="mList"></div>
 </section>
 
+<section class="view" id="v-amic">
+  <p>Gli scambi possibili con gli amici iscritti: cosa hanno doppio che a te manca, e cosa cercano che tu hai doppio.</p>
+  <div id="amList"></div>
+  <div id="amAdmin" hidden><h3 class="grp">Iscrizioni (solo Gabriel)</h3><div class="lst" id="amUtenti"></div></div>
+</section>
+
 <section class="view" id="v-scam">
   <p>La lista da mandare agli amici: doppioni, carte che cerchi e carte tue che possono interessare a loro.</p>
   <div class="row"><button class="pri" id="copyBtn">Copia la lista</button><span class="muted small" id="copyMsg"></span></div>
@@ -172,7 +185,7 @@ a{color:var(--red2)}
 
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07e";
+const VER="2026-12-07f";
 fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s);
@@ -188,7 +201,7 @@ let ASSIGN={};
 function isPromo(c){return!!c&&(c.s==="mep"||/promo/i.test(SETS[c.s]?.name||""))}
 function setOf(c){return(c&&ASSIGN[c.i])||c.s}
 async function carica(){const j=await api("GET","/api/stato");ASSIGN=j.assegna||{};(j.sets||[]).forEach(x=>{if(SETS[x.set.id])Object.assign(SETS[x.set.id],x.set);(x.carte||[]).forEach(c=>unisci(c,x.set))});(j.carte||[]).forEach(x=>unisci(x.c,x.set));fillSets();MOV=j.movimenti||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render()}
-function esci(){TOKEN=null;try{localStorage.removeItem("carte-token")}catch{};$("#login").hidden=false}
+function esci(){TOKEN=null;ME=null;try{localStorage.removeItem("carte-token")}catch{};$("h1").textContent="Le carte di Gabriel";$("#login").hidden=false}
 const VAR={N:"Normale",R:"Reverse",H:"Olografica"};
 const CODES={PFL:"me02",ASC:"me02.5",MEG:"me01",PBL:"me05",DLR:"me06",POR:"me03",CRI:"me04"};
 
@@ -284,7 +297,7 @@ async function riconosci(f){const blob=await shrink(f,1280,.85);
     if(!fuori.length){const v=vicine(r);return v.length?{found:v,r,letta,incerta:true}:{err:"Ho letto "+letta+", ma non la trovo in nessun set. Cercala a mano qui sotto."}}
     for(const o of fuori)await salvaFuori(o);found=fuori.map(o=>BY[o.c.i])}
   return{found,r,letta}}
-function errMsg(err){return err&&err.code===502?"Non riesco a leggere bene questa foto: rifalla con la carta intera e dritta, buona luce e il numero in basso leggibile.":err&&err.code==="auth"?"Inserisci la password.":err&&err.code===503?"La scansione non è ancora attiva: manca la chiave Claude sul server.":err&&err.code===429?"Troppe scansioni di fila: aspetta un po'.":"Non sono riuscito a leggere la carta: riprova."}
+function errMsg(err){return err&&err.code===402?"Hai finito le scansioni gratuite: chiedi a Gabriel.":err&&err.code===502?"Non riesco a leggere bene questa foto: rifalla con la carta intera e dritta, buona luce e il numero in basso leggibile.":err&&err.code==="auth"?"Inserisci la password.":err&&err.code===503?"La scansione non è ancora attiva: manca la chiave Claude sul server.":err&&err.code===429?"Troppe scansioni di fila: aspetta un po'.":"Non sono riuscito a leggere la carta: riprova."}
 async function leggi(files){const st=$("#scanStatus");$("#scanCard").innerHTML="";$("#scanCands").innerHTML="";
   if(!TOKEN){$("#login").hidden=false;return}
   if(files.length===1){st.textContent="Sto leggendo la carta...";
@@ -446,8 +459,33 @@ $("#movList").onclick=async e=>{const ed=e.target.closest("[data-edit]")?.datase
 $("#sSave").onclick=async()=>{const e=Number($("#sEuro").value);if(!TOKEN||!(e>0))return;const t=$("#sTipo").value;
   try{$("#sSave").disabled=true;await api("POST","/api/movimenti",t==="spesa"?{t:"spesa",e,note:$("#sNote").value.slice(0,120),d:today()}:{t:"uscita",o:"Vendita",e,note:$("#sNote").value.slice(0,120),d:today()});$("#sEuro").value="";$("#sNote").value="";await carica()}catch{}finally{$("#sSave").disabled=false}};
 
+/* account: Gabriel o un amico */
+let ME=null,LM="gab";
+async function loadMe(){try{ME=await api("GET","/api/me")}catch{ME=null}
+  $("h1").textContent=ME?"Le carte di "+ME.nome:"Le carte di Gabriel";
+  const s=$("#scanLeft");if(s)s.textContent=ME&&!ME.admin?`Scansioni gratuite rimaste: ${Math.max(0,ME.limite-ME.scansioni)} su ${ME.limite}.`:""}
+function loginMode(m){LM=m;document.querySelectorAll("[data-lm]").forEach(b=>b.classList.toggle("pri",b.dataset.lm===m));
+  document.querySelectorAll("[data-lp]").forEach(p=>p.hidden=p.dataset.lp!==m);$("#loginBtn").textContent=m==="isc"?"Mandami l'iscrizione":"Entra";$("#loginMsg").textContent=""}
+document.querySelectorAll("[data-lm]").forEach(b=>b.onclick=()=>loginMode(b.dataset.lm));
+/* amici: scambi possibili e console di Gabriel */
+async function renderAmici(){const box=$("#amList"),o=owned();
+  const nome=id=>BY[id]?`${BY[id].nm} · ${setName(BY[id].s)} ${BY[id].n}`:id;
+  try{const j=await api("GET","/api/amici");
+    const mieDoppie=new Set(Object.keys(o).filter(id=>Object.values(o[id]).reduce((a,b)=>a+b,0)>=2));
+    box.innerHTML=j.amici.length?j.amici.map(a=>{
+      const loro=a.doppi.filter(d=>!o[d.card]),miei=a.cerca.filter(c=>mieDoppie.has(c));
+      return`<div class="note" style="margin:10px 0"><b>${esc(a.nome)}</b>
+        <p class="small" style="margin:6px 0 2px">Ha doppie e a te mancano:</p>${loro.length?`<ul class="small">${loro.map(d=>`<li>${esc(nome(d.card))}${d.q>1?" ("+d.q+" in più)":""}</li>`).join("")}</ul>`:`<p class="muted small">Niente per ora.</p>`}
+        <p class="small" style="margin:6px 0 2px">Cerca e tu le hai doppie:</p>${miei.length?`<ul class="small">${miei.map(c=>`<li>${esc(nome(c))}</li>`).join("")}</ul>`:`<p class="muted small">Niente per ora.</p>`}</div>`}).join(""):`<p class="muted">Ancora nessun amico iscritto.</p>`}
+  catch{box.innerHTML=`<p class="muted">Non riesco a caricare gli amici: riprova.</p>`}
+  const adm=$("#amAdmin");adm.hidden=!(ME&&ME.admin);if(adm.hidden)return;
+  try{const u=await api("GET","/api/admin/utenti"),lab={attesa:"in attesa",attivo:"attivo",rifiutato:"rifiutato",sospeso:"sospeso"};
+    $("#amUtenti").innerHTML=u.utenti.length?u.utenti.map(x=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(x.nome)}<small>${esc(lab[x.stato]||x.stato)} · mail genitore ${esc(x.email)} · scansioni ${x.scansioni} su ${u.limite}</small></span><span class="r">${x.stato!=="attivo"?`<button data-ua="attivo" data-uid="${esc(x.id)}">Approva</button>`:`<button data-ua="sospeso" data-uid="${esc(x.id)}">Sospendi</button>`}${x.stato==="attesa"?` <button data-ua="rifiutato" data-uid="${esc(x.id)}">Rifiuta</button>`:""}</span></div>`).join(""):`<p class="muted" style="padding:12px">Nessuna iscrizione.</p>`}
+  catch{$("#amUtenti").innerHTML=`<p class="muted" style="padding:12px">Console non disponibile.</p>`}}
+$("#amUtenti").onclick=async e=>{const b=e.target.closest("[data-ua]");if(!b)return;
+  try{b.disabled=true;await api("PUT","/api/admin/utenti/"+encodeURIComponent(b.dataset.uid),{stato:b.dataset.ua});await renderAmici()}catch{b.disabled=false}};
 function render(){$("#totVal").textContent=eur(value(owned()));const v=document.querySelector(".view.on").id;
-  if(v==="v-racc")renderRacc();if(v==="v-manc")renderManc();if(v==="v-scam")renderScam();if(v==="v-cont")renderCont()}
+  if(v==="v-amic")renderAmici();if(v==="v-racc")renderRacc();if(v==="v-manc")renderManc();if(v==="v-scam")renderScam();if(v==="v-cont")renderCont()}
 
 /* avvio */
 (async()=>{
@@ -457,11 +495,14 @@ function render(){$("#totVal").textContent=eur(value(owned()));const v=document.
   catch{$("#banner").innerHTML=`<div class="note">Il catalogo delle carte non si è caricato: ricarica la pagina.</div>`}
   render();
   $("#login").onsubmit=async e=>{e.preventDefault();const m=$("#loginMsg");m.textContent="Controllo...";
-    try{const j=await api("POST","/api/login",{password:$("#pw").value});TOKEN=j.token;try{localStorage.setItem("carte-token",TOKEN)}catch{};$("#pw").value="";$("#login").hidden=true;m.textContent="";await carica()}
+    try{if(LM==="isc"){await api("POST","/api/iscrizione",{nome:$("#inome").value,codice:$("#icod").value,email:$("#imail").value,consenso:$("#icons").checked});
+        m.textContent="Iscrizione mandata. Quando Gabriel la approva entri con \"Sono un amico\", nome e codice.";["#inome","#icod","#imail"].forEach(x=>$(x).value="");$("#icons").checked=false;return}
+      const j=await api("POST","/api/login",LM==="ami"?{nome:$("#lnome").value,codice:$("#lcod").value}:{password:$("#pw").value});
+      TOKEN=j.token;try{localStorage.setItem("carte-token",TOKEN)}catch{};["#pw","#lcod"].forEach(x=>$(x).value="");$("#login").hidden=true;m.textContent="";await carica();await loadMe()}
     catch(err){m.textContent=err.msg||"Server non raggiungibile."}};
   $("#logout").onclick=esci;
   if(!TOKEN){$("#login").hidden=false;return}
-  try{await carica()}catch(err){if(err.code!=="auth")$("#banner").innerHTML=`<div class="note">Il server non risponde: riprova tra poco.</div>`}
+  try{await carica();await loadMe()}catch(err){if(err.code!=="auth")$("#banner").innerHTML=`<div class="note">Il server non risponde: riprova tra poco.</div>`}
 })();
 }
 </script>
