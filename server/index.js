@@ -14,6 +14,7 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 async function init() {
   await pool.query(`create table if not exists movimenti (id text primary key, data jsonb not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists desideri (card text primary key, d text not null)`);
+  await pool.query(`create table if not exists assegna (card text primary key, set_id text not null)`);
   await pool.query(`create table if not exists set_extra (id text primary key, data jsonb not null, creato timestamptz default now())`);
   await pool.query(`create table if not exists carte (id text primary key, data jsonb not null, creato timestamptz default now())`);
   await pool.query(`create table if not exists importazioni (nome text primary key, esito jsonb, creato timestamptz default now())`);
@@ -110,7 +111,8 @@ app.get("/api/stato", auth, async (req, res) => {
   const w = await pool.query("select card from desideri");
   const k = await pool.query("select data from carte");
   const x = await pool.query("select data from set_extra");
-  res.json({ movimenti: m.rows.map(r => ({ ...r.data, _id: r.id })), desideri: w.rows.map(r => r.card), carte: k.rows.map(r => r.data), sets: x.rows.map(r => r.data) });
+  const a = await pool.query("select card, set_id from assegna");
+  res.json({ movimenti: m.rows.map(r => ({ ...r.data, _id: r.id })), desideri: w.rows.map(r => r.card), carte: k.rows.map(r => r.data), sets: x.rows.map(r => r.data), assegna: Object.fromEntries(a.rows.map(r => [r.card, r.set_id])) });
 });
 
 // vista pubblica, senza password: solo quali carte ha Gabriel e quante copie.
@@ -230,6 +232,15 @@ app.post("/api/set/:id", auth, async (req, res) => {
     console.error("set", id, err.message);
     res.status(502).json({ errore: "set non scaricato" });
   } finally { inCorso.delete(id); }
+});
+
+// promo assegnate a un set (es. promo di Fiamme Spettrali): scelta di Gabriel
+app.put("/api/assegna/:card", auth, async (req, res) => {
+  const card = String(req.params.card).slice(0, 40), set = String(req.body?.set || "").slice(0, 40);
+  if (!set) { await pool.query("delete from assegna where card = $1", [card]); return res.json({ ok: true }); }
+  if (!/^[A-Za-z0-9.\-]+$/.test(set)) return res.status(400).json({ errore: "set non valido" });
+  await pool.query("insert into assegna (card, set_id) values ($1, $2) on conflict (card) do update set set_id = excluded.set_id", [card, set]);
+  res.json({ ok: true });
 });
 
 app.put("/api/desideri/:card", auth, async (req, res) => {

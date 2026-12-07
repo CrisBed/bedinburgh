@@ -181,7 +181,10 @@ const API="https://api-production-d018e720.up.railway.app";
 try{TOKEN=localStorage.getItem("carte-token")}catch{}
 async function api(method,path,body){const r=await fetch(API+path,{method,headers:{"Content-Type":"application/json",...(TOKEN?{Authorization:"Bearer "+TOKEN}:{})},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));if(r.status===401&&path!=="/api/login"){esci();throw{code:"auth"}}if(!r.ok)throw{code:r.status,msg:j.errore};return j}
-async function carica(){const j=await api("GET","/api/stato");(j.sets||[]).forEach(x=>{if(SETS[x.set.id])Object.assign(SETS[x.set.id],x.set);(x.carte||[]).forEach(c=>unisci(c,x.set))});(j.carte||[]).forEach(x=>unisci(x.c,x.set));fillSets();MOV=j.movimenti||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render()}
+let ASSIGN={};
+function isPromo(c){return!!c&&(c.s==="mep"||/promo/i.test(SETS[c.s]?.name||""))}
+function setOf(c){return(c&&ASSIGN[c.i])||c.s}
+async function carica(){const j=await api("GET","/api/stato");ASSIGN=j.assegna||{};(j.sets||[]).forEach(x=>{if(SETS[x.set.id])Object.assign(SETS[x.set.id],x.set);(x.carte||[]).forEach(c=>unisci(c,x.set))});(j.carte||[]).forEach(x=>unisci(x.c,x.set));fillSets();MOV=j.movimenti||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render()}
 function esci(){TOKEN=null;try{localStorage.removeItem("carte-token")}catch{};$("#login").hidden=false}
 const VAR={N:"Normale",R:"Reverse",H:"Olografica"};
 const CODES={PFL:"me02",ASC:"me02.5",MEG:"me01",PBL:"me05",DLR:"me06",POR:"me03",CRI:"me04"};
@@ -223,6 +226,7 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
    <div><b>${eur(c.p?.[1])}</b><span>il più basso in vendita</span></div>
    <div><b data-have>${have}</b><span>copie nella raccolta</span></div></div>
   <div class="qty"><b>Copie nella raccolta</b>${[...new Set([...vs,...Object.keys(o)])].map(v=>`<div class="qrow"><span>${VAR[v]}</span><button data-act="meno" data-v="${v}" aria-label="Togli una copia ${VAR[v]}">−</button><b data-cnt="${v}">${o[v]||0}</b><button data-act="piu" data-v="${v}" aria-label="Aggiungi una copia ${VAR[v]}">+</button></div>`).join("")}<span class="muted small">Per correggere il conteggio: non cambia spese e incassi.</span></div>
+  ${isPromo(c)?`<div class="qty"><label><b>Appartiene al set</b></label><select data-k="as">${[["","Solo promo"],...META.sets.filter(x=>x.official&&!isPromo({s:x.id})).map(x=>[x.id,x.name.trim()])].map(([v,l])=>`<option value="${esc(v)}"${(ASSIGN[c.i]||"")===v?" selected":""}>${esc(l)}</option>`).join("")}</select><span class="muted small">La promo comparirà dentro quel set, in Raccolta e in Mancanti.</span></div>`:""}
   ${at}
   <div class="muted small" style="margin-top:8px">${esc([c.wk?"Debolezza "+c.wk:"",c.rs?"Resistenza "+c.rs:"",c.rt!=null?"Ritirata "+c.rt:"",c.il?"Illustratore "+c.il:""].filter(Boolean).join(" · "))}</div>
   <p><a href="${cmLink(c)}" target="_blank" rel="noopener">Vedi su Cardmarket</a></p>
@@ -237,7 +241,10 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
    <div style="align-self:end"><button data-act="swap" style="width:100%">L'ho scambiata</button></div></div>`:""}
   <div class="row" style="margin-top:10px"><span class="muted small" data-msg aria-live="polite"></span>${opt.modal?`<button data-act="close" style="margin-left:auto">Chiudi</button>`:""}</div>`}
 
-function bindSheet(el,c,foto){el.onclick=async e=>{const a=e.target.closest("[data-act]")?.dataset.act;if(!a)return;
+function bindSheet(el,c,foto){const as=el.querySelector('[data-k="as"]');if(as)as.onchange=async()=>{const msg=el.querySelector("[data-msg]");
+    if(!TOKEN){$("#login").hidden=false;return}
+    try{await api("PUT","/api/assegna/"+encodeURIComponent(c.i),{set:as.value});await carica();msg.textContent=as.value?"Promo messa in "+setName(as.value)+".":"Promo tolta dal set."}catch{msg.textContent="Non salvato, riprova."}};
+  el.onclick=async e=>{const a=e.target.closest("[data-act]")?.dataset.act;if(!a)return;
   const g=k=>el.querySelector(`[data-k="${k}"]`)?.value,msg=el.querySelector("[data-msg]");
   if(a==="close")return closeModal();
   if(!TOKEN){$("#login").hidden=false;return}
@@ -345,21 +352,21 @@ $("#qRes").onclick=e=>{const id=e.target.closest("[data-id]")?.dataset.id;if(id)
 /* raccolta */
 const row=(c,right,sub)=>`<button class="it" data-id="${esc(c.i)}"><span class="n">${esc(c.n)}</span><span>${esc(c.nm)}<small>${esc(sub)}</small></span><span class="r">${right}</span></button>`;
 function renderRacc(){const o=owned(),t=norm($("#rq").value),rs=$("#rset"),cur=rs.value;
-  const mine=[...new Set(Object.keys(o).filter(id=>BY[id]).map(id=>BY[id].s))];
+  const mine=[...new Set(Object.keys(o).filter(id=>BY[id]).map(id=>setOf(BY[id])))];
   rs.innerHTML=`<option value="">Tutti i set</option>`+META.sets.filter(x=>mine.includes(x.id)).map(x=>`<option value="${esc(x.id)}"${x.id===cur?" selected":""}>${esc(x.name.trim())}</option>`).join("");
-  let ids=Object.keys(o).filter(id=>BY[id]&&(!t||norm(BY[id].nm).includes(t))&&(!rs.value||BY[id].s===rs.value));
+  let ids=Object.keys(o).filter(id=>BY[id]&&(!t||norm(BY[id].nm).includes(t))&&(!rs.value||setOf(BY[id])===rs.value));
   const tot=ids.reduce((a,id)=>a+Object.values(o[id]).reduce((x,y)=>x+y,0),0);
   $("#rInfo").textContent=ids.length?`${ids.length} carte diverse, ${tot} in tutto.`:"La raccolta è vuota: scansiona la prima carta.";
   const it=id=>{const c=BY[id],q=Object.values(o[id]).reduce((a,b)=>a+b,0),v=Object.entries(o[id]).map(([k,n])=>n+" "+VAR[k].toLowerCase()).join(", ");return row(c,`<b>${eur(value({[id]:o[id]}))}</b><small>${q} ${q>1?"copie":"copia"}</small>`,c.r+" · "+v)};
   if($("#rsort").value==="val"){ids.sort((a,b)=>value({[b]:o[b]})-value({[a]:o[a]}));$("#rList").innerHTML=ids.length?`<div class="lst">${ids.map(it).join("")}</div>`:"";return}
-  const g={};ids.forEach(id=>(g[BY[id].s]=g[BY[id].s]||[]).push(id));
-  $("#rList").innerHTML=META.sets.filter(s=>g[s.id]).map(s=>`<h3 class="grp">${esc(s.name.trim())}</h3><div class="lst">${g[s.id].sort((a,b)=>BY[a].n.localeCompare(BY[b].n)).map(it).join("")}</div>`).join("")}
+  const g={};ids.forEach(id=>{const k=setOf(BY[id]);(g[k]=g[k]||[]).push(id)});
+  $("#rList").innerHTML=META.sets.filter(s=>g[s.id]).map(s=>`<h3 class="grp">${esc(s.name.trim())}</h3><div class="lst">${g[s.id].sort((a,b)=>(isPromo(BY[a])-isPromo(BY[b]))||BY[a].n.localeCompare(BY[b].n)).map(it).join("")}</div>`).join("")}
 $("#rq").oninput=renderRacc;$("#rsort").onchange=renderRacc;$("#rset").onchange=renderRacc;
 document.addEventListener("click",e=>{const b=e.target.closest(".it[data-id]");if(b&&!e.target.closest(".star"))openModal(BY[b.dataset.id])});
 
 /* mancanti */
 function renderManc(){const sid=$("#mset").value,s=SETS[sid];if(!s)return;const o=owned(),all=$("#mmode").value==="all";
-  const cards=CAT.filter(c=>c.s===sid&&(all||!s.official||Number(c.n)<=s.official));
+  const cards=CAT.filter(c=>setOf(c)===sid&&(all||c.s!==sid||!s.official||Number(c.n)<=s.official));
   const have=cards.filter(c=>o[c.i]).length,miss=cards.filter(c=>!o[c.i]);
   $("#mHead").textContent=`${have} su ${cards.length}`;$("#mBar").style.width=(cards.length?have/cards.length*100:0)+"%";
   const cost=miss.reduce((a,c)=>a+price(c),0);
