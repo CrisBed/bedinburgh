@@ -19,6 +19,8 @@ async function init() {
   await pool.query(`create table if not exists carte (id text primary key, data jsonb not null, creato timestamptz default now())`);
   await pool.query(`create table if not exists utenti (id text primary key, nome text not null, codice text not null, email text not null, stato text not null default 'attesa', scansioni int not null default 0, creato timestamptz not null default now())`);
   await pool.query(`alter table utenti add column if not exists chiave text`);
+  await pool.query(`alter table utenti add column if not exists consenso_at timestamptz`);
+  await pool.query(`alter table utenti add column if not exists privacy_ver text`);
   await pool.query(`drop index if exists utenti_chiave`);
   // ogni dato personale ha un proprietario: i dati di prima sono di Gabriel
   for (const t of ["movimenti", "desideri", "assegna"]) await pool.query(`alter table ${t} add column if not exists owner text not null default 'gabriel'`);
@@ -149,6 +151,27 @@ app.post("/api/login", async (req, res) => {
 });
 
 // iscrizione di un amico: resta in attesa finche Gabriel non la approva
+const PRIVACY_VER = "2026-12-07";
+// cancella tutti i dati di un amico: raccolta, desideri, assegnazioni, carte da decidere e account
+async function cancellaUtente(id) {
+  for (const t of ["movimenti", "desideri", "assegna", "dadecidere"]) await pool.query(`delete from ${t} where owner = $1`, [id]);
+  await pool.query("delete from utenti where id = $1", [id]);
+  console.log("account cancellato", id);
+}
+app.delete("/api/me", auth, async (req, res) => {
+  if (req.admin) return res.status(400).json({ errore: "l'account di Gabriel non si cancella da qui" });
+  const r = await pool.query("select codice from utenti where id = $1", [req.u]);
+  if (!r.rows[0] || !okCodice(String(req.body?.codice || ""), r.rows[0].codice)) return res.status(403).json({ errore: "numeri sbagliati" });
+  await cancellaUtente(req.u);
+  res.json({ ok: true });
+});
+app.delete("/api/admin/utenti/:id", auth, admin, async (req, res) => {
+  const id = String(req.params.id).slice(0, 40);
+  if (id === OWNER) return res.status(400).json({ errore: "no" });
+  await cancellaUtente(id);
+  res.json({ ok: true });
+});
+
 app.post("/api/iscrizione", async (req, res) => {
   if (limit("iscr:" + ip(req), 5, 60 * 60e3)) return res.status(429).json({ errore: "troppe iscrizioni, riprova piu tardi" });
   const nome = String(req.body?.nome || "").trim().slice(0, 30), id = slug(nome), codice = String(req.body?.codice || ""), email = String(req.body?.email || "").trim().toLowerCase().slice(0, 120);
@@ -158,7 +181,7 @@ app.post("/api/iscrizione", async (req, res) => {
   if (req.body?.consenso !== true) return res.status(400).json({ errore: "serve il consenso del genitore" });
   const stessi = await pool.query("select codice from utenti where email = $1", [email]);
   if (stessi.rows.some(x => okCodice(codice, x.codice))) return res.status(409).json({ errore: "con questa mail c'e gia un account con questi numeri: scegline altri" });
-  const r = await pool.query("insert into utenti (id, nome, codice, email) values ($1, $2, $3, $4) on conflict (id) do nothing", [id, nome, hashCodice(codice), email]);
+  const r = await pool.query("insert into utenti (id, nome, codice, email, consenso_at, privacy_ver) values ($1, $2, $3, $4, now(), $5) on conflict (id) do nothing", [id, nome, hashCodice(codice), email, PRIVACY_VER]);
   if (!r.rowCount) return res.status(409).json({ errore: "questo nome c'e gia: scegline un altro, per esempio con l'iniziale del cognome" });
   console.log("iscrizione nuova", id);
   res.json({ ok: true });
