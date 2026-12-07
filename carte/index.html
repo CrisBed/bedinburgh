@@ -221,8 +221,11 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07r";
-fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{});
+const VER="2026-12-07s";
+function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
+nuovaVersione();
+/* anche se la pagina resta aperta sul telefono: controlla quando torna in primo piano e ogni 10 minuti */
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")nuovaVersione()});setInterval(nuovaVersione,600000);
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
