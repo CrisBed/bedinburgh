@@ -185,7 +185,7 @@ a{color:var(--red2)}
 
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07f";
+const VER="2026-12-07g";
 fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s);
@@ -206,6 +206,9 @@ const VAR={N:"Normale",R:"Reverse",H:"Olografica"};
 const CODES={PFL:"me02",ASC:"me02.5",MEG:"me01",PBL:"me05",DLR:"me06",POR:"me03",CRI:"me04"};
 
 function imgUrl(c,size){return c&&c.im&&/^[a-z]{2}\/[A-Za-z0-9.\/-]+$/.test(c.im)?"https://assets.tcgdex.net/"+c.im+"/"+size+".webp":null}
+/* parole chiare: "carte" sono tutte quelle che hai, "doppie" solo quelle in più */
+function dop(n){return n+(n===1?" doppia":" doppie")}
+function conta(q){return q===1?"1 carta":"1 + "+dop(q-1)}
 function price(c,v){if(!c||!c.p)return 0;const[avg,low,trend,a30,th]=c.p;if(v==="R"&&th)return th;return trend||avg||a30||0}
 function giudizio(c){const r=c.r||"",p=price(c);
   if(/speciale|Iper|Attack|Futuristic|RGB/i.test(r)||p>=20)return"Top";
@@ -240,8 +243,8 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
    <div><b>${eur(price(c))}</b><span>valore oggi (tendenza)</span></div>
    <div><b>${eur(c.p?.[0])}</b><span>prezzo medio di vendita</span></div>
    <div><b>${eur(c.p?.[1])}</b><span>il più basso in vendita</span></div>
-   <div><b data-have>${have}</b><span>copie nella raccolta</span></div></div>
-  <div class="qty"><b>Copie nella raccolta</b>${[...new Set([...vs,...Object.keys(o)])].map(v=>`<div class="qrow"><span>${VAR[v]}</span><button data-act="meno" data-v="${v}" aria-label="Togli una copia ${VAR[v]}">−</button><b data-cnt="${v}">${o[v]||0}</b><button data-act="piu" data-v="${v}" aria-label="Aggiungi una copia ${VAR[v]}">+</button></div>`).join("")}<span class="muted small">Per correggere il conteggio: non cambia spese e incassi.</span></div>
+   <div><b data-have>${have}</b><span>carte nella raccolta</span></div></div>
+  <div class="qty"><b>Quante ne hai</b>${[...new Set([...vs,...Object.keys(o)])].map(v=>`<div class="qrow"><span>${VAR[v]}</span><button data-act="meno" data-v="${v}" aria-label="Togli una carta ${VAR[v]}">−</button><b data-cnt="${v}">${o[v]||0}</b><button data-act="piu" data-v="${v}" aria-label="Aggiungi una carta ${VAR[v]}">+</button></div>`).join("")}<span class="muted small">Per correggere quante carte hai: non cambia spese e incassi.</span></div>
   ${isPromo(c)?`<div class="qty"><label><b>Appartiene al set</b></label><select data-k="as">${[["","Solo promo"],...META.sets.filter(x=>x.official&&!isPromo({s:x.id})).map(x=>[x.id,x.name.trim()])].map(([v,l])=>`<option value="${esc(v)}"${(ASSIGN[c.i]||"")===v?" selected":""}>${esc(l)}</option>`).join("")}</select><span class="muted small">La promo comparirà dentro quel set, in Raccolta e in Mancanti.</span></div>`:""}
   ${at}
   <div class="muted small" style="margin-top:8px">${esc([c.wk?"Debolezza "+c.wk:"",c.rs?"Resistenza "+c.rs:"",c.rt!=null?"Ritirata "+c.rt:"",c.il?"Illustratore "+c.il:""].filter(Boolean).join(" · "))}</div>
@@ -266,7 +269,7 @@ function bindSheet(el,c,foto){const as=el.querySelector('[data-k="as"]');if(as)a
   if(!TOKEN){$("#login").hidden=false;return}
   if(a==="piu"||a==="meno"){const v=e.target.dataset.v,n=(owned()[c.i]||{})[v]||0;if(a==="meno"&&n<1)return;
     try{e.target.disabled=true;await api("POST","/api/movimenti",{card:c.i,v,q:1,d:today(),t:a==="piu"?"entrata":"uscita",o:"Correzione",e:0});await carica();
-      const oo=owned()[c.i]||{};el.querySelectorAll("[data-cnt]").forEach(x=>x.textContent=oo[x.dataset.cnt]||0);const h=el.querySelector("[data-have]");if(h)h.textContent=Object.values(oo).reduce((x,y)=>x+y,0);msg.textContent="Copie aggiornate."}
+      const oo=owned()[c.i]||{};el.querySelectorAll("[data-cnt]").forEach(x=>x.textContent=oo[x.dataset.cnt]||0);const h=el.querySelector("[data-have]");if(h)h.textContent=Object.values(oo).reduce((x,y)=>x+y,0);msg.textContent="Aggiornato."}
     catch{msg.textContent="Non salvato, riprova."}finally{e.target.disabled=false}return}
   if((a==="sold"||a==="swap")&&e.target.dataset.ok!=="1"){e.target.dataset.ok="1";e.target.textContent="Tocca ancora per confermare";return}
   const base={card:c.i,v:g("v")||"N",q:1,d:today()};let m;
@@ -386,8 +389,8 @@ function renderRacc(){const o=owned(),t=norm($("#rq").value),rs=$("#rset"),cur=r
   let ids=Object.keys(o).filter(id=>BY[id]&&(!t||norm(BY[id].nm).includes(t))&&(!rs.value||setOf(BY[id])===rs.value));
   const tot=ids.reduce((a,id)=>a+Object.values(o[id]).reduce((x,y)=>x+y,0),0);
   const valIds=x=>x.reduce((a,id)=>a+value({[id]:o[id]}),0);
-  $("#rInfo").textContent=ids.length?`${ids.length} carte diverse, ${tot} in tutto, valore ${eur(valIds(ids))}.`:"La raccolta è vuota: scansiona la prima carta.";
-  const it=id=>{const c=BY[id],q=Object.values(o[id]).reduce((a,b)=>a+b,0),v=Object.entries(o[id]).map(([k,n])=>n+" "+VAR[k].toLowerCase()).join(", ");return row(c,`<b>${eur(value({[id]:o[id]}))}</b><small>${q} ${q>1?"copie":"copia"}</small>`,c.r+" · "+v)};
+  $("#rInfo").textContent=ids.length?`${tot} carte in tutto: ${ids.length} diverse e ${tot-ids.length} doppie. Valore ${eur(valIds(ids))}.`:"La raccolta è vuota: scansiona la prima carta.";
+  const it=id=>{const c=BY[id],q=Object.values(o[id]).reduce((a,b)=>a+b,0),v=Object.entries(o[id]).map(([k,n])=>n+" "+VAR[k].toLowerCase()).join(", ");return row(c,`<b>${eur(value({[id]:o[id]}))}</b><small>${conta(q)}</small>`,c.r+" · "+v)};
   if($("#rsort").value==="val"){ids.sort((a,b)=>value({[b]:o[b]})-value({[a]:o[a]}));$("#rList").innerHTML=ids.length?`<div class="lst">${ids.map(it).join("")}</div>`:"";return}
   const g={};ids.forEach(id=>{const k=setOf(BY[id]);(g[k]=g[k]||[]).push(id)});
   $("#rList").innerHTML=META.sets.filter(s=>g[s.id]).map(s=>`<h3 class="grp" style="display:flex;justify-content:space-between;gap:10px"><span>${esc(s.name.trim())}</span><span>${eur(valIds(g[s.id]))}</span></h3><div class="lst">${g[s.id].sort((a,b)=>(isPromo(BY[a])-isPromo(BY[b]))||BY[a].n.localeCompare(BY[b].n)).map(it).join("")}</div>`).join("")}
@@ -412,7 +415,7 @@ function lists(){const o=owned(),dup=[],want=Object.keys(WANT).filter(id=>BY[id]
   for(const id in o)for(const v in o[id])if(o[id][v]>1)dup.push({c:BY[id],v,n:o[id][v]-1});
   dup.sort((a,b)=>price(b.c,b.v)-price(a.c,a.v));return{dup,want}}
 function renderScam(){const{dup,want}=lists();
-  $("#sDup").innerHTML=dup.length?dup.map(d=>row(d.c,`<b>${eur(price(d.c,d.v))}</b><small>${d.n} in più</small>`,setName(d.c.s)+" · "+VAR[d.v]+" · "+giudizio(d.c))).join(""):`<p class="muted" style="padding:12px">Nessun doppione per ora.</p>`;
+  $("#sDup").innerHTML=dup.length?dup.map(d=>row(d.c,`<b>${eur(price(d.c,d.v))}</b><small>${dop(d.n)}</small>`,setName(d.c.s)+" · "+VAR[d.v]+" · "+giudizio(d.c))).join(""):`<p class="muted" style="padding:12px">Nessun doppione per ora.</p>`;
   $("#sWant").innerHTML=want.length?want.map(c=>row(c,`<b>${eur(price(c))}</b>`,setName(c.s)+" · "+c.r)).join(""):`<p class="muted" style="padding:12px">Nessuna carta segnata.</p>`}
 $("#copyBtn").onclick=async()=>{const{dup,want}=lists();
   const t="Le mie carte Pokémon\n\nDOPPIONI DA SCAMBIARE\n"+(dup.map(d=>`${d.c.nm} ${num(d.c)} (${setName(d.c.s)}, ${VAR[d.v].toLowerCase()}) x${d.n}${giudizio(d.c)!=="Normale"?" ["+giudizio(d.c)+"]":""}`).join("\n")||"nessuno")+"\n\nCARTE CHE CERCO\n"+(want.map(c=>`${c.nm} ${num(c)} (${setName(c.s)})`).join("\n")||"nessuna");
@@ -430,7 +433,7 @@ function renderCont(){let spesi=0,inc=0,dato=0,ric=0;
   const mv=MOV.slice().sort((a,b)=>(b.d||"").localeCompare(a.d||""));
   $("#movList").innerHTML=mv.length?mv.slice(0,200).map(m=>{const c=BY[m.card],nm=c?c.nm+" "+c.n:(m.note||"Spesa");
     const lab=m.t==="spesa"?"Spesa":m.t==="entrata"?"Entrata · "+m.o:"Uscita · "+m.o;
-    return`<div class="it" style="grid-template-columns:96px minmax(0,1fr) auto 44px 44px"><span class="n">${esc((m.d||"").split("-").reverse().join("/"))}</span><span>${esc(nm)}<small>${esc(lab)}${m.q>1?" · "+m.q+" copie":""}</small></span><span class="r">${m.e?eur(m.e):""}</span><button class="star" data-edit="${esc(m._id)}" aria-label="Modifica movimento" style="color:var(--mute)">✎</button><button class="star" data-del="${esc(m._id)}" aria-label="Cancella movimento" style="color:var(--mute)">✕</button></div>`}).join(""):`<p class="muted" style="padding:12px">Nessun movimento.</p>`}
+    return`<div class="it" style="grid-template-columns:96px minmax(0,1fr) auto 44px 44px"><span class="n">${esc((m.d||"").split("-").reverse().join("/"))}</span><span>${esc(nm)}<small>${esc(lab)}${m.q>1?" · "+m.q+" carte":""}</small></span><span class="r">${m.e?eur(m.e):""}</span><button class="star" data-edit="${esc(m._id)}" aria-label="Modifica movimento" style="color:var(--mute)">✎</button><button class="star" data-del="${esc(m._id)}" aria-label="Cancella movimento" style="color:var(--mute)">✕</button></div>`}).join(""):`<p class="muted" style="padding:12px">Nessun movimento.</p>`}
 function editMov(m){const c=BY[m.card],b=$("#mBody"),sel=(k,opts,cur)=>`<select data-k="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
   const origini=["Busta","Acquisto","Scambio","Regalo","Trovata","Vendita","Correzione"].map(x=>[x,x]);
   b.innerHTML=`<h2>Modifica movimento</h2><p class="muted">${esc(c?c.nm+" · "+setName(c.s)+" "+c.n:(m.note||"Spesa"))}</p>
@@ -475,7 +478,7 @@ async function renderAmici(){const box=$("#amList"),o=owned();
     box.innerHTML=j.amici.length?j.amici.map(a=>{
       const loro=a.doppi.filter(d=>!o[d.card]),miei=a.cerca.filter(c=>mieDoppie.has(c));
       return`<div class="note" style="margin:10px 0"><b>${esc(a.nome)}</b>
-        <p class="small" style="margin:6px 0 2px">Ha doppie e a te mancano:</p>${loro.length?`<ul class="small">${loro.map(d=>`<li>${esc(nome(d.card))}${d.q>1?" ("+d.q+" in più)":""}</li>`).join("")}</ul>`:`<p class="muted small">Niente per ora.</p>`}
+        <p class="small" style="margin:6px 0 2px">Ha doppie e a te mancano:</p>${loro.length?`<ul class="small">${loro.map(d=>`<li>${esc(nome(d.card))}${" ("+dop(d.q)+")"}</li>`).join("")}</ul>`:`<p class="muted small">Niente per ora.</p>`}
         <p class="small" style="margin:6px 0 2px">Cerca e tu le hai doppie:</p>${miei.length?`<ul class="small">${miei.map(c=>`<li>${esc(nome(c))}</li>`).join("")}</ul>`:`<p class="muted small">Niente per ora.</p>`}</div>`}).join(""):`<p class="muted">Ancora nessun amico iscritto.</p>`}
   catch{box.innerHTML=`<p class="muted">Non riesco a caricare gli amici: riprova.</p>`}
   const adm=$("#amAdmin");adm.hidden=!(ME&&ME.admin);if(adm.hidden)return;
