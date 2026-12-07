@@ -210,7 +210,7 @@ function show(v){document.querySelectorAll(".tabs button").forEach(b=>b.setAttri
 function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((a,b)=>a+b,0),g=giudizio(c);
   const foto=opt.foto||MOV.slice().reverse().find(m=>m.card===c.i&&m.foto)?.foto;
   const off=imgUrl(c,"high");
-  const img=off?`<img src="${esc(off)}" alt="${esc(c.nm)}" loading="lazy">`:foto&&/^data:image\//.test(foto)?`<img src="${esc(foto)}" alt="Foto della carta">`:`<div class="ph">foto non ancora salvata</div>`;
+  const img=off?`<img src="${esc(off)}" alt="${esc(c.nm)}" loading="lazy" onerror="this.outerHTML='<div class=ph>immagine non disponibile</div>'">`:foto&&/^data:image\//.test(foto)?`<img src="${esc(foto)}" alt="Foto della carta">`:`<div class="ph">foto non ancora salvata</div>`;
   const at=(c.ab||[]).map(a=>`<div class="atk"><b>Abilità: ${esc(a[0])}</b><br>${esc(a[1])}</div>`).join("")+(c.at||[]).map(a=>`<div class="atk"><b>${esc(a[0])}</b> ${esc(a[2]||"")}${a[3]?"<br>"+esc(a[3]):""}</div>`).join("")+(c.ef?`<div class="atk">${esc(c.ef)}</div>`:"");
   const vs=(c.va||"N").split("");
   return`<div class="hd">${img}<div><h2>${esc(c.nm)}</h2>
