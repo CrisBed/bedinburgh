@@ -199,9 +199,29 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Scheda della carta"><div class="sheet" id="mBody"></div></div>
 <p class="wrap muted small"><span id="tornaRiga"><a href="/">Torna a Bedinburgh</a> · </span><button id="logout" style="min-height:32px;font-size:14px">Esci</button><br>Prezzi Cardmarket in euro aggiornati al <span id="agg"></span>. App non ufficiale; nomi e carte Pokémon appartengono ai loro proprietari.</p>
 
+<style>
+/* tema Bedinburgh: carattere a fumetto, bordi neri e ombre, restando ordinata */
+:root{--tratto:light-dark(#222,#eceae6);--giallo:#FFD700;--arancio:#FF6B35;--azzurro:#00D4FF}
+.top h1,h2,h3.grp,.kpi b{font-family:'Bangers','Barlow Condensed',sans-serif;font-weight:400;letter-spacing:1px}
+.top h1{letter-spacing:1.5px;text-shadow:2px 2px 0 #14161a}
+h3.grp{font-size:24px}
+.tabs button{font-family:'Bangers',sans-serif;font-weight:400;font-size:19px;letter-spacing:1px;border:3px solid var(--tratto);border-radius:50px;box-shadow:2px 2px 0 var(--tratto);background:var(--card);color:var(--ink);padding:0 16px}
+.tabs button[aria-selected=true]{background:var(--giallo);color:#222;border-color:var(--tratto)}
+.big{border:3px solid #222;box-shadow:5px 5px 0 #222;font-family:'Bangers',sans-serif;font-weight:400;letter-spacing:2px;font-size:36px}
+.big:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #222}
+button.pri{background:var(--giallo);color:#222;border:3px solid var(--tratto);border-radius:50px;box-shadow:3px 3px 0 var(--tratto);font-family:'Bangers',sans-serif;font-size:19px;letter-spacing:1px}
+button.pri:hover{background:var(--arancio);color:#fff}
+.view button:not(.it):not(.star):not(.pri):not(.big){border:2px solid var(--tratto);border-radius:50px;box-shadow:2px 2px 0 var(--tratto)}
+.lst,.note,.kpi div,.sheet,.qty{border:2px solid var(--tratto)!important;border-radius:16px;box-shadow:3px 3px 0 var(--tratto)}
+.kpi div:nth-child(1){background:light-dark(#fff6cc,#3a3310)}
+.kpi div:nth-child(2){background:light-dark(#e3f9ff,#0e2f38)}
+.kpi div:nth-child(3){background:light-dark(#eafaf0,#10301e)}
+.kpi div:nth-child(4){background:light-dark(#ffe9e0,#3a1a10)}
+.it:hover{background:light-dark(#fff8d6,#2a2610)}
+</style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07k";
+const VER="2026-12-07l";
 fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s);
