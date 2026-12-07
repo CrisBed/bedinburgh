@@ -221,7 +221,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-07o";
+const VER="2026-12-07p";
 fetch("versione.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s);
@@ -241,7 +241,7 @@ function esci(){TOKEN=null;ME=null;fuori(true);try{localStorage.removeItem("cart
 const VAR={N:"Normale",R:"Reverse",H:"Olografica"};
 const CODES={PFL:"me02",ASC:"me02.5",MEG:"me01",PBL:"me05",DLR:"me06",POR:"me03",CRI:"me04"};
 
-function imgUrl(c,size){return c&&c.im&&/^[a-z]{2}\/[A-Za-z0-9.\/-]+$/.test(c.im)?"https://assets.tcgdex.net/"+c.im+"/"+size+".webp":null}
+function imgUrl(c,size){return c&&c.im&&/^[a-z]{2}(-[a-z]{2})?\/[A-Za-z0-9.\/-]+$/.test(c.im)?"https://assets.tcgdex.net/"+c.im+"/"+size+".webp":null}
 /* parole chiare: "carte" sono tutte quelle che hai, "doppie" solo quelle in più */
 function dop(n){return n+(n===1?" doppia":" doppie")}
 function conta(q){return q===1?"1 carta":"1 + "+dop(q-1)}
@@ -250,7 +250,7 @@ function giudizio(c){const r=c.r||"",p=price(c);
   if(/speciale|Iper|Attack|Futuristic|RGB/i.test(r)||p>=20)return"Top";
   if(/Ultrarara|illustrazione/i.test(r)||p>=5)return"Forte";
   if(/Rara/i.test(r)||p>=1)return"Buona";return"Normale"}
-function setName(id){return(SETS[id]?.name||id).trim()}
+function setName(id){const l=lgDi(id);return(SETS[id]?.name||id).trim()+(l?" ("+LINGUE[l]+")":"")}
 function num(c){const s=SETS[c.s];return c.n+(s&&s.official?"/"+String(s.official).padStart(3,"0"):"")}
 function cmLink(c){return"https://www.cardmarket.com/it/Pokemon/Products/Search?searchString="+encodeURIComponent(c.nm)}
 
@@ -268,10 +268,10 @@ function show(v){document.querySelectorAll(".tabs button").forEach(b=>b.setAttri
 function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((a,b)=>a+b,0),g=giudizio(c);
   const foto=opt.foto||MOV.slice().reverse().find(m=>m.card===c.i&&m.foto)?.foto;
   const off=imgUrl(c,"high");
-  const img=off?`<img src="${esc(off)}" alt="${esc(c.nm)}" loading="lazy" onerror="this.outerHTML='<div class=ph>immagine non disponibile</div>'">`:foto&&/^data:image\//.test(foto)?`<img src="${esc(foto)}" alt="Foto della carta">`:`<div class="ph">foto non ancora salvata</div>`;
+  const img=off?`<img src="${esc(off)}" alt="${esc(dn(c))}" loading="lazy" onerror="this.outerHTML='<div class=ph>immagine non disponibile</div>'">`:foto&&/^data:image\//.test(foto)?`<img src="${esc(foto)}" alt="Foto della carta">`:`<div class="ph">foto non ancora salvata</div>`;
   const at=(c.ab||[]).map(a=>`<div class="atk"><b>Abilità: ${esc(a[0])}</b><br>${esc(a[1])}</div>`).join("")+(c.at||[]).map(a=>`<div class="atk"><b>${esc(a[0])}</b> ${esc(a[2]||"")}${a[3]?"<br>"+esc(a[3]):""}</div>`).join("")+(c.ef?`<div class="atk">${esc(c.ef)}</div>`:"");
   const vs=(c.va||"N").split("");
-  return`<div class="hd">${img}<div><h2>${esc(c.nm)}</h2>
+  return`<div class="hd">${img}<div><h2>${esc(dn(c))}</h2>
    <div class="muted">${esc(setName(c.s))} · n. ${esc(num(c))}</div>
    <div style="margin:6px 0"><span class="badge b-${g}">${g}</span> <span class="muted small">${esc(c.r)}</span></div>
    <div class="muted small">${esc([c.c,(c.ty||[]).join(", "),c.st,c.tt,c.hp?"PV "+c.hp:""].filter(Boolean).join(" · "))}</div></div></div>
@@ -334,12 +334,13 @@ $("#imgs").onchange=e=>{const f=[...e.target.files].slice(0,30);e.target.value="
 async function riconosci(f){const blob=await shrink(f,1280,.85);
   const r=await api("POST","/api/scan",{image:await toB64(blob)});
   if(r.errore)return{err:"Non riesco a leggere bene questa foto: rifalla con la carta intera e dritta, buona luce e il numero in basso leggibile.",rifai:true};
-  const li=linguaIgnota(r);if(li)return{err:"Questa sembra una carta "+li+" ("+[r.nome,r.numero&&"n. "+r.numero+"/"+(r.totale||"?"),r.sigla].filter(Boolean).join(" · ")+"). Conosco solo le carte italiane e inglesi, quindi non la riconosco e non aggiungo niente al posto suo."};
+  const lg=linguaCarta(r);r.lg=lg;
   if(!String(r.numero||"").trim()||!String(r.nome||"").trim()){const v=vicine(r);return{err:"Non riesco a leggere bene questa foto: rifalla con la carta intera e dritta, buona luce e il numero in basso leggibile.",rifai:true,found:v,r,letta:[r.nome,r.pv&&"PV "+r.pv].filter(Boolean).join(" ")}}
   let found=match(r);const letta=[r.nome,r.pv&&"PV "+r.pv,r.numero&&"n. "+r.numero+"/"+(r.totale||"?")].filter(Boolean).join(" ");
   if(!found.length){const fuori=await cercaFuori(r);
     const tot=Number(String(r.totale||"").replace(/\D/g,""));
     if(fuori.length&&tot&&!fuori.some(o=>o.set.official===tot||o.set.total===tot)){for(const o of fuori)unisci(o.c,o.set);return{found:[...fuori.map(o=>BY[o.c.i]),...vicine(r)].slice(0,8),r,letta,incerta:true}}
+    if(!fuori.length&&lg)return{err:"Questa è una carta "+LINGUE[lg]+" ("+[r.nome,r.numero&&"n. "+r.numero+"/"+(r.totale||"?"),r.sigla].filter(Boolean).join(" · ")+"), ma non la trovo nel catalogo "+LINGUE[lg]+": non la riconosco e non aggiungo niente al posto suo. Rifai la foto con il numero in basso ben leggibile."};
     if(!fuori.length){const v=vicine(r);return v.length?{found:v,r,letta,incerta:true}:{err:"Ho letto "+letta+", ma non la trovo in nessun set. Cercala a mano qui sotto."}}
     for(const o of fuori)await salvaFuori(o);found=fuori.map(o=>BY[o.c.i])}
   return{found,r,letta}}
@@ -348,9 +349,9 @@ async function leggi(files){const st=$("#scanStatus");$("#scanCard").innerHTML="
   if(!TOKEN){$("#login").hidden=false;return}
   if(files.length===1){st.textContent="Sto leggendo la carta...";
     try{lastPhoto=await thumb(files[0]);const x=await riconosci(files[0]);
-      if(x.err){st.textContent=x.err+(x.found&&x.found.length?" Oppure, se la riconosci qui sotto, toccala.":"");if(x.found&&x.found.length)$("#scanCands").innerHTML=`<div class="cands">${x.found.map(c=>`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")}</div>`;return}
+      if(x.err){st.textContent=x.err+(x.found&&x.found.length?" Oppure, se la riconosci qui sotto, toccala.":"");if(x.found&&x.found.length)$("#scanCands").innerHTML=`<div class="cands">${x.found.map(c=>`<button data-id="${esc(c.i)}">${esc(dn(c))} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")}</div>`;return}
       const found=x.found,setDaFare=!x.incerta&&found.length===1&&SETS[found[0].s]?.ext&&!SETS[found[0].s]?.full?found[0].s:null;
-      const cands=`<div class="cands">${found.slice(0,8).map(c=>`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")}</div>`;
+      const cands=`<div class="cands">${found.slice(0,8).map(c=>`<button data-id="${esc(c.i)}">${esc(dn(c))} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")}</div>`;
       if(x.incerta){st.textContent="Ho letto: "+x.letta+". Il numero non torna con il nome, quindi non scelgo da solo: tocca la carta giusta qui sotto oppure rifai la foto più vicina al numero.";$("#scanCands").innerHTML=cands;return}
       st.textContent=(found.length>1?"Ho trovato più carte possibili: scegli quella giusta. ":"Carta riconosciuta: controlla che sia la stessa. ")+"Ho letto: "+x.letta+"."+(giaHo(found[0])?" Attenzione: questa carta ce l'hai già, prima di aggiungerla ti chiedo se è una doppia.":"");
       pick(found[0],x.r);if(setDaFare)prepSet(setDaFare,st);
@@ -360,9 +361,9 @@ async function leggi(files){const st=$("#scanStatus");$("#scanCard").innerHTML="
   lastPhoto=null;const out=[],sets=new Set();
   for(let k=0;k<files.length;k++){st.textContent=`Leggo l'immagine ${k+1} di ${files.length}...`;
     try{const x=await riconosci(files[k]);if(x.err){out.push(`<p class="muted small">Immagine ${k+1}: ${esc(x.err)}</p>`);continue}
-      if(x.incerta){out.push(`<p class="muted small">Immagine ${k+1}: ho letto ${esc(x.letta)}, ma il numero non torna. Scegli tu:</p>`+x.found.slice(0,4).map(c=>`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join(""));continue}
+      if(x.incerta){out.push(`<p class="muted small">Immagine ${k+1}: ho letto ${esc(x.letta)}, ma il numero non torna. Scegli tu:</p>`+x.found.slice(0,4).map(c=>`<button data-id="${esc(c.i)}">${esc(dn(c))} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join(""));continue}
       const c=x.found[0];if(SETS[c.s]?.ext&&!SETS[c.s]?.full)sets.add(c.s);
-      out.push(`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}${x.found.length>1?" (controlla)":""}${giaHo(c)?" (ce l'hai già)":""}</button>`)}
+      out.push(`<button data-id="${esc(c.i)}">${esc(dn(c))} · ${esc(setName(c.s))} ${esc(c.n)}${x.found.length>1?" (controlla)":""}${giaHo(c)?" (ce l'hai già)":""}</button>`)}
     catch(err){if(err&&err.code==="auth")break;out.push(`<p class="muted small">Immagine ${k+1}: ${esc(errMsg(err))}</p>`)}}
   $("#scanCands").innerHTML=`<div class="cands">${out.join("")}</div>`;
   st.textContent=`Ho letto ${files.length} immagini. Tocca ogni carta per vederla e aggiungerla alla raccolta.`;
@@ -371,32 +372,36 @@ $("#scanCands").onclick=e=>{const id=e.target.closest("[data-id]")?.dataset.id;i
 function pick(c,r){const el=$("#scanCard");el.innerHTML=`<div class="sheet">${sheet(c,{foto:lastPhoto})}</div>`;
   if(r?.variante){const s=el.querySelector('[data-k="v"]'),v=/rev/i.test(r.variante)?"R":/olo/i.test(r.variante)?"H":"N";if([...s.options].some(o=>o.value===v))s.value=v}
   bindSheet(el,c,lastPhoto)}
-function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g,"")}
+function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replace(/[^\p{L}\p{N}]/gu,"")}
 const nb=s=>norm(s).replace(/(ex|gx|vmax|vstar|v)$/,"");
-function nameOk(x,nm){const a=nb(x.nm),b=nm.replace(/(ex|gx|vmax|vstar|v)$/,"");if(!b||!a)return false;return a===b||(b.length>=5&&a.length>=5&&(a.includes(b)||b.includes(a)))}
+function nameOk(x,nm){if(x.nl&&x.nl!==x.nm&&nameOk({nm:x.nl},nm))return true;const a=nb(x.nm),b=nm.replace(/(ex|gx|vmax|vstar|v)$/,"");if(!b||!a)return false;return a===b||(b.length>=5&&a.length>=5&&(a.includes(b)||b.includes(a)))}
 /* carte in lingue che il catalogo non ha: mai indovinare */
-const LINGUE={ja:"giapponese",zh:"cinese",ko:"coreana",fr:"francese",de:"tedesca",es:"spagnola",pt:"portoghese"};
-function linguaIgnota(r){const t=String(r.nome||"");if(/[\u3040-\u30ff\u4e00-\u9fff]/.test(t))return/[\u3040-\u30ff]/.test(t)?"giapponese":"cinese";if(/[\uac00-\ud7af]/.test(t))return"coreana";const l=String(r.lingua||"").toLowerCase().trim();return l&&l!=="it"&&l!=="en"?(LINGUE[l]||"in un'altra lingua"):null}
+const LINGUE={ja:"giapponese",ko:"coreana","zh-tw":"cinese","zh-cn":"cinese",fr:"francese",de:"tedesca",es:"spagnola",pt:"portoghese"};
+/* lingua della carta: "" per italiano e inglese, altrimenti il codice TCGdex */
+function linguaCarta(r){const t=String(r.nome||"");if(/[\u3040-\u30ff]/.test(t))return"ja";if(/[\uac00-\ud7af]/.test(t))return"ko";
+  let l=String(r.lingua||"").toLowerCase().trim();if(/[\u4e00-\u9fff]/.test(t))return l==="ja"?"ja":"zh-tw";if(l==="zh")l="zh-tw";return LINGUE[l]?l:""}
+function lgDi(id){const m=/^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\./.exec(String(id||""));return m?m[1]:""}
+function dn(c){return c.nl&&norm(c.nl)!==norm(c.nm)?c.nl+" · "+c.nm:c.nm}
 /* una carta e certa solo se numero e nome stampati coincidono: mai il solo numero */
 function match(r){const n=String(r.numero||"").replace(/\D/g,""),tot=Number(String(r.totale||"").replace(/\D/g,"")),nm=norm(r.nome),code=CODES[String(r.sigla||"").toUpperCase().trim()],hp=Number(String(r.pv||"").replace(/\D/g,""));
   if(!n||!nm)return[];
-  let c=CAT.filter(x=>Number(String(x.n).replace(/\D/g,""))===Number(n)&&nameOk(x,nm));
+  const lg=r.lg||"";let c=CAT.filter(x=>lgDi(x.i)===lg&&Number(String(x.n).replace(/\D/g,""))===Number(n)&&nameOk(x,nm));
   if(tot&&c.some(x=>SETS[x.s]?.official===tot||SETS[x.s]?.total===tot))c=c.filter(x=>SETS[x.s]?.official===tot||SETS[x.s]?.total===tot);
   if(code&&c.some(x=>x.s===code))c=c.filter(x=>x.s===code);
   if(hp&&c.length>1&&c.some(x=>Number(x.hp)===hp))c=c.filter(x=>Number(x.hp)===hp);
   return c}
-function vicine(r){const nm=norm(r.nome),hp=Number(String(r.pv||"").replace(/\D/g,""));let c=CAT.filter(x=>nameOk(x,nm));if(hp&&c.some(x=>Number(x.hp)===hp))c=c.filter(x=>Number(x.hp)===hp);return c.slice(0,8)}
+function vicine(r){const nm=norm(r.nome),hp=Number(String(r.pv||"").replace(/\D/g,""));let c=CAT.filter(x=>lgDi(x.i)===(r.lg||"")&&nameOk(x,nm));if(hp&&c.some(x=>Number(x.hp)===hp))c=c.filter(x=>Number(x.hp)===hp);return c.slice(0,8)}
 /* carte di altri set: banca dati TCGdex */
 const TCG="https://api.tcgdex.net/v2/";
 function fillSets(){const el=$("#mset"),cur=el.value||"me02";
-  el.innerHTML=META.sets.filter(s=>(s.official||s.total)&&(!s.ext||s.full)).map(s=>`<option value="${esc(s.id)}"${s.id===cur?" selected":""}>${esc(s.name.trim())}${s.ext?" (altro set)":""}</option>`).join("")}
+  el.innerHTML=META.sets.filter(s=>(s.official||s.total)&&(!s.ext||s.full)).map(s=>`<option value="${esc(s.id)}"${s.id===cur?" selected":""}>${esc(setName(s.id))}${s.ext?" (altro set)":""}</option>`).join("")}
 async function prepSet(id,st){const s=SETS[id];if(!TOKEN||!s||s.full)return;
   const base=st.textContent;st.textContent=base+" Preparo il catalogo completo di "+s.name.trim()+"...";
   try{const r=await api("POST","/api/set/"+encodeURIComponent(id));await carica();st.textContent=base+" Catalogo di "+s.name.trim()+" pronto: lo trovi anche in Mancanti."}
   catch(e){st.textContent=base+(e.code===409?" Il catalogo del set è già in preparazione.":" Il catalogo completo del set non si è scaricato, riprovo alla prossima scansione.")}}
 function unisci(c,set){if(!c||!c.i)return;if(set&&!SETS[set.id]){SETS[set.id]=set;META.sets.push(set)}if(!BY[c.i]){CAT.push(c);BY[c.i]=c}}
-function conv(d){const cm=(d.pricing||{}).cardmarket||{},v=d.variants||{};
-  const c={i:d.id,s:d.set.id,n:d.localId,nm:d.name,c:d.category,r:d.rarity,ext:1};if(d.image)c.im=String(d.image).replace("https://assets.tcgdex.net/","");
+function conv(d,lang){const cm=(d.pricing||{}).cardmarket||{},v=d.variants||{},pre=LINGUE[lang]?lang+".":"";
+  const c={i:pre+d.id,s:pre+d.set.id,n:d.localId,nm:d.name,c:d.category,r:d.rarity,ext:1};if(d.image)c.im=String(d.image).replace("https://assets.tcgdex.net/","");
   [["hp","hp"],["st","stage"],["sx","suffix"],["ev","evolveFrom"],["rt","retreat"],["il","illustrator"],["tt","trainerType"],["et","energyType"],["ef","effect"],["rg","regulationMark"]].forEach(([k,kk])=>{if(d[kk]!=null&&d[kk]!=="")c[k]=d[kk]});
   if(d.types)c.ty=d.types;
   if(d.attacks)c.at=d.attacks.map(a=>[a.name,(a.cost||[]).map(x=>x[0]).join(""),a.damage,a.effect]);
@@ -405,17 +410,17 @@ function conv(d){const cm=(d.pricing||{}).cardmarket||{},v=d.variants||{};
   if(d.resistances)c.rs=d.resistances.map(w=>(w.type+" "+(w.value||"")).trim()).join(", ");
   c.va=[["N",v.normal],["R",v.reverse],["H",v.holo]].filter(x=>x[1]).map(x=>x[0]).join("");
   if(cm.avg!=null||cm.trend!=null)c.p=[cm.avg,cm.low,cm.trend,cm.avg30,cm["trend-holo"]||null,cm.idProduct];
-  const cc=d.set.cardCount||{};return{c,set:{id:d.set.id,name:d.set.name,official:cc.official,total:cc.total,ext:1}}}
+  const cc=d.set.cardCount||{};return{c,set:{id:pre+d.set.id,name:d.set.name,official:cc.official,total:cc.total,ext:1}}}
 async function tcgGet(path){const r=await fetch(TCG+path);if(!r.ok)throw 0;return r.json()}
 async function cercaFuori(r){const n=Number(String(r.numero||"").replace(/\D/g,"")),tot=Number(String(r.totale||"").replace(/\D/g,"")),nome=String(r.nome||"").trim();
   if(!nome||!n)return[];
   const base=nome.replace(/[\s-]*(ex|EX|GX|V|VMAX|VSTAR)$/,"").trim()||nome,nm=norm(nome);
-  for(const lang of["it","en"]){let l=[];try{l=await tcgGet(lang+"/cards?name="+encodeURIComponent(base))}catch{continue}
+  const lg=r.lg||"";for(const lang of lg?(lg==="zh-tw"?["zh-tw","zh-cn"]:[lg]):["it","en"]){let l=[];try{l=await tcgGet(lang+"/cards?name="+encodeURIComponent(base))}catch{continue}
     if(!Array.isArray(l))continue;
     let cand=l.filter(x=>Number(String(x.localId).replace(/\D/g,""))===n);
     cand=cand.filter(x=>nameOk({nm:x.name},nm));
     if(!cand.length)continue;
-    const out=[];for(const x of cand.slice(0,8)){try{out.push(conv(await tcgGet(lang+"/cards/"+encodeURIComponent(x.id))))}catch{}}
+    const out=[];for(const x of cand.slice(0,8)){try{{const o=conv(await tcgGet(lang+"/cards/"+encodeURIComponent(x.id)),lang);if(lg&&r.nome_it)o.c.nl=String(r.nome_it).slice(0,60);out.push(o)}}catch{}}
     let best=tot?out.filter(o=>o.set.official===tot||o.set.total===tot):out;if(!best.length)best=out;
     if(best.length)return best}
   return[]}
@@ -425,11 +430,11 @@ function toB64(b){return new Promise(r=>{const fr=new FileReader();fr.onload=()=
 async function thumb(f){const b=await shrink(f,260,.6);return await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}
 
 /* ricerca a mano */
-$("#q").oninput=()=>{const t=norm($("#q").value);$("#qRes").innerHTML=t.length<2?"":CAT.filter(c=>norm(c.nm).includes(t)).slice(0,12).map(c=>`<button data-id="${esc(c.i)}">${esc(c.nm)} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")};
+$("#q").oninput=()=>{const t=norm($("#q").value);$("#qRes").innerHTML=t.length<2?"":CAT.filter(c=>norm(c.nm).includes(t)).slice(0,12).map(c=>`<button data-id="${esc(c.i)}">${esc(dn(c))} · ${esc(setName(c.s))} ${esc(c.n)}</button>`).join("")};
 $("#qRes").onclick=e=>{const id=e.target.closest("[data-id]")?.dataset.id;if(id){lastPhoto=null;$("#scanStatus").textContent="";$("#scanCands").innerHTML="";pick(BY[id])}};
 
 /* raccolta */
-const row=(c,right,sub)=>`<button class="it" data-id="${esc(c.i)}"><span class="n">${esc(c.n)}</span><span>${esc(c.nm)}<small>${esc(sub)}</small></span><span class="r">${right}</span></button>`;
+const row=(c,right,sub)=>`<button class="it" data-id="${esc(c.i)}"><span class="n">${esc(c.n)}</span><span>${esc(dn(c))}<small>${esc(sub)}</small></span><span class="r">${right}</span></button>`;
 function renderRacc(){const o=owned(),t=norm($("#rq").value),rs=$("#rset"),cur=rs.value;
   const mine=[...new Set(Object.keys(o).filter(id=>BY[id]).map(id=>setOf(BY[id])))];
   rs.innerHTML=`<option value="">Tutti i set</option>`+META.sets.filter(x=>mine.includes(x.id)).map(x=>`<option value="${esc(x.id)}"${x.id===cur?" selected":""}>${esc(x.name.trim())}</option>`).join("");
@@ -452,7 +457,7 @@ function renderManc(){const sid=$("#mset").value,s=SETS[sid];if(!s)return;const 
   const cost=miss.reduce((a,c)=>a+price(c),0);
   const valHave=cards.filter(c=>o[c.i]).reduce((a,c)=>a+value({[c.i]:o[c.i]}),0);
   $("#mInfo").textContent=`Le tue carte di ${s.name.trim()} valgono ${eur(valHave)}. `+(miss.length?`Ne mancano ${miss.length}. Comprarle tutte singole costerebbe circa ${eur(cost)}. Si trovano nelle buste di ${s.name.trim()}.`:"Set completo.");
-  $("#mList").innerHTML=miss.map(c=>`<div class="it" style="grid-template-columns:52px minmax(0,1fr) auto 44px"><span class="n">${esc(c.n)}</span><span>${esc(c.nm)}<small>${esc(c.r)} · <a href="${cmLink(c)}" target="_blank" rel="noopener">compra su Cardmarket</a></small></span><span class="r"><b>${eur(price(c))}</b></span><button class="star" data-w="${esc(c.i)}" aria-label="Carta che cerco">${WANT[c.i]?"★":"☆"}</button></div>`).join("")}
+  $("#mList").innerHTML=miss.map(c=>`<div class="it" style="grid-template-columns:52px minmax(0,1fr) auto 44px"><span class="n">${esc(c.n)}</span><span>${esc(dn(c))}<small>${esc(c.r)} · <a href="${cmLink(c)}" target="_blank" rel="noopener">compra su Cardmarket</a></small></span><span class="r"><b>${eur(price(c))}</b></span><button class="star" data-w="${esc(c.i)}" aria-label="Carta che cerco">${WANT[c.i]?"★":"☆"}</button></div>`).join("")}
 $("#mset").onchange=renderManc;$("#mmode").onchange=renderManc;
 $("#mList").onclick=async e=>{const id=e.target.closest("[data-w]")?.dataset.w;if(!id||!TOKEN)return;
   try{await api(WANT[id]?"DELETE":"PUT","/api/desideri/"+encodeURIComponent(id));await carica()}catch{}};
@@ -465,7 +470,7 @@ function renderScam(){const{dup,want}=lists();
   $("#sDup").innerHTML=dup.length?dup.map(d=>row(d.c,`<b>${eur(price(d.c,d.v))}</b><small>${dop(d.n)}</small>`,setName(d.c.s)+" · "+VAR[d.v]+" · "+giudizio(d.c))).join(""):`<p class="muted" style="padding:12px">Nessun doppione per ora.</p>`;
   $("#sWant").innerHTML=want.length?want.map(c=>row(c,`<b>${eur(price(c))}</b>`,setName(c.s)+" · "+c.r)).join(""):`<p class="muted" style="padding:12px">Nessuna carta segnata.</p>`}
 $("#copyBtn").onclick=async()=>{const{dup,want}=lists();
-  const t="Le mie carte Pokémon\n\nDOPPIONI DA SCAMBIARE\n"+(dup.map(d=>`${d.c.nm} ${num(d.c)} (${setName(d.c.s)}, ${VAR[d.v].toLowerCase()}) x${d.n}${giudizio(d.c)!=="Normale"?" ["+giudizio(d.c)+"]":""}`).join("\n")||"nessuno")+"\n\nCARTE CHE CERCO\n"+(want.map(c=>`${c.nm} ${num(c)} (${setName(c.s)})`).join("\n")||"nessuna");
+  const t="Le mie carte Pokémon\n\nDOPPIONI DA SCAMBIARE\n"+(dup.map(d=>`${dn(d.c)} ${num(d.c)} (${setName(d.c.s)}, ${VAR[d.v].toLowerCase()}) x${d.n}${giudizio(d.c)!=="Normale"?" ["+giudizio(d.c)+"]":""}`).join("\n")||"nessuno")+"\n\nCARTE CHE CERCO\n"+(want.map(c=>`${c.nm} ${num(c)} (${setName(c.s)})`).join("\n")||"nessuna");
   try{await navigator.clipboard.writeText(t);$("#copyMsg").textContent="Copiata: incollala su WhatsApp."}catch{$("#copyMsg").textContent="Copia non riuscita su questo telefono."}};
 
 /* conti */
@@ -478,12 +483,12 @@ function renderCont(){let spesi=0,inc=0,dato=0,ric=0;
   const val=value(owned()),bil=val+inc-spesi,sw=ric-dato,vero=inc-spesi;
   $("#kpi").innerHTML=[["Soldi spesi (buste, box e carte comprate)",eur(spesi),""],["Incassato con le vendite registrate",eur(inc),""],["Guadagno con gli scambi registrati",eur(sw),sw>=0?"pos":"neg"],["Valore della raccolta: quanto varrebbero oggi le carte che hai",eur(val),""],["Bilancio vero: soldi incassati meno soldi spesi",eur(vero),vero>=0?"pos":"neg"],["Bilancio ipotetico: se vendessi tutto oggi (valore più incassi meno spese)",eur(bil),bil>=0?"pos":"neg"]].map(k=>`<div><b class="${k[2]}">${k[1]}</b><span>${k[0]}</span></div>`).join("");
   const mv=MOV.slice().sort((a,b)=>(b.d||"").localeCompare(a.d||""));
-  $("#movList").innerHTML=mv.length?mv.slice(0,200).map(m=>{const c=BY[m.card],nm=c?c.nm+" "+c.n:(m.note||"Spesa");
+  $("#movList").innerHTML=mv.length?mv.slice(0,200).map(m=>{const c=BY[m.card],nm=c?dn(c)+" "+c.n:(m.note||"Spesa");
     const lab=m.t==="spesa"?"Spesa":m.t==="entrata"?"Entrata · "+m.o:"Uscita · "+m.o;
     return`<div class="it" style="grid-template-columns:96px minmax(0,1fr) auto 44px 44px"><span class="n">${esc((m.d||"").split("-").reverse().join("/"))}</span><span>${esc(nm)}<small>${esc(lab)}${m.q>1?" · "+m.q+" carte":""}</small></span><span class="r">${m.e?eur(m.e):""}</span><button class="star" data-edit="${esc(m._id)}" aria-label="Modifica movimento" style="color:var(--mute)">✎</button><button class="star" data-del="${esc(m._id)}" aria-label="Cancella movimento" style="color:var(--mute)">✕</button></div>`}).join(""):`<p class="muted" style="padding:12px">Nessun movimento.</p>`}
 function editMov(m){const c=BY[m.card],b=$("#mBody"),sel=(k,opts,cur)=>`<select data-k="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
   const origini=["Busta","Acquisto","Scambio","Regalo","Trovata","Vendita","Correzione"].map(x=>[x,x]);
-  b.innerHTML=`<h2>Modifica movimento</h2><p class="muted">${esc(c?c.nm+" · "+setName(c.s)+" "+c.n:(m.note||"Spesa"))}</p>
+  b.innerHTML=`<h2>Modifica movimento</h2><p class="muted">${esc(c?dn(c)+" · "+setName(c.s)+" "+c.n:(m.note||"Spesa"))}</p>
    <div class="add">
     <div><label>Data</label><input data-k="d" type="date" value="${esc(m.d||"")}"></div>
     ${m.t==="spesa"?"":`<div><label>Tipo</label>${sel("t",[["entrata","Entrata: la carta arriva"],["uscita","Uscita: la carta va via"]],m.t)}</div>

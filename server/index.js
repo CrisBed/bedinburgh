@@ -282,9 +282,9 @@ app.post("/api/carte", auth, async (req, res) => {
 // catalogo completo di un altro set, scaricato da TCGdex una volta e tenuto sul server
 const TCG = "https://api.tcgdex.net/v2/";
 async function tcg(path) { const r = await fetch(TCG + path); if (!r.ok) throw new Error("tcgdex " + r.status); return r.json(); }
-function conv(d) {
+function conv(d, pre = "") {
   const cm = (d.pricing || {}).cardmarket || {}, v = d.variants || {};
-  const c = { i: d.id, s: d.set.id, n: d.localId, nm: d.name, c: d.category, r: d.rarity, ext: 1 };
+  const c = { i: pre + d.id, s: pre + d.set.id, n: d.localId, nm: d.name, c: d.category, r: d.rarity, ext: 1 };
   if (d.image) c.im = String(d.image).replace("https://assets.tcgdex.net/", "");
   for (const [k, kk] of [["hp","hp"],["st","stage"],["sx","suffix"],["ev","evolveFrom"],["rt","retreat"],["il","illustrator"],["tt","trainerType"],["et","energyType"],["ef","effect"],["rg","regulationMark"]])
     if (d[kk] != null && d[kk] !== "") c[k] = d[kk];
@@ -307,12 +307,17 @@ app.post("/api/set/:id", auth, async (req, res) => {
   if (limit("set", 20, 60 * 60e3)) return res.status(429).json({ errore: "troppi set in un'ora" });
   inCorso.add(id);
   try {
-    let lang = "it", st;
-    try { st = await tcg("it/sets/" + encodeURIComponent(id)); } catch {}
-    if (!st || !(st.cards || []).length) { lang = "en"; st = await tcg("en/sets/" + encodeURIComponent(id)); }
+    // set di altre lingue: id con prefisso, per esempio ja.SV8a
+    const pm = /^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\.(.+)$/.exec(id), pre = pm ? pm[1] + "." : "", sid = pm ? pm[2] : id;
+    let lang = pm ? pm[1] : "it", st;
+    if (pm) st = await tcg(lang + "/sets/" + encodeURIComponent(sid));
+    else {
+      try { st = await tcg("it/sets/" + encodeURIComponent(id)); } catch {}
+      if (!st || !(st.cards || []).length) { lang = "en"; st = await tcg("en/sets/" + encodeURIComponent(id)); }
+    }
     const lista = st.cards || [], carte = [];
     for (let i = 0; i < lista.length; i += 8) {
-      const parte = await Promise.all(lista.slice(i, i + 8).map(x => tcg(lang + "/cards/" + encodeURIComponent(x.id)).then(conv).catch(() => ({ i: x.id, s: id, n: x.localId, nm: x.name, ext: 1 }))));
+      const parte = await Promise.all(lista.slice(i, i + 8).map(x => tcg(lang + "/cards/" + encodeURIComponent(x.id)).then(d => conv(d, pre)).catch(() => ({ i: pre + x.id, s: id, n: x.localId, nm: x.name, ext: 1 }))));
       carte.push(...parte);
     }
     carte.sort((a, b) => String(a.n).localeCompare(String(b.n), undefined, { numeric: true }));
@@ -347,7 +352,8 @@ app.delete("/api/desideri/:card", auth, async (req, res) => {
 const PROMPT = `Questa e la foto di una carta del gioco di carte Pokemon, di qualsiasi set e lingua.
 Leggi solo cio che e stampato, con attenzione al numero piccolo in basso a sinistra: se non lo leggi con certezza lascialo vuoto, non indovinarlo.
 Rispondi subito e soltanto con un oggetto JSON, senza spiegazioni prima o dopo:
-{"nome":"nome della carta come stampato, per esempio Charizard-ex","pv":"punti vita stampati in alto a destra, solo il numero","numero":"numero in basso, per esempio 013","totale":"numero dopo la barra, per esempio 094","sigla":"sigla del set stampata vicino al numero, per esempio PFL","variante":"normale o reverse o olografica","lingua":"lingua in cui e stampata la carta: it, en, ja, fr, de, es, pt, zh, ko o altro"}
+{"nome":"nome della carta come stampato, per esempio Charizard-ex","pv":"punti vita stampati in alto a destra, solo il numero","numero":"numero in basso, per esempio 013","totale":"numero dopo la barra, per esempio 094","sigla":"sigla del set stampata vicino al numero, per esempio PFL","variante":"normale o reverse o olografica","lingua":"lingua in cui e stampata la carta: it, en, ja, fr, de, es, pt, zh, ko o altro","nome_it":"solo se la carta non e in italiano o inglese: il nome italiano della carta se lo conosci con certezza, altrimenti vuoto"}
+Il nome scrivilo esattamente come stampato, nella sua scrittura originale (per esempio in giapponese con kana e kanji).
 Se non e una carta Pokemon rispondi {"errore":"non e una carta"}.`;
 
 app.post("/api/scan", auth, async (req, res) => {
