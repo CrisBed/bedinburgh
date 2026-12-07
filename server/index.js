@@ -18,6 +18,8 @@ async function init() {
   await pool.query(`create table if not exists set_extra (id text primary key, data jsonb not null, creato timestamptz default now())`);
   await pool.query(`create table if not exists carte (id text primary key, data jsonb not null, creato timestamptz default now())`);
   await pool.query(`create table if not exists utenti (id text primary key, nome text not null, codice text not null, email text not null, stato text not null default 'attesa', scansioni int not null default 0, creato timestamptz not null default now())`);
+  await pool.query(`alter table utenti add column if not exists chiave text`);
+  await pool.query(`create unique index if not exists utenti_chiave on utenti (chiave)`);
   // ogni dato personale ha un proprietario: i dati di prima sono di Gabriel
   for (const t of ["movimenti", "desideri", "assegna"]) await pool.query(`alter table ${t} add column if not exists owner text not null default 'gabriel'`);
   for (const t of ["desideri", "assegna"]) await pool.query(`do $$ begin
@@ -114,6 +116,8 @@ async function auth(req, res, next) {
 function admin(req, res, next) { if (!req.admin) return res.status(403).json({ errore: "solo per Gabriel" }); next(); }
 const slug = n => String(n || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
 function hashCodice(codice, salt = crypto.randomBytes(16).toString("hex")) { return salt + ":" + crypto.scryptSync(String(codice), salt, 32).toString("hex"); }
+// chiave fissa del codice, per trovare l'utente dai soli 4 numeri (ogni codice e di una sola persona)
+function chiave(codice) { return sign("codice|" + String(codice)); }
 function okCodice(codice, h) { const [salt, x] = String(h).split(":"); return eq(crypto.scryptSync(String(codice), salt, 32).toString("hex"), x); }
 
 app.get("/health", (req, res) => res.json({ ok: true }));
@@ -121,6 +125,13 @@ app.get("/health", (req, res) => res.json({ ok: true }));
 app.post("/api/login", async (req, res) => {
   if (limit("login:" + ip(req), 10, 15 * 60e3)) return res.status(429).json({ errore: "troppi tentativi, riprova tra 15 minuti" });
   if (!PASS) return res.status(503).json({ errore: "password non impostata" });
+  if (req.body?.codice !== undefined && req.body?.nome === undefined) {
+    const r = await pool.query("select id, stato from utenti where chiave = $1", [chiave(String(req.body.codice))]);
+    if (!r.rowCount) return res.status(401).json({ errore: "codice sbagliato" });
+    if (r.rows[0].stato === "attesa") return res.status(403).json({ errore: "iscrizione in attesa: Gabriel deve ancora approvarla" });
+    if (r.rows[0].stato !== "attivo") return res.status(403).json({ errore: "accesso non attivo" });
+    return res.json({ token: token(r.rows[0].id) });
+  }
   if (req.body?.nome !== undefined) {
     const id = slug(req.body.nome), r = await pool.query("select codice, stato from utenti where id = $1", [id]);
     if (!r.rowCount || !okCodice(String(req.body.codice || ""), r.rows[0].codice)) return res.status(401).json({ errore: "nome o codice sbagliato" });
@@ -142,7 +153,9 @@ app.post("/api/iscrizione", async (req, res) => {
   if (!/^\d{4}$/.test(codice)) return res.status(400).json({ errore: "il codice deve essere di 4 cifre" });
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ errore: "mail non valida" });
   if (req.body?.consenso !== true) return res.status(400).json({ errore: "serve il consenso del genitore" });
-  const r = await pool.query("insert into utenti (id, nome, codice, email) values ($1, $2, $3, $4) on conflict (id) do nothing", [id, nome, hashCodice(codice), email]);
+  const k = chiave(codice);
+  if ((await pool.query("select 1 from utenti where chiave = $1", [k])).rowCount) return res.status(409).json({ errore: "questi 4 numeri sono gia usati da un altro: scegline altri" });
+  const r = await pool.query("insert into utenti (id, nome, codice, email, chiave) values ($1, $2, $3, $4, $5) on conflict (id) do nothing", [id, nome, hashCodice(codice), email, k]);
   if (!r.rowCount) return res.status(409).json({ errore: "questo nome c'e gia: scegline un altro, per esempio con l'iniziale del cognome" });
   console.log("iscrizione nuova", id);
   res.json({ ok: true });
