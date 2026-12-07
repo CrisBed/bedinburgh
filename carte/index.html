@@ -305,7 +305,7 @@ function match(r){const n=String(r.numero||"").replace(/\D/g,""),tot=Number(Stri
 /* carte di altri set: banca dati TCGdex */
 const TCG="https://api.tcgdex.net/v2/";
 function fillSets(){const el=$("#mset"),cur=el.value||"me02";
-  el.innerHTML=META.sets.filter(s=>s.official&&(!s.ext||s.full)).map(s=>`<option value="${esc(s.id)}"${s.id===cur?" selected":""}>${esc(s.name.trim())}${s.ext?" (altro set)":""}</option>`).join("")}
+  el.innerHTML=META.sets.filter(s=>(s.official||s.total)&&(!s.ext||s.full)).map(s=>`<option value="${esc(s.id)}"${s.id===cur?" selected":""}>${esc(s.name.trim())}${s.ext?" (altro set)":""}</option>`).join("")}
 async function prepSet(id,st){const s=SETS[id];if(!TOKEN||!s||s.full)return;
   const base=st.textContent;st.textContent=base+" Preparo il catalogo completo di "+s.name.trim()+"...";
   try{const r=await api("POST","/api/set/"+encodeURIComponent(id));await carica();st.textContent=base+" Catalogo di "+s.name.trim()+" pronto: lo trovi anche in Mancanti."}
