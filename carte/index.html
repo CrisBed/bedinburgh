@@ -206,6 +206,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
   <p class="muted small">Per vendere o scambiare una carta precisa apri la sua scheda dalla Raccolta.</p>
   <h3 class="grp">Movimenti</h3>
   <div class="lst" id="movList"></div>
+  <div class="row" id="movPag" style="gap:6px;flex-wrap:wrap;margin-top:8px"></div>
 </section>
 
 <style>
@@ -238,7 +239,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-08f";
+const VER="2026-12-08g";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -546,6 +547,7 @@ $("#copyBtn").onclick=async()=>{const{dup,want}=lists();
   try{await navigator.clipboard.writeText(t);$("#copyMsg").textContent="Copiata: incollala su WhatsApp."}catch{$("#copyMsg").textContent="Copia non riuscita su questo telefono."}};
 
 /* conti */
+let MOVPAG=1;
 function renderCont(){let spesi=0,inc=0,dato=0,ric=0;
   for(const m of MOV){const c=BY[m.card];
     if(m.t==="spesa"||(m.t==="entrata"&&m.o==="Acquisto"))spesi+=m.e||0;
@@ -554,8 +556,10 @@ function renderCont(){let spesi=0,inc=0,dato=0,ric=0;
     if(m.t==="entrata"&&m.o==="Scambio")ric+=c?price(c,m.v):0}
   const val=value(owned()),bil=val+inc-spesi,sw=ric-dato,vero=inc-spesi;
   $("#kpi").innerHTML=[["Soldi spesi (buste, box e carte comprate)",eur(spesi),""],["Incassato con le vendite registrate",eur(inc),""],["Guadagno con gli scambi registrati",eur(sw),sw>=0?"pos":"neg"],["Valore della raccolta: quanto varrebbero oggi le carte che hai",eur(val),""],["Bilancio vero: soldi incassati meno soldi spesi",eur(vero),vero>=0?"pos":"neg"],["Bilancio ipotetico: se vendessi tutto oggi (valore più incassi meno spese)",eur(bil),bil>=0?"pos":"neg"]].map(k=>`<div><b class="${k[2]}">${k[1]}</b><span>${k[0]}</span></div>`).join("");
-  const mv=MOV.slice().sort((a,b)=>(b.d||"").localeCompare(a.d||""));
-  $("#movList").innerHTML=mv.length?mv.slice(0,200).map(m=>{const c=BY[m.card],nm=c?dn(c)+" "+c.n:(m.note||"Spesa");
+  const mv=MOV.map((m,i)=>[m,i]).sort((a,b)=>(b[0].d||"").localeCompare(a[0].d||"")||b[1]-a[1]).map(x=>x[0]);
+  const pg=Math.max(1,Math.ceil(mv.length/30));if(MOVPAG>pg)MOVPAG=pg;
+  $("#movPag").innerHTML=pg>1?`<span class="muted small" style="align-self:center">Pagina ${MOVPAG} di ${pg} · ${mv.length} movimenti</span>`+Array.from({length:pg},(_,k)=>`<button data-pag="${k+1}"${k+1===MOVPAG?' class="pri" aria-current="page"':""} style="min-width:44px">${k+1}</button>`).join(""):"";
+  $("#movList").innerHTML=mv.length?mv.slice((MOVPAG-1)*30,MOVPAG*30).map(m=>{const c=BY[m.card],nm=c?dn(c)+" "+c.n:(m.note||"Spesa");
     const lab=m.t==="spesa"?"Spesa":m.t==="incasso"?"Incasso":m.t==="entrata"?"Entrata · "+m.o:"Uscita · "+m.o;
     return`<div class="it" style="grid-template-columns:96px minmax(0,1fr) auto 44px 44px"><span class="n">${esc((m.d||"").split("-").reverse().join("/"))}</span><span>${esc(nm)}<small>${esc(lab)}${m.q>1?" · "+m.q+" carte":""}</small></span><span class="r">${m.e?eur(m.e):""}</span><button class="star" data-edit="${esc(m._id)}" aria-label="Modifica movimento" style="color:var(--mute)">✎</button><button class="star" data-del="${esc(m._id)}" aria-label="Cancella movimento" style="color:var(--mute)">✕</button></div>`}).join(""):`<p class="muted" style="padding:12px">Nessun movimento.</p>`}
 function editMov(m){const c=BY[m.card],b=$("#mBody"),sel=(k,opts,cur)=>`<select data-k="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
@@ -578,6 +582,7 @@ function editMov(m){const c=BY[m.card],b=$("#mBody"),sel=(k,opts,cur)=>`<select 
     try{e.target.disabled=true;await api("PUT","/api/movimenti/"+encodeURIComponent(m._id),n);await carica();closeModal()}
     catch{msg.textContent="Non salvato, riprova."}finally{e.target.disabled=false}};
   $("#modal").classList.add("on")}
+$("#movPag").onclick=e=>{const n=Number(e.target.closest("[data-pag]")?.dataset.pag);if(!n)return;MOVPAG=n;renderCont();$("#movList").scrollIntoView({block:"start"})};
 $("#movList").onclick=async e=>{const ed=e.target.closest("[data-edit]")?.dataset.edit;if(ed&&TOKEN){const m=MOV.find(x=>x._id===ed);if(m)editMov(m);return}
   const id=e.target.closest("[data-del]")?.dataset.del;if(!id||!TOKEN)return;
 
