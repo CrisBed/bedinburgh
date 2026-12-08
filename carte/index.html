@@ -103,7 +103,8 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
   <p class="muted small" id="scanLeft"></p>
   <div id="ddBox"></div>
   <div class="note" id="busteBox"><b>Avete aperto delle buste?</b> <span class="small">Segna quante e quanto le avete pagate, così il conto delle spese torna. Le carte che escono dalle buste poi si aggiungono a 0 €.</span>
-   <div class="add" style="margin-top:6px"><div><label for="bN">Quante buste</label><input id="bN" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
+   <div id="bOk" hidden style="margin-top:8px"><b id="bOkT"></b><div class="row" style="margin-top:8px"><button id="bAgain">Registra altre buste</button></div></div>
+   <div class="add" id="bForm" style="margin-top:6px"><div><label for="bN">Quante buste</label><input id="bN" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
    <div><label for="bP">Euro per busta</label><input id="bP" type="number" inputmode="decimal" min="0" step="0.01"></div>
    <div><label for="bSet">Di che set (facoltativo)</label><input id="bSet" placeholder="Equilibrio Perfetto"></div>
    <div style="align-self:end"><button class="pri" id="bSave" style="width:100%">Registra le buste</button></div></div>
@@ -233,7 +234,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-08d";
+const VER="2026-12-08e";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -584,8 +585,10 @@ $("#bSave").onclick=async()=>{const n=Math.round(Number($("#bN").value)),p=Numbe
   if(!(n>=1&&n<=500)){msg.textContent="Scrivi quante buste.";return}if(!(p>0)){msg.textContent="Scrivi quanto costava una busta.";return}
   const set=$("#bSet").value.trim().slice(0,60),e=Math.round(n*p*100)/100;
   try{$("#bSave").disabled=true;await api("POST","/api/movimenti",{t:"spesa",e,note:(n===1?"1 busta":n+" buste")+" a "+p.toFixed(2).replace(".",",")+" €"+(set?" · "+set:""),d:today()});
-    try{localStorage.setItem("carte-busta",String(p))}catch{}$("#bN").value=1;$("#bSet").value="";msg.textContent="Registrato: "+eur(e)+" di buste.";await carica()}
+    try{localStorage.setItem("carte-busta",String(p))}catch{}$("#bN").value=1;$("#bSet").value="";msg.textContent="";
+    $("#bOkT").textContent="\u2713 Fatto: "+(n===1?"1 busta registrata, ":n+" buste registrate, ")+eur(e)+". Le trovi in Conti.";$("#bForm").hidden=true;$("#bOk").hidden=false;await carica()}
   catch{msg.textContent="Non salvato, riprova."}finally{$("#bSave").disabled=false}};
+$("#bAgain").onclick=()=>{$("#bOk").hidden=true;$("#bForm").hidden=false;$("#bMsg").textContent="";$("#bN").focus()};
 $("#sSave").onclick=async()=>{const e=Number($("#sEuro").value);if(!TOKEN||!(e>0))return;const t=$("#sTipo").value;
   try{$("#sSave").disabled=true;await api("POST","/api/movimenti",t==="spesa"?{t:"spesa",e,note:$("#sNote").value.slice(0,120),d:today()}:{t:"uscita",o:"Vendita",e,note:$("#sNote").value.slice(0,120),d:today()});$("#sEuro").value="";$("#sNote").value="";await carica()}catch{}finally{$("#sSave").disabled=false}};
 
