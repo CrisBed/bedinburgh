@@ -239,7 +239,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-08h";
+const VER="2026-12-08i";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -306,6 +306,7 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
    <div style="margin:6px 0"><span class="badge b-${g}">${g}</span> <span class="muted small">${esc(c.r)}</span></div>
    <div class="muted small">${esc([c.c,(c.ty||[]).join(", "),c.st,c.tt,c.hp?"PV "+c.hp:""].filter(Boolean).join(" · "))}</div></div></div>
   <div class="note" style="margin:10px 0">${have?`<b>Ce l'hai già:</b> ${have===1?"1 carta":have+" carte"}${have>1?", quindi "+(have-1)+(have-1===1?" doppia":" doppie"):""}.`:`<b>Non ce l'hai.</b>${Object.keys(owned()).some(id=>BY[id]&&setOf(BY[id])===setOf(c))?" Ti manca per completare "+esc(setName(setOf(c)))+".":""}`}<br><span class="small">Prezzo per versione: ${vs.map(v=>esc(vn(v))+" "+eur(price(c,v))).join(" · ")}</span></div>
+  ${acqHtml(c)}
   <div class="kv">
    <div><b>${eur(price(c))}</b><span>valore oggi (tendenza)</span></div>
    <div><b>${eur(c.p?.[0])}</b><span>prezzo medio di vendita</span></div>
@@ -319,6 +320,7 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
   <div class="add">
    <div><label>Variante</label><select data-k="v">${vs.map(v=>`<option value="${v}">${vn(v)}</option>`).join("")}</select></div>
    <div><label>Da dove arriva</label><select data-k="o"><option>Busta</option><option>Acquisto</option><option>Scambio</option><option>Regalo</option><option>Trovata</option></select></div>
+   <div><label>Data di acquisizione</label><input data-k="d" type="date" value="${today()}" max="${today()}"></div>
    <div data-paga hidden><label>Quanto l'hai pagata (euro)</label><input data-k="e" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div>
    <div data-pagainfo class="muted small" style="align-self:end">Da una busta: il prezzo della busta si segna nel riquadro Buste aperte.</div>
    <div style="align-self:end"><button class="pri" data-act="add" style="width:100%">Aggiungi alla raccolta</button></div>
@@ -328,6 +330,10 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
    <div style="align-self:end"><button data-act="swap" style="width:100%">L'ho scambiata</button></div></div>`:""}
   <div class="row" style="margin-top:10px"><span class="muted small" data-msg aria-live="polite"></span>${opt.modal?`<button data-act="close" style="margin-left:auto">Chiudi</button>`:""}</div>`}
 
+/* scheda: quando sono arrivate le carte */
+function acqHtml(c){const en=MOV.filter(m=>m.card===c.i&&m.t==="entrata").map((m,i)=>[m,i]).sort((a,b)=>(a[0].d||"").localeCompare(b[0].d||"")||a[1]-b[1]).map(x=>x[0]);if(!en.length)return"";
+  const f=d=>(d||"").split("-").reverse().join("/"),one=m=>f(m.d)+" · "+(m.o==="Correzione"?"aggiunta a mano":m.o)+((m.v||"N")!=="N"?" · "+vn(m.v):"")+(m.q>1?" · "+m.q+" carte":"")+(m.o==="Acquisto"&&m.e?" · "+eur(m.e):"");
+  return`<div class="note" style="margin:6px 0"><b>Data di acquisizione:</b> ${en.length===1?esc(one(en[0])):"<br>"+en.map(m=>esc(one(m))).join("<br>")}</div>`}
 /* contatore: 90 carte: 56 singole e 34 doppie */
 function riep(n,d){const dp=n-d;return(n===1?"1 carta":n+" carte")+(dp?`: ${d===1?"1 singola":d+" singole"} e ${dp===1?"1 doppia":dp+" doppie"}`:"")}
 const RECENT={};
@@ -350,7 +356,7 @@ function bindSheet(el,c,foto,dd){const os=el.querySelector('[data-k="o"]');if(os
     if(n>0){const ago=RECENT[c.i]?Math.round((Date.now()-RECENT[c.i])/60000):null;e.target.hidden=true;
       e.target.closest(".add").insertAdjacentHTML("afterend",`<div data-dup class="note" style="margin-top:8px"><b>Questa carta ce l'hai già: ${n===1?"1 carta":n+" carte"}.</b>${ago!=null?` L'hai aggiunta ${ago<1?"meno di un minuto":ago===1?"1 minuto":ago+" minuti"} fa.`:""} È una doppia nuova oppure hai rifotografato la stessa carta per sbaglio?<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="pri" data-act="add" data-ok="1">È una doppia: aggiungila</button><button data-act="noadd">Stessa carta: non aggiungere</button></div></div>`);return}}
   if((a==="sold"||a==="swap")&&e.target.dataset.ok!=="1"){e.target.dataset.ok="1";e.target.textContent="Tocca ancora per confermare";return}
-  const base={card:c.i,v:g("v")||"N",q:1,d:today()};let m;
+  const dd0=g("d"),base={card:c.i,v:g("v")||"N",q:1,d:a==="add"&&/^\d{4}-\d\d-\d\d$/.test(dd0||"")&&dd0<=today()?dd0:today()};let m;
   if(a==="add")m={...base,t:"entrata",o:g("o"),e:g("o")==="Acquisto"?Number(g("e"))||0:0,...(foto?{foto}:{})};
   if(a==="sold")m={...base,t:"uscita",o:"Vendita",e:Number(g("ue"))||0};
   if(a==="swap")m={...base,t:"uscita",o:"Scambio",e:Number(g("ue"))||0};
