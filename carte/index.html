@@ -239,7 +239,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-08g";
+const VER="2026-12-08h";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -450,8 +450,9 @@ function match(r){const n=kn(r.numero),tot=totN(r.totale),nm=norm(r.nome),code=C
 function vicine(r){const nm=norm(r.nome),hp=Number(String(r.pv||"").replace(/\D/g,""));let c=CAT.filter(x=>lgDi(x.i)===(r.lg||"")&&nameOk(x,nm));if(hp&&c.some(x=>Number(x.hp)===hp))c=c.filter(x=>Number(x.hp)===hp);return c.slice(0,8)}
 /* carte di altri set: banca dati TCGdex */
 const TCG="https://api.tcgdex.net/v2/";
+const ABC=(a,b)=>setName(a.id).localeCompare(setName(b.id),"it",{sensitivity:"base"});
 function fillSets(){const el=$("#mset"),cur=el.value||"me02";
-  el.innerHTML=META.sets.filter(s=>(s.official||s.total)&&(!s.ext||s.full)).map(s=>`<option value="${esc(s.id)}"${s.id===cur?" selected":""}>${esc(setName(s.id))}${s.ext?" (altro set)":""}</option>`).join("")}
+  el.innerHTML=META.sets.filter(s=>(s.official||s.total)&&(!s.ext||s.full)).slice().sort(ABC).map(s=>`<option value="${esc(s.id)}"${s.id===cur?" selected":""}>${esc(setName(s.id))}${s.ext?" (altro set)":""}</option>`).join("")}
 async function prepSet(id,st){const s=SETS[id];if(!TOKEN||!s||s.full)return;
   const base=st.textContent;st.textContent=base+" Preparo il catalogo completo di "+s.name.trim()+"...";
   try{const r=await api("POST","/api/set/"+encodeURIComponent(id));await carica();st.textContent=base+" Catalogo di "+s.name.trim()+" pronto: lo trovi anche in Mancanti."}
@@ -503,7 +504,7 @@ $("#qRes").onclick=e=>{const id=e.target.closest("[data-id]")?.dataset.id;if(id)
 const row=(c,right,sub)=>`<button class="it" data-id="${esc(c.i)}"><span class="n">${esc(c.n)}</span><span>${esc(dn(c))}<small>${esc(sub)}</small></span><span class="r">${right}</span></button>`;
 function renderRacc(){const o=owned(),t=norm($("#rq").value),rs=$("#rset"),cur=rs.value;
   const mine=[...new Set(Object.keys(o).filter(id=>BY[id]).map(id=>setOf(BY[id])))];
-  rs.innerHTML=`<option value="">Tutti i set</option>`+META.sets.filter(x=>mine.includes(x.id)).map(x=>`<option value="${esc(x.id)}"${x.id===cur?" selected":""}>${esc(x.name.trim())}</option>`).join("");
+  rs.innerHTML=`<option value="">Tutti i set</option>`+META.sets.filter(x=>mine.includes(x.id)).slice().sort(ABC).map(x=>`<option value="${esc(x.id)}"${x.id===cur?" selected":""}>${esc(x.name.trim())}</option>`).join("");
   let ids=Object.keys(o).filter(id=>BY[id]&&(!t||norm(BY[id].nm).includes(t))&&(!rs.value||setOf(BY[id])===rs.value));
   const tot=ids.reduce((a,id)=>a+Object.values(o[id]).reduce((x,y)=>x+y,0),0);
   const valIds=x=>x.reduce((a,id)=>a+value({[id]:o[id]}),0);
@@ -605,9 +606,9 @@ function fillCosa(){const t=$("#sTipo").value;$("#sCosa").innerHTML=COSA[t].map(
 function cosaSet(){const o=$("#sCosa").selectedOptions[0];$("[data-sset]").hidden=!o||o.dataset.set!=="1";sTot()}
 function sTot(){const q=Math.round(Number($("#sQ").value))||0,e=Number($("#sEuro").value)||0;$("#sTot").textContent=q>1&&e>0?"Totale: "+eur(q*e):""}
 function fillSetSel(){const mine=new Set(Object.keys(owned()).map(i=>BY[i]&&setOf(BY[i])).filter(Boolean));
-  const all=META.sets.filter(x=>x.official&&!isPromo({s:x.id})&&!/^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\./.test(x.id)).slice().reverse();
+  const all=META.sets.filter(x=>x.official&&!isPromo({s:x.id})&&!/^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\./.test(x.id)).slice().sort(ABC);
   const opt=x=>`<option value="${esc(x.id)}">${esc(setName(x.id))}</option>`;
-  const html=`<option value="">Nessun set o non lo so</option><optgroup label="I set della raccolta">${all.filter(x=>mine.has(x.id)).map(opt).join("")}</optgroup><optgroup label="Tutti i set">${all.filter(x=>!mine.has(x.id)).map(opt).join("")}</optgroup>`;
+  const html=`<option value="">Nessun set o non lo so</option>`+all.map(opt).join("");
   document.querySelectorAll(".setSel").forEach(el=>{const v=el.value;el.innerHTML=html;el.value=v})}
 $("#sTipo").onchange=fillCosa;$("#sCosa").onchange=cosaSet;$("#sQ").oninput=sTot;$("#sEuro").oninput=sTot;fillCosa();
 $("#sSave").onclick=async()=>{const p=Number($("#sEuro").value),q=Math.round(Number($("#sQ").value))||1;if(!TOKEN||!(p>0)||q<1||q>500)return;const t=$("#sTipo").value;
