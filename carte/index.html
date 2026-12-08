@@ -106,7 +106,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
    <div id="bOk" hidden style="margin-top:8px"><b id="bOkT"></b><div class="row" style="margin-top:8px"><button id="bAgain">Registra altre buste</button></div></div>
    <div class="add" id="bForm" style="margin-top:6px"><div><label for="bN">Quante buste</label><input id="bN" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
    <div><label for="bP">Euro per busta</label><input id="bP" type="number" inputmode="decimal" min="0" step="0.01"></div>
-   <div><label for="bSet">Di che set (facoltativo)</label><input id="bSet" placeholder="Equilibrio Perfetto"></div>
+   <div><label for="bSet">Di che set</label><select id="bSet" class="setSel"></select></div>
    <div style="align-self:end"><button class="pri" id="bSave" style="width:100%">Registra le buste</button></div></div>
    <span class="muted small" id="bMsg" aria-live="polite"></span></div>
   <div class="status" id="scanStatus" aria-live="polite"></div>
@@ -194,9 +194,13 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
   <p class="muted small">Incassi e scambi contano solo quello che hai registrato con "L'ho venduta" o "L'ho scambiata". Il valore della raccolta usa il prezzo di oggi su Cardmarket di ogni carta che hai. Se un numero non torna, controlla i movimenti qui sotto: ognuno si può modificare o cancellare.</p>
   <h3 class="grp">Registra una spesa o una vendita</h3>
   <div class="add" id="spesaForm">
-    <div><label for="sTipo">Che cosa</label><select id="sTipo"><option value="spesa">Spesa (buste, box, raccoglitore)</option><option value="vendita">Vendita di una carta</option></select></div>
-    <div><label for="sEuro">Euro</label><input id="sEuro" type="number" inputmode="decimal" min="0" step="0.01"></div>
-    <div><label for="sNote">Nota</label><input id="sNote" placeholder="Box 36 buste Fiamme Spettrali"></div>
+    <div><label for="sTipo">Spesa o vendita</label><select id="sTipo"><option value="spesa">Spesa: abbiamo comprato</option><option value="vendita">Vendita: abbiamo venduto</option></select></div>
+    <div><label for="sCosa">Che cosa</label><select id="sCosa"></select></div>
+    <div data-sset><label for="sSet">Di che set</label><select id="sSet" class="setSel"></select></div>
+    <div><label for="sQ">Quanti pezzi</label><input id="sQ" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
+    <div><label for="sEuro">Euro per pezzo</label><input id="sEuro" type="number" inputmode="decimal" min="0" step="0.01"></div>
+    <div><label for="sNote">Nota (facoltativa)</label><input id="sNote" placeholder="Comprato alla fiera di Padova"></div>
+    <div class="muted small" id="sTot" style="align-self:end"></div>
     <div style="align-self:end"><button class="pri" id="sSave" style="width:100%">Registra</button></div>
   </div>
   <p class="muted small">Per vendere o scambiare una carta precisa apri la sua scheda dalla Raccolta.</p>
@@ -234,7 +238,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-08e";
+const VER="2026-12-08f";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -255,7 +259,7 @@ async function api(method,path,body){const r=await fetch(API+path,{method,header
 let ASSIGN={};
 function isPromo(c){return!!c&&(c.s==="mep"||/promo/i.test(SETS[c.s]?.name||""))}
 function setOf(c){return(c&&ASSIGN[c.i])||c.s}
-async function carica(){const j=await api("GET","/api/stato");ASSIGN=j.assegna||{};(j.sets||[]).forEach(x=>{if(SETS[x.set.id])Object.assign(SETS[x.set.id],x.set);(x.carte||[]).forEach(c=>unisci(c,x.set))});(j.carte||[]).forEach(x=>unisci(x.c,x.set));fillSets();MOV=j.movimenti||[];DD=j.dadecidere||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render()}
+async function carica(){const j=await api("GET","/api/stato");ASSIGN=j.assegna||{};(j.sets||[]).forEach(x=>{if(SETS[x.set.id])Object.assign(SETS[x.set.id],x.set);(x.carte||[]).forEach(c=>unisci(c,x.set))});(j.carte||[]).forEach(x=>unisci(x.c,x.set));fillSets();MOV=j.movimenti||[];DD=j.dadecidere||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render();try{fillSetSel()}catch{}}
 function esci(){TOKEN=null;ME=null;fuori(true);try{localStorage.removeItem("carte-token")}catch{};$("h1").textContent="Le carte di Gabriel";$("#login").hidden=false}
 const VAR={N:"Normale",R:"Reverse",H:"Olografica"},VLAB={};
 /* varianti speciali: Poké Ball, Master Ball, Energia, Cosmo... chiave tipo R.pokeball */
@@ -545,21 +549,21 @@ $("#copyBtn").onclick=async()=>{const{dup,want}=lists();
 function renderCont(){let spesi=0,inc=0,dato=0,ric=0;
   for(const m of MOV){const c=BY[m.card];
     if(m.t==="spesa"||(m.t==="entrata"&&m.o==="Acquisto"))spesi+=m.e||0;
-    if(m.t==="uscita"&&m.o==="Vendita")inc+=m.e||0;
+    if((m.t==="uscita"&&m.o==="Vendita")||m.t==="incasso")inc+=m.e||0;
     if(m.t==="uscita"&&m.o==="Scambio")dato+=c?price(c,m.v):m.e||0;
     if(m.t==="entrata"&&m.o==="Scambio")ric+=c?price(c,m.v):0}
   const val=value(owned()),bil=val+inc-spesi,sw=ric-dato,vero=inc-spesi;
   $("#kpi").innerHTML=[["Soldi spesi (buste, box e carte comprate)",eur(spesi),""],["Incassato con le vendite registrate",eur(inc),""],["Guadagno con gli scambi registrati",eur(sw),sw>=0?"pos":"neg"],["Valore della raccolta: quanto varrebbero oggi le carte che hai",eur(val),""],["Bilancio vero: soldi incassati meno soldi spesi",eur(vero),vero>=0?"pos":"neg"],["Bilancio ipotetico: se vendessi tutto oggi (valore più incassi meno spese)",eur(bil),bil>=0?"pos":"neg"]].map(k=>`<div><b class="${k[2]}">${k[1]}</b><span>${k[0]}</span></div>`).join("");
   const mv=MOV.slice().sort((a,b)=>(b.d||"").localeCompare(a.d||""));
   $("#movList").innerHTML=mv.length?mv.slice(0,200).map(m=>{const c=BY[m.card],nm=c?dn(c)+" "+c.n:(m.note||"Spesa");
-    const lab=m.t==="spesa"?"Spesa":m.t==="entrata"?"Entrata · "+m.o:"Uscita · "+m.o;
+    const lab=m.t==="spesa"?"Spesa":m.t==="incasso"?"Incasso":m.t==="entrata"?"Entrata · "+m.o:"Uscita · "+m.o;
     return`<div class="it" style="grid-template-columns:96px minmax(0,1fr) auto 44px 44px"><span class="n">${esc((m.d||"").split("-").reverse().join("/"))}</span><span>${esc(nm)}<small>${esc(lab)}${m.q>1?" · "+m.q+" carte":""}</small></span><span class="r">${m.e?eur(m.e):""}</span><button class="star" data-edit="${esc(m._id)}" aria-label="Modifica movimento" style="color:var(--mute)">✎</button><button class="star" data-del="${esc(m._id)}" aria-label="Cancella movimento" style="color:var(--mute)">✕</button></div>`}).join(""):`<p class="muted" style="padding:12px">Nessun movimento.</p>`}
 function editMov(m){const c=BY[m.card],b=$("#mBody"),sel=(k,opts,cur)=>`<select data-k="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
   const origini=["Busta","Acquisto","Scambio","Regalo","Trovata","Vendita","Correzione"].map(x=>[x,x]);
   b.innerHTML=`<h2>Modifica movimento</h2><p class="muted">${esc(c?dn(c)+" · "+setName(c.s)+" "+c.n:(m.note||"Spesa"))}</p>
    <div class="add">
     <div><label>Data</label><input data-k="d" type="date" value="${esc(m.d||"")}"></div>
-    ${m.t==="spesa"?"":`<div><label>Tipo</label>${sel("t",[["entrata","Entrata: la carta arriva"],["uscita","Uscita: la carta va via"]],m.t)}</div>
+    ${m.t==="spesa"||m.t==="incasso"?"":`<div><label>Tipo</label>${sel("t",[["entrata","Entrata: la carta arriva"],["uscita","Uscita: la carta va via"]],m.t)}</div>
     <div><label>Come</label>${sel("o",origini,m.o)}</div>
     <div><label>Variante</label>${sel("v",(c?[...new Set([...varianti(c),m.v||"N"])]:["N","R","H"]).map(v=>[v,vn(v)]),m.v||"N")}</div>
     <div><label>Copie</label><input data-k="q" type="number" min="1" max="99" step="1" value="${m.q||1}"></div>`}
@@ -570,7 +574,7 @@ function editMov(m){const c=BY[m.card],b=$("#mBody"),sel=(k,opts,cur)=>`<select 
   b.onclick=async e=>{const a=e.target.closest("[data-act]")?.dataset.act;if(!a)return;if(a==="close")return closeModal();
     const g=k=>b.querySelector(`[data-k="${k}"]`)?.value,msg=b.querySelector("[data-msg]");
     const n={t:g("t")||m.t,d:g("d")||m.d,e:Number(g("e"))||0,note:g("note")||""};
-    if(m.t!=="spesa")Object.assign(n,{card:m.card,o:g("o"),v:g("v"),q:Number(g("q"))||1});
+    if(m.t!=="spesa"&&m.t!=="incasso")Object.assign(n,{card:m.card,o:g("o"),v:g("v"),q:Number(g("q"))||1});
     try{e.target.disabled=true;await api("PUT","/api/movimenti/"+encodeURIComponent(m._id),n);await carica();closeModal()}
     catch{msg.textContent="Non salvato, riprova."}finally{e.target.disabled=false}};
   $("#modal").classList.add("on")}
@@ -583,14 +587,28 @@ try{const lp=localStorage.getItem("carte-busta");if(lp)$("#bP").value=lp}catch{}
 $("#bSave").onclick=async()=>{const n=Math.round(Number($("#bN").value)),p=Number($("#bP").value),msg=$("#bMsg");
   if(!TOKEN){$("#login").hidden=false;return}
   if(!(n>=1&&n<=500)){msg.textContent="Scrivi quante buste.";return}if(!(p>0)){msg.textContent="Scrivi quanto costava una busta.";return}
-  const set=$("#bSet").value.trim().slice(0,60),e=Math.round(n*p*100)/100;
+  const set=$("#bSet").value?setName($("#bSet").value):"",e=Math.round(n*p*100)/100;
   try{$("#bSave").disabled=true;await api("POST","/api/movimenti",{t:"spesa",e,note:(n===1?"1 busta":n+" buste")+" a "+p.toFixed(2).replace(".",",")+" €"+(set?" · "+set:""),d:today()});
     try{localStorage.setItem("carte-busta",String(p))}catch{}$("#bN").value=1;$("#bSet").value="";msg.textContent="";
     $("#bOkT").textContent="\u2713 Fatto: "+(n===1?"1 busta registrata, ":n+" buste registrate, ")+eur(e)+". Le trovi in Conti.";$("#bForm").hidden=true;$("#bOk").hidden=false;await carica()}
   catch{msg.textContent="Non salvato, riprova."}finally{$("#bSave").disabled=false}};
 $("#bAgain").onclick=()=>{$("#bOk").hidden=true;$("#bForm").hidden=false;$("#bMsg").textContent="";$("#bN").focus()};
-$("#sSave").onclick=async()=>{const e=Number($("#sEuro").value);if(!TOKEN||!(e>0))return;const t=$("#sTipo").value;
-  try{$("#sSave").disabled=true;await api("POST","/api/movimenti",t==="spesa"?{t:"spesa",e,note:$("#sNote").value.slice(0,120),d:today()}:{t:"uscita",o:"Vendita",e,note:$("#sNote").value.slice(0,120),d:today()});$("#sEuro").value="";$("#sNote").value="";await carica()}catch{}finally{$("#sSave").disabled=false}};
+/* conti: che cosa si compra o si vende */
+const COSA={spesa:[["Busta singola",1],["Blister (1-3 buste)",1],["Mini tin o tin",1],["Elite Trainer Box (ETB)",1],["Box da 36 buste",1],["Collezione speciale o premium",1],["Mazzo tematico",1],["Carta singola",1],["Lotto di carte",1],["Raccoglitore o album",0],["Bustine protettive",0],["Toploader o porta carte",0],["Scatola porta mazzo",0],["Altro",0]],
+  vendita:[["Carta singola",1],["Lotto di carte",1],["Doppie in blocco",1],["Busta o box chiusa",1],["Altro",0]]};
+function fillCosa(){const t=$("#sTipo").value;$("#sCosa").innerHTML=COSA[t].map(([l,k])=>`<option data-set="${k}">${l}</option>`).join("");$("#sEuro").previousElementSibling.textContent=t==="spesa"?"Euro per pezzo":"Euro incassati per pezzo";cosaSet()}
+function cosaSet(){const o=$("#sCosa").selectedOptions[0];$("[data-sset]").hidden=!o||o.dataset.set!=="1";sTot()}
+function sTot(){const q=Math.round(Number($("#sQ").value))||0,e=Number($("#sEuro").value)||0;$("#sTot").textContent=q>1&&e>0?"Totale: "+eur(q*e):""}
+function fillSetSel(){const mine=new Set(Object.keys(owned()).map(i=>BY[i]&&setOf(BY[i])).filter(Boolean));
+  const all=META.sets.filter(x=>x.official&&!isPromo({s:x.id})&&!/^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\./.test(x.id)).slice().reverse();
+  const opt=x=>`<option value="${esc(x.id)}">${esc(setName(x.id))}</option>`;
+  const html=`<option value="">Nessun set o non lo so</option><optgroup label="I set della raccolta">${all.filter(x=>mine.has(x.id)).map(opt).join("")}</optgroup><optgroup label="Tutti i set">${all.filter(x=>!mine.has(x.id)).map(opt).join("")}</optgroup>`;
+  document.querySelectorAll(".setSel").forEach(el=>{const v=el.value;el.innerHTML=html;el.value=v})}
+$("#sTipo").onchange=fillCosa;$("#sCosa").onchange=cosaSet;$("#sQ").oninput=sTot;$("#sEuro").oninput=sTot;fillCosa();
+$("#sSave").onclick=async()=>{const p=Number($("#sEuro").value),q=Math.round(Number($("#sQ").value))||1;if(!TOKEN||!(p>0)||q<1||q>500)return;const t=$("#sTipo").value;
+  const cosa=$("#sCosa").value,set=!$("[data-sset]").hidden&&$("#sSet").value?setName($("#sSet").value):"",e=Math.round(q*p*100)/100;
+  const note=[cosa,set,q+" × "+p.toFixed(2).replace(".",",")+" €",$("#sNote").value.trim()].filter(Boolean).join(" · ").slice(0,120);
+  try{$("#sSave").disabled=true;await api("POST","/api/movimenti",{t:t==="spesa"?"spesa":"incasso",e,note,d:today()});$("#sEuro").value="";$("#sNote").value="";$("#sQ").value=1;sTot();await carica()}catch{}finally{$("#sSave").disabled=false}};
 
 /* account: Gabriel o un amico */
 let ME=null,LM="ami";

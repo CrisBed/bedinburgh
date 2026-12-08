@@ -254,11 +254,11 @@ app.get("/api/pubblica", async (req, res) => {
 
 const str = (v, n) => typeof v === "string" ? v.slice(0, n) : undefined;
 function pulisci(b) {
-  const t = ["entrata", "uscita", "spesa"].includes(b?.t) ? b.t : null;
+  const t = ["entrata", "uscita", "spesa", "incasso"].includes(b?.t) ? b.t : null;
   if (!t) return null;
   const m = { t, d: /^\d{4}-\d\d-\d\d$/.test(b.d) ? b.d : new Date().toISOString().slice(0, 10) };
   const e = Number(b.e); m.e = Number.isFinite(e) && e >= 0 && e <= 100000 ? Math.round(e * 100) / 100 : 0;
-  if (t !== "spesa") {
+  if (t !== "spesa" && t !== "incasso") {
     m.card = str(b.card, 40); if (!m.card) return null;
     m.v = /^[NRH](\.[a-z0-9]{2,20})?$/.test(String(b.v || "")) ? b.v : "N";
     const q = Number(b.q); m.q = Number.isInteger(q) && q >= 1 && q <= 99 ? q : 1;
