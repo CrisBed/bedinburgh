@@ -102,6 +102,12 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
   <p class="muted small">Inquadra la carta intera, dritta e con buona luce: il numero in basso deve leggersi bene.</p>
   <p class="muted small" id="scanLeft"></p>
   <div id="ddBox"></div>
+  <div class="note" id="busteBox"><b>Avete aperto delle buste?</b> <span class="small">Segna quante e quanto le avete pagate, così il conto delle spese torna. Le carte che escono dalle buste poi si aggiungono a 0 €.</span>
+   <div class="add" style="margin-top:6px"><div><label for="bN">Quante buste</label><input id="bN" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
+   <div><label for="bP">Euro per busta</label><input id="bP" type="number" inputmode="decimal" min="0" step="0.01"></div>
+   <div><label for="bSet">Di che set (facoltativo)</label><input id="bSet" placeholder="Equilibrio Perfetto"></div>
+   <div style="align-self:end"><button class="pri" id="bSave" style="width:100%">Registra le buste</button></div></div>
+   <span class="muted small" id="bMsg" aria-live="polite"></span></div>
   <div class="status" id="scanStatus" aria-live="polite"></div>
   <div id="scanCands"></div>
   <div id="scanCard"></div>
@@ -227,7 +233,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-08c";
+const VER="2026-12-08d";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -307,7 +313,8 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
   <div class="add">
    <div><label>Variante</label><select data-k="v">${vs.map(v=>`<option value="${v}">${vn(v)}</option>`).join("")}</select></div>
    <div><label>Da dove arriva</label><select data-k="o"><option>Busta</option><option>Acquisto</option><option>Scambio</option><option>Regalo</option><option>Trovata</option></select></div>
-   <div><label>Pagata (euro)</label><input data-k="e" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div>
+   <div data-paga hidden><label>Quanto l'hai pagata (euro)</label><input data-k="e" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div>
+   <div data-pagainfo class="muted small" style="align-self:end">Da una busta: il prezzo della busta si segna nel riquadro Buste aperte.</div>
    <div style="align-self:end"><button class="pri" data-act="add" style="width:100%">Aggiungi alla raccolta</button></div>
   </div>
   ${have?`<div class="add"><div><label>Incasso o valore (euro)</label><input data-k="ue" type="number" inputmode="decimal" min="0" step="0.01" value="${price(c).toFixed(2)}"></div>
@@ -319,7 +326,9 @@ function sheet(c,opt={}){const o=owned()[c.i]||{},have=Object.values(o).reduce((
 function riep(n,d){const dp=n-d;return(n===1?"1 carta":n+" carte")+(dp?`: ${d===1?"1 singola":d+" singole"} e ${dp===1?"1 doppia":dp+" doppie"}`:"")}
 const RECENT={};
 function giaHo(c){return Object.values(owned()[c.i]||{}).reduce((x,y)=>x+y,0)}
-function bindSheet(el,c,foto,dd){const as=el.querySelector('[data-k="as"]');if(as)as.onchange=async()=>{const msg=el.querySelector("[data-msg]");
+function bindSheet(el,c,foto,dd){const os=el.querySelector('[data-k="o"]');if(os)os.onchange=()=>{const pg=os.value==="Acquisto";el.querySelector("[data-paga]").hidden=!pg;el.querySelector("[data-pagainfo]").textContent=pg?"":os.value==="Busta"?"Da una busta: il prezzo della busta si segna nel riquadro Buste aperte.":"";if(pg){const i=el.querySelector('[data-k="e"]');i.value=price(c,g0("v")).toFixed(2);i.focus();i.select()}};
+  const g0=k=>el.querySelector(`[data-k="${k}"]`)?.value;
+  const as=el.querySelector('[data-k="as"]');if(as)as.onchange=async()=>{const msg=el.querySelector("[data-msg]");
     if(!TOKEN){$("#login").hidden=false;return}
     try{await api("PUT","/api/assegna/"+encodeURIComponent(c.i),{set:as.value});await carica();msg.textContent=as.value?"Promo messa in "+setName(as.value)+".":"Promo tolta dal set."}catch{msg.textContent="Non salvato, riprova."}};
   el.onclick=async e=>{const a=e.target.closest("[data-act]")?.dataset.act;if(!a)return;
@@ -336,10 +345,10 @@ function bindSheet(el,c,foto,dd){const as=el.querySelector('[data-k="as"]');if(a
       e.target.closest(".add").insertAdjacentHTML("afterend",`<div data-dup class="note" style="margin-top:8px"><b>Questa carta ce l'hai già: ${n===1?"1 carta":n+" carte"}.</b>${ago!=null?` L'hai aggiunta ${ago<1?"meno di un minuto":ago===1?"1 minuto":ago+" minuti"} fa.`:""} È una doppia nuova oppure hai rifotografato la stessa carta per sbaglio?<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="pri" data-act="add" data-ok="1">È una doppia: aggiungila</button><button data-act="noadd">Stessa carta: non aggiungere</button></div></div>`);return}}
   if((a==="sold"||a==="swap")&&e.target.dataset.ok!=="1"){e.target.dataset.ok="1";e.target.textContent="Tocca ancora per confermare";return}
   const base={card:c.i,v:g("v")||"N",q:1,d:today()};let m;
-  if(a==="add")m={...base,t:"entrata",o:g("o"),e:Number(g("e"))||0,...(foto?{foto}:{})};
+  if(a==="add")m={...base,t:"entrata",o:g("o"),e:g("o")==="Acquisto"?Number(g("e"))||0:0,...(foto?{foto}:{})};
   if(a==="sold")m={...base,t:"uscita",o:"Vendita",e:Number(g("ue"))||0};
   if(a==="swap")m={...base,t:"uscita",o:"Scambio",e:Number(g("ue"))||0};
-  try{e.target.disabled=true;await api("POST","/api/movimenti",m);if(a==="add"){RECENT[c.i]=Date.now();if(dd){try{await api("DELETE","/api/dadecidere/"+encodeURIComponent(dd))}catch{}dd=null}const q=el.querySelector("[data-dup]");if(q)q.remove();const b=el.querySelector('[data-act="add"]');if(b)b.hidden=false}await carica();{const oo=owned()[c.i]||{};el.querySelectorAll("[data-cnt]").forEach(x=>x.textContent=oo[x.dataset.cnt]||0);const h=el.querySelector("[data-have]");if(h)h.textContent=Object.values(oo).reduce((x,y)=>x+y,0)}msg.textContent=a==="add"?"Aggiunta alla raccolta.":"Registrato.";}
+  try{e.target.disabled=true;await api("POST","/api/movimenti",m);if(a==="add"){RECENT[c.i]=Date.now();if(dd){try{await api("DELETE","/api/dadecidere/"+encodeURIComponent(dd))}catch{}dd=null}const q=el.querySelector("[data-dup]");if(q)q.remove();const b=el.querySelector('[data-act="add"]');if(b)b.hidden=false}await carica();{const oo=owned()[c.i]||{};el.querySelectorAll("[data-cnt]").forEach(x=>x.textContent=oo[x.dataset.cnt]||0);const h=el.querySelector("[data-have]");if(h)h.textContent=Object.values(oo).reduce((x,y)=>x+y,0)}msg.textContent=a==="add"?"Aggiunta alla raccolta."+(m.o==="Busta"&&!MOV.some(x=>x.t==="spesa"&&x.d===today())?" Avete già segnato quanto avete pagato le buste di oggi? Riquadro Buste aperte, sotto Scansiona.":""):"Registrato.";}
   catch(err){msg.textContent=err.code==="quota_exceeded"?"Spazio pieno: avvisa papà.":"Non salvato, riprova."}finally{e.target.disabled=false}}}
 
 function openModal(c,op){op=op||{};const b=$("#mBody");b.innerHTML=sheet(c,{modal:true,foto:op.foto});bindSheet(b,c,op.foto,op.dd);
@@ -569,6 +578,14 @@ $("#movList").onclick=async e=>{const ed=e.target.closest("[data-edit]")?.datase
 
   const b=e.target.closest("button");if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Sì?";b.style.color="var(--red2)";return}
   try{await api("DELETE","/api/movimenti/"+encodeURIComponent(id));await carica()}catch{}};
+try{const lp=localStorage.getItem("carte-busta");if(lp)$("#bP").value=lp}catch{}
+$("#bSave").onclick=async()=>{const n=Math.round(Number($("#bN").value)),p=Number($("#bP").value),msg=$("#bMsg");
+  if(!TOKEN){$("#login").hidden=false;return}
+  if(!(n>=1&&n<=500)){msg.textContent="Scrivi quante buste.";return}if(!(p>0)){msg.textContent="Scrivi quanto costava una busta.";return}
+  const set=$("#bSet").value.trim().slice(0,60),e=Math.round(n*p*100)/100;
+  try{$("#bSave").disabled=true;await api("POST","/api/movimenti",{t:"spesa",e,note:(n===1?"1 busta":n+" buste")+" a "+p.toFixed(2).replace(".",",")+" €"+(set?" · "+set:""),d:today()});
+    try{localStorage.setItem("carte-busta",String(p))}catch{}$("#bN").value=1;$("#bSet").value="";msg.textContent="Registrato: "+eur(e)+" di buste.";await carica()}
+  catch{msg.textContent="Non salvato, riprova."}finally{$("#bSave").disabled=false}};
 $("#sSave").onclick=async()=>{const e=Number($("#sEuro").value);if(!TOKEN||!(e>0))return;const t=$("#sTipo").value;
   try{$("#sSave").disabled=true;await api("POST","/api/movimenti",t==="spesa"?{t:"spesa",e,note:$("#sNote").value.slice(0,120),d:today()}:{t:"uscita",o:"Vendita",e,note:$("#sNote").value.slice(0,120),d:today()});$("#sEuro").value="";$("#sNote").value="";await carica()}catch{}finally{$("#sSave").disabled=false}};
 
