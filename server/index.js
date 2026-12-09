@@ -54,7 +54,7 @@ async function importa() {
         const ora = Math.max(0, st[c.card + "|" + c.v] || 0), manca = c.q - ora;
         gia_presenti += Math.min(ora, c.q);
         if (manca <= 0) continue;
-        const data = { t: "entrata", d: s.d, e: 0, card: c.card, v: c.v, q: manca, o: "Busta", note: s.note };
+        const data = { t: "entrata", d: s.d, e: 0, card: c.card, v: c.v, q: manca, o: c.o || "Busta", note: c.note || s.note };
         await client.query("insert into movimenti (id, data) values ($1, $2)", [crypto.randomUUID(), data]);
         aggiunte += manca;
       }
