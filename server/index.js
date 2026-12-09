@@ -58,7 +58,12 @@ async function importa() {
         await client.query("insert into movimenti (id, data) values ($1, $2)", [crypto.randomUUID(), data]);
         aggiunte += manca;
       }
-      const esito = { aggiunte, gia_presenti, voci: s.carte.length };
+      let corrette = 0;
+      for (const c of s.correzioni || []) {
+        const r = await client.query("update movimenti set data = data || $2::jsonb where owner = 'gabriel' and data->>'card' = $1 and data->>'t' = 'entrata'", [c.card, JSON.stringify(c.dati)]);
+        corrette += r.rowCount;
+      }
+      const esito = { aggiunte, gia_presenti, voci: s.carte.length, corrette };
       await client.query("insert into importazioni (nome, esito) values ($1, $2)", [s.nome, esito]);
       await client.query("commit");
       console.log("importazione", s.nome, JSON.stringify(esito));

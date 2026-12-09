@@ -1,0 +1,21 @@
+{
+"nome": "2026-12-09_Dominio-Delta-correzioni-Cima-Seel",
+"note": "Dominio Delta, correzioni del 09/12/2026",
+"d": "2026-12-09",
+"carte": [
+{
+"card": "me06-097",
+"v": "N",
+"q": 1
+}
+],
+"correzioni": [
+{
+"card": "mep-116",
+"dati": {
+"o": "Regalo",
+"note": "Promo Seel MEP 116, omaggio insieme alle buste di Dominio Delta"
+}
+}
+]
+}
