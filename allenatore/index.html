@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allenatore potenze e tabelline</title>
+<meta name="claude:search" content="Allenatore per memorizzare tabelline, quadrati da 1 a 15 e cubi da 1 a 5, con domande a tempo di 10 secondi come un'interrogazione. Si risponde con un tastierino grande, gli errori tornano più spesso e c'è una pagina da studiare con i trucchi. Sembra un quaderno a quadretti con una barra del tempo rossa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: allegro ma serio, da compagno di studio, niente infantile
+   IDEA: il quaderno a quadretti di matematica con la penna rossa della prof
+   PICTURE: la domanda scritta a mano grande, la barra del tempo, il tastierino
+   COLOUR and TYPE: carta bianca a quadretti, inchiostro blu, rosso correzione; Patrick Hand + Nunito
+   LAYOUT: una colonna, domanda in alto, tastierino sotto, modalità come schede */
+:root{color-scheme:light dark;--bg:light-dark(#fbfcff,#0f1a2b);--grid:light-dark(#dfe7f5,#1c2a42);--ink:light-dark(#14233d,#e9eef8);--blue:light-dark(#1f4fd1,#8fb0ff);--red:light-dark(#d62b2b,#ff7b72);--ok:light-dark(#18804a,#5fd39a);--card:light-dark(#ffffff,#16233a);--soft:light-dark(#5a6a85,#9fb0cc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.wrap{max-width:760px;margin:0 auto;padding:18px max(4vw,14px) 48px}
+h1{font:800 clamp(26px,5vw,38px)/1.05 Nunito,sans-serif;margin:6px 0 4px;text-wrap:balance}
+.sub{color:var(--soft);margin:0 0 14px;font-size:15px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--blue);background:var(--card);color:var(--blue);font-weight:800;padding:8px 14px}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.on{background:var(--blue);color:var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tabs{display:none;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}.tabs.show{display:flex}
+.tabs button{min-width:44px;padding:6px 8px;border-width:1.5px}
+</style>
+<p class="sub" style="margin:0"><a href="/" style="color:var(--blue);font-weight:800">Torna a Bedinburgh</a></p>
+<h1>Allenatore potenze e tabelline</h1>
+<p class="sub">Come all'interrogazione: 10 secondi per risposta. Gli errori tornano più spesso finché non li sai.</p>
+<div class="modes" id="modes">
+<button data-m="prof" class="on">Come la prof</button>
+<button data-m="tab">Tabelline</button>
+<button data-m="sq">Quadrati 1-15</button>
+<button data-m="cu">Cubi 1-5</button>
+<button data-m="studio">Da studiare</button>
+</div>
+<div class="tabs" id="tabs"></div>
+
+<style>
+.board{background:var(--card);border:2px solid var(--grid);border-radius:18px;padding:18px;box-shadow:0 6px 0 var(--grid)}
+.top{display:flex;justify-content:space-between;gap:10px;color:var(--soft);font-size:15px;flex-wrap:wrap}
+.q{font:400 clamp(54px,14vw,96px)/1 'Patrick Hand',cursive;text-align:center;margin:18px 0 6px;white-space:nowrap}
+.q sup{font-size:.55em;color:var(--red)}
+.ans{font:400 clamp(40px,10vw,64px)/1.1 'Patrick Hand',cursive;text-align:center;min-height:1.2em;color:var(--blue);border-bottom:3px dashed var(--grid);margin:0 auto 10px;max-width:260px}
+.bar{height:12px;border-radius:6px;background:var(--grid);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--red);transform-origin:left}
+.msg{min-height:3.2em;text-align:center;font-weight:700;margin:10px 0 6px}
+.msg.ok{color:var(--ok)}.msg.ko{color:var(--red)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:360px;margin:8px auto 0}
+.pad button{font-size:26px;min-height:58px}
+.pad .go{background:var(--blue);color:var(--bg)}
+.end h2{font:800 28px/1.1 Nunito,sans-serif;margin:4px 0 8px}
+.end ul{padding-left:1.2em}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+</style>
+<div class="board" id="board">
+<div id="play">
+<div class="top"><span id="cnt"></span><span id="score"></span></div>
+<div class="q" id="q"></div>
+<div class="ans" id="ans"></div>
+<div class="bar"><i id="bar"></i></div>
+<div class="msg" id="msg"></div>
+<div class="pad" id="pad"></div>
+</div>
+<div class="end" id="end" hidden></div>
+</div>
+
+<style>
+.studio{display:none;margin-top:4px}.studio.show{display:block}
+.studio h2{font:800 24px/1.1 Nunito,sans-serif;margin:22px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.cell{background:var(--card);border:2px solid var(--grid);border-radius:12px;padding:8px 10px;font:400 24px/1.2 'Patrick Hand',cursive;white-space:nowrap}
+.cell b{color:var(--blue);font-weight:400}
+.cell.weak{border-color:var(--red)}
+.trick{background:var(--card);border-left:5px solid var(--red);border-radius:10px;padding:12px 14px;margin:10px 0}
+.trick strong{color:var(--red)}
+</style>
+<div class="studio" id="studio">
+<h2>Quadrati da 1 a 15</h2>
+<div class="grid" id="gsq"></div>
+<h2>Cubi da 1 a 5</h2>
+<div class="grid" id="gcu"></div>
+<h2>Trucchi per non sbagliare</h2>
+<div class="trick"><strong>L'esponente conta le volte, non moltiplica.</strong> 2 alla terza = 2 × 2 × 2 = 8, non 2 × 3 e non 16. 4 alla seconda = 4 × 4 = 16, non 8.</div>
+<div class="trick"><strong>Quadrato dopo quadrato.</strong> Dal quadrato che sai arrivi al successivo aggiungendo i due numeri: 12² = 144, allora 13² = 144 + 12 + 13 = 169. 14² = 169 + 13 + 14 = 196.</div>
+<div class="trick"><strong>I numeri che finiscono per 5.</strong> 15²: prendi 1, moltiplicalo per il successivo (1 × 2 = 2) e attacca 25: 225. Funziona anche per 25² = 625.</div>
+<div class="trick"><strong>Gli 11 e i 12.</strong> 11² = 121 (si legge uguale al contrario). 12² = 144, una dozzina di dozzine.</div>
+<div class="trick"><strong>I cubi in fila:</strong> 1, 8, 27, 64, 125. Si ripetono come una filastrocca: uno, otto, ventisette, sessantaquattro, centoventicinque.</div>
+<div class="trick"><strong>Tabelline difficili.</strong> 5, 6, 7, 8: 56 = 7 × 8. Sei per otto quarantotto. 7 × 9 = 63 e 9 × 7 è uguale: girare i numeri non cambia il risultato. Per il 9: 9 × 7 = 70 meno 7 = 63.</div>
+<div class="trick"><strong>Strategia della prof:</strong> se una non ti viene, partine da una che sai. 6 × 8 non ti viene? 6 × 10 = 60, meno 6 × 2 = 12, fa 48.</div>
+</div>
+<p class="sub" style="margin-top:22px">I progressi restano su questo dispositivo. In rosso, nella pagina Da studiare, le voci sbagliate più spesso.</p>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const SUP=['','','²','³'];
+let store={};try{store=JSON.parse(localStorage.getItem('allen-pot')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('allen-pot',JSON.stringify(store))}catch(e){}};
+let tabSel=[2,3,4,5,6,7,8,9];try{const t=JSON.parse(localStorage.getItem('allen-tab')||'null');if(Array.isArray(t)&&t.length)tabSel=t}catch(e){}
+const mk={
+ tab:()=>{const o=[];for(const a of tabSel)for(let b=1;b<=10;b++)o.push({k:a+'x'+b,t:a+' × '+b,r:a*b});return o},
+ sq:()=>{const o=[];for(let n=1;n<=15;n++)o.push({k:n+'^2',t:n+'<sup>2</sup>',r:n*n});return o},
+ cu:()=>{const o=[];for(let n=1;n<=5;n++)o.push({k:n+'^3',t:n+'<sup>3</sup>',r:n**3});return o}
+};
+mk.prof=()=>[...mk.sq(),...mk.cu(),...mk.cu(),...(()=>{const o=[];for(let a=6;a<=9;a++)for(let b=6;b<=9;b++)o.push({k:a+'x'+b,t:a+' × '+b,r:a*b});return o})()];
+const w=it=>{const s=store[it.k]||{ok:0,ko:0};return 1+s.ko*3-Math.min(s.ok,4)*0.2};
+let mode='prof',deck=[],i=0,cur=null,typed='',score=0,wrong=[],timer=null,left=0,lock=false;
+const N=20,T=10;
+function pick(pool){const out=[];let last='';for(let n=0;n<N;n++){const tot=pool.reduce((a,b)=>a+Math.max(.3,w(b)),0);let r=Math.random()*tot,c=pool[0];for(const p of pool){r-=Math.max(.3,w(p));if(r<=0){c=p;break}}if(c.k===last&&pool.length>1){n--;continue}last=c.k;out.push(c)}return out}
+function start(list){deck=list||pick(mk[mode]());i=0;score=0;wrong=[];$('#end').hidden=true;$('#play').hidden=false;next()}
+function next(){clearInterval(timer);lock=false;if(i>=deck.length)return finish();cur=deck[i];typed='';$('#ans').textContent='';$('#msg').textContent='';$('#msg').className='msg';$('#q').innerHTML=cur.t;$('#cnt').textContent='Domanda '+(i+1)+' di '+deck.length;$('#score').textContent='Giuste: '+score;left=T;tick();timer=setInterval(()=>{left-=.1;tick();if(left<=0)check(true)},100)}
+function tick(){$('#bar').style.transform='scaleX('+Math.max(0,left/T)+')'}
+function check(timeout){if(lock)return;lock=true;clearInterval(timer);const s=store[cur.k]||(store[cur.k]={ok:0,ko:0});const good=!timeout&&+typed===cur.r&&typed!=='';if(good){s.ok++;score++;$('#msg').textContent='Giusto!';$('#msg').className='msg ok'}else{s.ko++;wrong.push(cur);$('#msg').innerHTML=(timeout?'Tempo scaduto. ':'')+'Era <b>'+cur.r+'</b>'+(cur.k.includes('^')?' ('+expl(cur)+')':'');$('#msg').className='msg ko'}save();i++;setTimeout(next,good?700:2200)}
+function expl(c){const[b,e]=c.k.split('^').map(Number);return Array(e).fill(b).join(' × ')}
+function finish(){$('#play').hidden=true;const e=$('#end');e.hidden=false;const uniq=[...new Map(wrong.map(x=>[x.k,x])).values()];e.innerHTML='<h2>'+score+' su '+deck.length+'</h2>'+(uniq.length?'<p>Da ripassare:</p><ul>'+uniq.map(x=>'<li>'+x.t+' = <b>'+x.r+'</b></li>').join('')+'</ul>':'<p>Nessun errore. Ottimo lavoro.</p>')+'<div class="row">'+(uniq.length?'<button id="rerr">Ripeti solo gli errori</button>':'')+'<button id="again" class="on">Altro giro</button></div>';const re=$('#rerr');if(re)re.onclick=()=>start(pick(uniq).slice(0,Math.max(8,uniq.length*2)));$('#again').onclick=()=>start()}
+function key(k){if(lock||$('#play').hidden)return;if(k==='C'){typed=typed.slice(0,-1)}else if(k==='OK'){if(typed)check(false);return}else if(typed.length<5){typed+=k}$('#ans').textContent=typed}
+$('#pad').innerHTML=['1','2','3','4','5','6','7','8','9','C','0','OK'].map(k=>'<button data-k="'+k+'" class="'+(k==='OK'?'go':'')+'" aria-label="'+(k==='C'?'Cancella':k==='OK'?'Conferma':k)+'">'+(k==='C'?'⌫':k)+'</button>').join('');
+$('#pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)});
+document.addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('C');else if(e.key==='Enter')key('OK')});
+function renderTabs(){$('#tabs').innerHTML=[2,3,4,5,6,7,8,9,10].map(n=>'<button data-t="'+n+'" class="'+(tabSel.includes(n)?'on':'')+'">'+n+'</button>').join('')}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.t;tabSel=tabSel.includes(n)?tabSel.filter(x=>x!==n):[...tabSel,n].sort((a,b)=>a-b);if(!tabSel.length)tabSel=[n];try{localStorage.setItem('allen-tab',JSON.stringify(tabSel))}catch(e){}renderTabs();start()});
+function studio(){const cell=(k,t,r)=>{const s=store[k]||{ko:0,ok:0};return '<div class="cell'+(s.ko>s.ok/2&&s.ko>0?' weak':'')+'">'+t+' = <b>'+r+'</b></div>'};$('#gsq').innerHTML=mk.sq().map(x=>cell(x.k,x.t,x.r)).join('');$('#gcu').innerHTML=mk.cu().map(x=>cell(x.k,x.t,x.r)).join('')}
+$('#modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));$('#tabs').classList.toggle('show',mode==='tab');const st=mode==='studio';$('#studio').classList.toggle('show',st);$('#board').style.display=st?'none':'';clearInterval(timer);if(st)studio();else start()});
+renderTabs();start();
+}
+</script>
+</body>
+</html>
