@@ -1,0 +1,61 @@
+{
+"nome": "2026-12-12c_Avventure-Insieme-sbustamento-2-12-12",
+"note": "Avventure Insieme, secondo sbustamento del 12/12/2026",
+"d": "2026-12-12",
+"somma": true,
+"set_extra": [
+"sv09"
+],
+"carte": [
+{
+"card": "sv09-116",
+"v": "H",
+"q": 1
+},
+{
+"card": "sv09-120",
+"v": "N",
+"q": 1
+},
+{
+"card": "sv09-071",
+"v": "N",
+"q": 1
+},
+{
+"card": "sv09-139",
+"v": "N",
+"q": 1
+},
+{
+"card": "sv09-076",
+"v": "N",
+"q": 1
+},
+{
+"card": "sv09-105",
+"v": "N",
+"q": 1
+},
+{
+"card": "sv09-087",
+"v": "N",
+"q": 1
+},
+{
+"card": "sv09-110",
+"v": "N",
+"q": 1
+},
+{
+"card": "sv09-073",
+"v": "R",
+"q": 1
+},
+{
+"card": "sv09-091",
+"v": "R",
+"q": 1
+}
+]
+}

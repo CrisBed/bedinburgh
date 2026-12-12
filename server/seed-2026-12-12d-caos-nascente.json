@@ -1,0 +1,58 @@
+{
+"nome": "2026-12-12d_Caos-Nascente-sbustamento-2-12-12",
+"note": "Caos Nascente, secondo sbustamento del 12/12/2026",
+"d": "2026-12-12",
+"somma": true,
+"carte": [
+{
+"card": "me04-022",
+"v": "H",
+"q": 1
+},
+{
+"card": "me04-059",
+"v": "N",
+"q": 1
+},
+{
+"card": "me04-011",
+"v": "N",
+"q": 1
+},
+{
+"card": "me04-002",
+"v": "N",
+"q": 1
+},
+{
+"card": "me04-044",
+"v": "N",
+"q": 1
+},
+{
+"card": "me04-069",
+"v": "N",
+"q": 1
+},
+{
+"card": "me04-075",
+"v": "N",
+"q": 1
+},
+{
+"card": "me04-031",
+"v": "N",
+"q": 1
+},
+{
+"card": "me04-028",
+"v": "R",
+"q": 1
+},
+{
+"card": "me04-080",
+"v": "R",
+"q": 1
+}
+]
+}

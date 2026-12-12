@@ -44,6 +44,11 @@ async function importa() {
     const s = JSON.parse(fs.readFileSync(new URL(f, import.meta.url), "utf8"));
     const gia = await pool.query("select 1 from importazioni where nome = $1", [s.nome]);
     if (gia.rowCount) continue;
+    // set non in catalogo (es. sv09): si scarica prima, cosi le carte hanno la loro scheda
+    for (const sid of s.set_extra || []) {
+      const ce = await pool.query("select 1 from set_extra where id = $1", [sid]);
+      if (!ce.rowCount) { try { console.log("set scaricato", sid, await scaricaSet(sid)); } catch (err) { console.error("set", sid, err.message); } }
+    }
     const m = await pool.query("select data from movimenti where owner = 'gabriel'");
     const st = {};
     for (const r of m.rows) { const d = r.data; if (!d.card) continue; const k = d.card + "|" + (d.v || "N"); st[k] = (st[k] || 0) + (d.t === "entrata" ? 1 : -1) * (d.q || 1); }
@@ -347,16 +352,8 @@ function conv(d, pre = "") {
 function variantiExtra(d){const out=[],seen={};for(const x of d.variants_detailed||[]){if(!x.foil)continue;const t=String(x.type||"").toLowerCase(),b=/reverse/.test(t)?"R":/holo|olograf/.test(t)?"H":/norm/.test(t)?"N":"";if(!b)continue;
     const slug=String(x.foil).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"").slice(0,20),k=b+"."+slug;if(!slug||seen[k])continue;seen[k]=1;
     const cm=(x.pricing||{}).cardmarket||{},pr=cm["trend-holo"]||cm["avg7-holo"]||cm.trend||cm.avg30||cm.low||0;out.push([k,String(x.foil).slice(0,30),pr||0])}return out}
-const inCorso = new Set();
-app.post("/api/set/:id", auth, async (req, res) => {
-  const id = String(req.params.id).slice(0, 40);
-  if (!/^[A-Za-z0-9.\-]+$/.test(id)) return res.status(400).json({ errore: "set non valido" });
-  const ce = await pool.query("select 1 from set_extra where id = $1", [id]);
-  if (ce.rowCount) return res.json({ ok: true, gia: true });
-  if (inCorso.has(id)) return res.status(409).json({ errore: "già in preparazione" });
-  if (limit("set", 20, 60 * 60e3)) return res.status(429).json({ errore: "troppi set in un'ora" });
-  inCorso.add(id);
-  try {
+// scarica un set intero da TCGdex e lo salva in set_extra; usato dalla app e dalle importazioni
+async function scaricaSet(id) {
     // set di altre lingue: id con prefisso, per esempio ja.SV8a
     const pm = /^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\.(.+)$/.exec(id), pre = pm ? pm[1] + "." : "", sid = pm ? pm[2] : id;
     let lang = pm ? pm[1] : "it", st;
@@ -374,7 +371,20 @@ app.post("/api/set/:id", auth, async (req, res) => {
     const cc = st.cardCount || {};
     const data = { set: { id, name: st.name, official: cc.official, total: cc.total || carte.length, releaseDate: st.releaseDate, ext: 1, full: 1 }, carte, vv: 2 };
     await pool.query("insert into set_extra (id, data) values ($1, $2) on conflict (id) do update set data = excluded.data", [id, data]);
-    res.json({ ok: true, carte: carte.length });
+    return carte.length;
+}
+const inCorso = new Set();
+app.post("/api/set/:id", auth, async (req, res) => {
+  const id = String(req.params.id).slice(0, 40);
+  if (!/^[A-Za-z0-9.\-]+$/.test(id)) return res.status(400).json({ errore: "set non valido" });
+  const ce = await pool.query("select 1 from set_extra where id = $1", [id]);
+  if (ce.rowCount) return res.json({ ok: true, gia: true });
+  if (inCorso.has(id)) return res.status(409).json({ errore: "già in preparazione" });
+  if (limit("set", 20, 60 * 60e3)) return res.status(429).json({ errore: "troppi set in un'ora" });
+  inCorso.add(id);
+  try {
+    const n = await scaricaSet(id);
+    res.json({ ok: true, carte: n });
   } catch (err) {
     console.error("set", id, err.message);
     res.status(502).json({ errore: "set non scaricato" });
