@@ -1,0 +1,58 @@
+{
+"nome": "2026-12-12a_Equilibrio-Perfetto-sbustamento-10-12",
+"note": "Equilibrio Perfetto, sbustamento del 10/12/2026 (foto del 12/12)",
+"d": "2026-12-10",
+"somma": true,
+"carte": [
+{
+"card": "me03-001",
+"v": "R",
+"q": 1
+},
+{
+"card": "me03-006",
+"v": "H",
+"q": 1
+},
+{
+"card": "me03-011",
+"v": "N",
+"q": 1
+},
+{
+"card": "me03-032",
+"v": "N",
+"q": 1
+},
+{
+"card": "me03-034",
+"v": "R",
+"q": 1
+},
+{
+"card": "me03-039",
+"v": "N",
+"q": 1
+},
+{
+"card": "me03-043",
+"v": "N",
+"q": 1
+},
+{
+"card": "me03-061",
+"v": "N",
+"q": 1
+},
+{
+"card": "me03-064",
+"v": "N",
+"q": 1
+},
+{
+"card": "me03-078",
+"v": "N",
+"q": 1
+}
+]
+}

@@ -36,6 +36,7 @@ async function init() {
 // importazioni una tantum dai file seed-*.json: ogni file gira una volta sola.
 // Porta ogni carta e variante almeno al numero di copie del file, contando cio che e gia registrato:
 // cosi una carta gia inserita a mano non viene contata due volte.
+// Con "somma": true nel file le copie si aggiungono sempre (buste nuove).
 async function importa() {
   const fs = await import("fs");
   const files = fs.readdirSync(new URL(".", import.meta.url)).filter(f => /^seed-.*\.json$/.test(f)).sort();
@@ -51,7 +52,8 @@ async function importa() {
     try {
       await client.query("begin");
       for (const c of s.carte) {
-        const ora = Math.max(0, st[c.card + "|" + c.v] || 0), manca = c.q - ora;
+        // somma: true = carte nuove (sbustamenti), si aggiungono tutte anche se Gabriel ne ha gia copie
+        const ora = s.somma ? 0 : Math.max(0, st[c.card + "|" + c.v] || 0), manca = c.q - ora;
         gia_presenti += Math.min(ora, c.q);
         if (manca <= 0) continue;
         const data = { t: "entrata", d: s.d, e: 0, card: c.card, v: c.v, q: manca, o: c.o || "Busta", note: c.note || s.note };
