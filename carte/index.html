@@ -138,7 +138,9 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 </style>
 
 <section class="view" id="v-racc">
-  <div class="row"><input id="rq" placeholder="Cerca nella raccolta" style="flex:1 1 200px"><select id="rsort" style="flex:0 1 200px"><option value="set">Per set e numero</option><option value="val">Per valore</option></select><select id="rset" style="flex:0 1 220px"><option value="">Tutti i set</option></select></div>
+  <div class="row"><input id="rq" placeholder="Cerca nella raccolta" style="flex:1 1 200px"><select id="rset" style="flex:0 1 220px"><option value="">Tutti i set</option></select></div>
+  <div class="row" style="margin-top:8px"><select id="rrar" style="flex:1 1 140px;min-width:0" aria-label="Rarità"><option value="">Tutte le rarità</option></select>
+  <select id="rsort" style="flex:1 1 140px;min-width:0" aria-label="Ordine"><option value="set">Per set e numero</option><option value="nome">Nome A-Z</option><option value="val">Più care prima</option><option value="pasc">Meno care prima</option></select></div>
   <p class="muted small" id="rInfo"></p>
   <div id="rList"></div>
 </section>
@@ -242,7 +244,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-12a";
+const VER="2026-12-12b";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -514,15 +516,18 @@ const row=(c,right,sub)=>`<button class="it" data-id="${esc(c.i)}"><span class="
 function renderRacc(){const o=owned(),t=norm($("#rq").value),rs=$("#rset"),cur=rs.value;
   const mine=[...new Set(Object.keys(o).filter(id=>BY[id]).map(id=>setOf(BY[id])))];
   rs.innerHTML=`<option value="">Tutti i set</option>`+META.sets.filter(x=>mine.includes(x.id)).slice().sort(ABC).map(x=>`<option value="${esc(x.id)}"${x.id===cur?" selected":""}>${esc(x.name.trim())}</option>`).join("");
-  let ids=Object.keys(o).filter(id=>BY[id]&&(!t||norm(BY[id].nm).includes(t))&&(!rs.value||setOf(BY[id])===rs.value));
+  const RORD=["comune","non comune","rara","rara doppia","rara illustrazione","ultrarara","rara illustrazione speciale","iper","mega"],rk=r=>{const x=String(r||"").toLowerCase();let i=RORD.indexOf(x);if(i<0)i=RORD.findIndex(y=>y.length>4&&x.startsWith(y));return i<0?50:i};
+  const rr=$("#rrar"),rcur=rr.value,base=Object.keys(o).filter(id=>BY[id]&&(!rs.value||setOf(BY[id])===rs.value)),rars=[...new Set(base.map(id=>BY[id].r||"Nessuna"))].sort((a,b)=>rk(a)-rk(b)||a.localeCompare(b,"it"));
+  rr.innerHTML=`<option value="">Tutte le rarità</option>`+rars.map(r=>{const k=base.filter(id=>(BY[id].r||"Nessuna")===r).length;return`<option value="${esc(r)}"${r===rcur?" selected":""}>${esc(r)} (${k===1?"1 carta":k+" carte"})</option>`}).join("");
+  let ids=base.filter(id=>(!t||norm(BY[id].nm).includes(t)||norm(BY[id].nl).includes(t))&&(!rr.value||(BY[id].r||"Nessuna")===rr.value));
   const tot=ids.reduce((a,id)=>a+Object.values(o[id]).reduce((x,y)=>x+y,0),0);
   const valIds=x=>x.reduce((a,id)=>a+value({[id]:o[id]}),0);
   $("#rInfo").textContent=ids.length?`${tot} carte in tutto: ${ids.length} diverse e ${tot-ids.length} doppie. Valore ${eur(valIds(ids))}.`:"La raccolta è vuota: scansiona la prima carta.";
   const it=id=>{const c=BY[id],q=Object.values(o[id]).reduce((a,b)=>a+b,0),v=Object.entries(o[id]).map(([k,n])=>n+" "+vn(k).toLowerCase()).join(", ");return row(c,`<b>${eur(value({[id]:o[id]}))}</b><small>${conta(q)}</small>`,c.r+" · "+v)};
-  if($("#rsort").value==="val"){ids.sort((a,b)=>value({[b]:o[b]})-value({[a]:o[a]}));$("#rList").innerHTML=ids.length?`<div class="lst">${ids.map(it).join("")}</div>`:"";return}
+  const so=$("#rsort").value;if(so!=="set"){const vu=id=>price(BY[id]);ids.sort(so==="nome"?(a,b)=>dn(BY[a]).localeCompare(dn(BY[b]),"it",{sensitivity:"base"}):so==="pasc"?(a,b)=>vu(a)-vu(b):(a,b)=>vu(b)-vu(a));$("#rList").innerHTML=ids.length?`<div class="lst">${ids.map(it).join("")}</div>`:"";return}
   const g={};ids.forEach(id=>{const k=setOf(BY[id]);(g[k]=g[k]||[]).push(id)});
   $("#rList").innerHTML=META.sets.filter(s=>g[s.id]).map(s=>`<h3 class="grp" style="display:flex;justify-content:space-between;gap:10px"><span>${esc(setName(s.id))}</span><span>${riep(g[s.id].reduce((a,id)=>a+Object.values(o[id]).reduce((x,y)=>x+y,0),0),g[s.id].length)} · ${eur(valIds(g[s.id]))}</span></h3><div class="lst">${g[s.id].sort((a,b)=>(isPromo(BY[a])-isPromo(BY[b]))||BY[a].n.localeCompare(BY[b].n)).map(it).join("")}</div>`).join("")}
-$("#rq").oninput=renderRacc;$("#rsort").onchange=renderRacc;$("#rset").onchange=renderRacc;
+$("#rq").oninput=renderRacc;$("#rsort").onchange=renderRacc;$("#rset").onchange=renderRacc;$("#rrar").onchange=renderRacc;
 document.addEventListener("click",e=>{const b=e.target.closest(".it[data-id]");if(b&&!e.target.closest(".star,a"))openModal(BY[b.dataset.id])});
 
 /* mancanti */
