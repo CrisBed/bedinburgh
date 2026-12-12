@@ -162,6 +162,9 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 <section class="view" id="v-manc">
   <div class="row"><select id="mset" style="flex:1 1 220px"></select>
   <select id="mmode" style="flex:0 1 220px"><option value="base">Solo numerate</option><option value="all">Tutte, segrete comprese</option></select></div>
+  <div class="row" style="margin-top:8px"><input id="mq" placeholder="Cerca per nome" style="flex:1 1 180px">
+  <select id="mrar" style="flex:1 1 140px;min-width:0" aria-label="Rarità"><option value="">Tutte le rarità</option></select>
+  <select id="msort" style="flex:1 1 140px;min-width:0" aria-label="Ordine"><option value="num">Per numero</option><option value="nome">Nome A-Z</option><option value="pdesc">Più care prima</option><option value="pasc">Meno care prima</option></select></div>
   <h2 class="num" id="mHead" style="font-size:24px;margin-top:14px"></h2><div id="mDett" class="small" style="margin:4px 0 8px;line-height:1.6"></div>
   <div class="bar"><i id="mBar" style="width:0"></i></div>
   <p class="muted small" id="mInfo"></p>
@@ -239,7 +242,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-08i";
+const VER="2026-12-12a";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -520,7 +523,7 @@ function renderRacc(){const o=owned(),t=norm($("#rq").value),rs=$("#rset"),cur=r
   const g={};ids.forEach(id=>{const k=setOf(BY[id]);(g[k]=g[k]||[]).push(id)});
   $("#rList").innerHTML=META.sets.filter(s=>g[s.id]).map(s=>`<h3 class="grp" style="display:flex;justify-content:space-between;gap:10px"><span>${esc(setName(s.id))}</span><span>${riep(g[s.id].reduce((a,id)=>a+Object.values(o[id]).reduce((x,y)=>x+y,0),0),g[s.id].length)} · ${eur(valIds(g[s.id]))}</span></h3><div class="lst">${g[s.id].sort((a,b)=>(isPromo(BY[a])-isPromo(BY[b]))||BY[a].n.localeCompare(BY[b].n)).map(it).join("")}</div>`).join("")}
 $("#rq").oninput=renderRacc;$("#rsort").onchange=renderRacc;$("#rset").onchange=renderRacc;
-document.addEventListener("click",e=>{const b=e.target.closest(".it[data-id]");if(b&&!e.target.closest(".star"))openModal(BY[b.dataset.id])});
+document.addEventListener("click",e=>{const b=e.target.closest(".it[data-id]");if(b&&!e.target.closest(".star,a"))openModal(BY[b.dataset.id])});
 
 /* mancanti */
 function renderManc(){const sid=$("#mset").value,s=SETS[sid];if(!s)return;const o=owned(),all=$("#mmode").value==="all";
@@ -537,8 +540,17 @@ function renderManc(){const sid=$("#mset").value,s=SETS[sid];if(!s)return;const 
   const cost=miss.reduce((a,c)=>a+price(c),0);
   const valHave=cards.filter(c=>o[c.i]).reduce((a,c)=>a+value({[c.i]:o[c.i]}),0);
   $("#mInfo").textContent=`Le tue carte di ${s.name.trim()} valgono ${eur(valHave)}. `+(miss.length?`Ne mancano ${miss.length}. Comprarle tutte singole costerebbe circa ${eur(cost)}. Si trovano nelle buste di ${s.name.trim()}.`:"Set completo.");
-  $("#mList").innerHTML=miss.map(c=>`<div class="it" style="grid-template-columns:52px minmax(0,1fr) auto 44px"><span class="n">${esc(c.n)}</span><span>${esc(dn(c))}<small>${esc(c.r)} · <a href="${cmLink(c)}" target="_blank" rel="noopener">compra su Cardmarket</a></small></span><span class="r"><b>${eur(price(c))}</b></span><button class="star" data-w="${esc(c.i)}" aria-label="Carta che cerco">${WANT[c.i]?"★":"☆"}</button></div>`).join("")}
-$("#mset").onchange=renderManc;$("#mmode").onchange=renderManc;
+  /* filtri: nome, rarità, ordine. La rarità cerca anche fra le segrete, così compaiono tutte */
+  const RORD=["comune","non comune","rara","rara doppia","rara illustrazione","ultrarara","rara illustrazione speciale","iper","mega"],rk=r=>{const t=String(r||"").toLowerCase();let i=RORD.indexOf(t);if(i<0)i=RORD.findIndex(x=>t.includes(x.split(" ")[0])&&x.length>4&&t.startsWith(x));return i<0?50:i};
+  const tutteSet=CAT.filter(c=>setOf(c)===sid),rs=$("#mrar"),rcur=rs.value,rars=[...new Set(tutteSet.map(c=>c.r||"Nessuna"))].sort((a,b)=>rk(a)-rk(b)||a.localeCompare(b,"it"));
+  rs.innerHTML=`<option value="">Tutte le rarità</option>`+rars.map(r=>`<option value="${esc(r)}"${r===rcur?" selected":""}>${esc(r)} (${(k=>k===1?"1 mancante":k+" mancanti")(tutteSet.filter(c=>(c.r||"Nessuna")===r&&!o[c.i]).length)})</option>`).join("");
+  const q=norm($("#mq").value),rf=rs.value,nnum=c=>Number(String(c.n).replace(/\D/g,""))||0;
+  let vis=(rf?tutteSet.filter(c=>!o[c.i]):miss).filter(c=>(!rf||(c.r||"Nessuna")===rf)&&(!q||norm(c.nm).includes(q)||norm(c.nl).includes(q)));
+  const ms=$("#msort").value;vis.sort(ms==="nome"?(a,b)=>dn(a).localeCompare(dn(b),"it",{sensitivity:"base"}):ms==="pdesc"?(a,b)=>price(b)-price(a):ms==="pasc"?(a,b)=>price(a)-price(b):(a,b)=>nnum(a)-nnum(b));
+  if(q||rf)$("#mInfo").textContent+=` Con i filtri: ${vis.length===1?"1 carta":vis.length+" carte"}, circa ${eur(vis.reduce((a,c)=>a+price(c),0))}.`;
+  $("#mList").innerHTML=(vis.length?"":`<p class="muted" style="padding:12px">Nessuna carta mancante con questi filtri.</p>`)+vis.map(c=>`<div class="it" data-id="${esc(c.i)}" role="button" tabindex="0" style="cursor:pointer;grid-template-columns:52px minmax(0,1fr) auto 44px"><span class="n">${esc(c.n)}</span><span>${esc(dn(c))}<small>${esc(c.r)}</small></span><span class="r"><b>${eur(price(c))}</b></span><button class="star" data-w="${esc(c.i)}" aria-label="Carta che cerco">${WANT[c.i]?"★":"☆"}</button></div>`).join("")}
+$("#mset").onchange=renderManc;$("#mmode").onchange=renderManc;$("#mq").oninput=renderManc;$("#mrar").onchange=renderManc;$("#msort").onchange=renderManc;
+$("#mList").onkeydown=e=>{const b=e.target.closest(".it[data-id]");if(b&&(e.key==="Enter"||e.key===" ")&&e.target===b){e.preventDefault();openModal(BY[b.dataset.id])}};
 $("#mList").onclick=async e=>{const id=e.target.closest("[data-w]")?.dataset.w;if(!id||!TOKEN)return;
   try{await api(WANT[id]?"DELETE":"PUT","/api/desideri/"+encodeURIComponent(id));await carica()}catch{}};
 
