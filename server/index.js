@@ -30,6 +30,9 @@ async function init() {
     end if; end $$`);
   await pool.query(`create table if not exists dadecidere (id text primary key, owner text not null, data jsonb not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists immagini (id text primary key, im text, creato timestamptz default now())`);
+  // a ogni avvio si riprovano le carte rimaste senza immagine: le fonti nuove aggiunte al codice valgono subito
+  await pool.query(`delete from immagini where im is null`);
+  await pool.query(`create table if not exists prezzi (id text primary key, data jsonb, creato timestamptz default now())`);
   await pool.query(`create table if not exists importazioni (nome text primary key, esito jsonb, creato timestamptz default now())`);
   await importa();
 }
@@ -353,7 +356,7 @@ app.post("/api/carte", auth, async (req, res) => {
 const TCG = "https://api.tcgdex.net/v2/";
 async function tcg(path) { const r = await fetch(TCG + path); if (!r.ok) throw new Error("tcgdex " + r.status); return r.json(); }
 const LIM_URL = "https://limitlesstcg.nyc3.digitaloceanspaces.com/";
-const LIM = { mep: "MEP", svp: "SVP", cel25: "CEL", "swsh12.5": "CRZ", swshp: "SWSHP", me01: "MEG", me02: "PFL", "me02.5": "ASC", me03: "POR", me04: "CRI", me05: "PBL", me06: "DLR",
+const LIM = { mep: "MEP", svp: "SVP", cel25: "CEL", "swsh12.5": "CRZ", "swsh12.5gg": "CRZ", swshp: "SWSHP", me01: "MEG", me02: "PFL", "me02.5": "ASC", me03: "POR", me04: "CRI", me05: "PBL", me06: "DLR",
   sv01: "SVI", sv02: "PAL", sv03: "OBF", "sv03.5": "MEW", sv04: "PAR", "sv04.5": "PAF", sv05: "TEF", sv06: "TWM", "sv06.5": "SFA", sv07: "SCR", sv08: "SSP", "sv08.5": "PRE", sv09: "JTG", sv10: "DRI", "sv10.5b": "BLK", "sv10.5w": "WHT" };
 // immagine di una carta che nel catalogo non ce l'ha: si cerca su TCGdex nella sua lingua, poi in inglese, giapponese e italiano.
 // Il risultato (anche "nessuna") resta salvato, cosi TCGdex si interroga una volta sola per carta.
@@ -378,6 +381,36 @@ app.get("/api/immagine/:id", auth, async (req, res) => {
   if (!im) console.log("immagine mancante", id);
   await pool.query("insert into immagini (id, im) values ($1, $2) on conflict (id) do nothing", [id, im]);
   res.json({ im });
+});
+// prezzo di mercato di una carta, solo per curiosita: media delle fonti che lo hanno.
+// Cardmarket (euro) e TCGplayer (dollari convertiti in euro col cambio BCE), entrambi letti da TCGdex. Si aggiorna una volta al giorno.
+let CAMBIO = { usd: 0.92, giorno: "" };
+async function usdEur() {
+  const oggi = new Date().toISOString().slice(0, 10);
+  if (CAMBIO.giorno !== oggi) { try { const r = await fetch("https://api.frankfurter.dev/v1/latest?from=USD&to=EUR"); const j = await r.json(); if (j.rates?.EUR) CAMBIO = { usd: j.rates.EUR, giorno: oggi }; } catch {} }
+  return CAMBIO.usd;
+}
+function primo(...v) { for (const x of v) if (typeof x === "number" && x > 0) return x; return null; }
+app.get("/api/prezzo/:id", auth, async (req, res) => {
+  const id = String(req.params.id).slice(0, 80);
+  if (!/^[A-Za-z0-9.\-]+$/.test(id)) return res.status(400).json({ errore: "id non valido" });
+  const gia = await pool.query("select data from prezzi where id = $1 and creato > now() - interval '24 hours'", [id]);
+  if (gia.rowCount) return res.json(gia.rows[0].data);
+  const m = /^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\.(.+)$/.exec(id), tid = m ? m[2] : id, fonti = [];
+  for (const l of [...new Set([m ? m[1] : "it", "en"])]) {
+    let d; try { d = await tcg(l + "/cards/" + encodeURIComponent(tid)); } catch { continue; }
+    const cm = d.pricing?.cardmarket, tp = d.pricing?.tcgplayer;
+    const e = cm && primo(cm.trend, cm["trend-holo"], cm.avg30, cm["avg30-holo"], cm.avg, cm["avg-holo"]);
+    if (e && !fonti.some(f => f.n === "Cardmarket")) fonti.push({ n: "Cardmarket", eur: e });
+    if (tp && !fonti.some(f => f.n === "TCGplayer")) {
+      const v = ["normal", "holofoil", "reverse-holofoil", "reverseHolofoil", "1stEditionHolofoil", "unlimitedHolofoil"].map(k => tp[k]).find(x => x && primo(x.marketPrice, x.midPrice));
+      if (v) fonti.push({ n: "TCGplayer", eur: Math.round(primo(v.marketPrice, v.midPrice) * (await usdEur()) * 100) / 100 });
+    }
+    if (fonti.length >= 2) break;
+  }
+  const data = { eur: fonti.length ? Math.round(fonti.reduce((a, f) => a + f.eur, 0) / fonti.length * 100) / 100 : null, fonti, giorno: new Date().toISOString().slice(0, 10) };
+  await pool.query("insert into prezzi (id, data, creato) values ($1, $2, now()) on conflict (id) do update set data = $2, creato = now()", [id, data]);
+  res.json(data);
 });
 function conv(d, pre = "") {
   const cm = (d.pricing || {}).cardmarket || {}, v = d.variants || {};
