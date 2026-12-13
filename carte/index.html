@@ -56,6 +56,13 @@ a{color:var(--red2)}
 .btn-bed.sm:hover{background:#FF6B35;color:#fff}
 .btn-bed.az{background:#00D4FF}
 .bed-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+body.admin .tabs button:not([data-v="amic"]):not([data-v="scam"]),body.admin .tot,body.admin #scamMia,body.admin [data-solo-ragazzi]{display:none!important}
+.pr{border:3px solid var(--tratto,#222);border-radius:16px;padding:10px 12px;margin:8px 0;background:var(--card)}
+.pr h4{margin:0 0 4px;font-size:16px}.pr .r{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pr-carte{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.pr-carte span{background:var(--bg);border-radius:8px;padding:2px 8px;font-size:13px}
+.scelta{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px;margin:4px 0}
+.scelta label{display:flex;gap:8px;align-items:center;padding:4px 2px;font-size:14px}.scelta input{width:auto;min-height:auto}
+.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--red,#c00);color:#fff;font-size:12px;margin-left:4px}
 body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori #tornaRiga{display:none!important}
 .note{margin:8px 0;padding:10px 12px;border-radius:10px;background:light-dark(#fff4d6,#2b2414);font-size:14px}
 </style>
@@ -80,11 +87,12 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 </div>
 <form id="login" class="note" hidden style="display:grid;gap:8px;max-width:440px">
  <div data-lp="ami" style="display:grid;gap:6px"><b>Entra</b><label for="lmail" class="small">La tua mail, o quella di un genitore se sei minorenne</label><input id="lmail" type="email" autocomplete="username"><label for="lcod" class="small">I tuoi 4 numeri, la tua password</label><input id="lcod" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></div>
- <div data-lp="isc" hidden style="display:grid;gap:6px"><b>Iscriviti</b><label for="inome" class="small">Il tuo nome</label><input id="inome" maxlength="30" autocomplete="name"><label for="imail" class="small">La tua mail, o quella di un genitore se sei minorenne</label><input id="imail" type="email" autocomplete="email"><label for="icod" class="small">Scegli 4 numeri: sono la tua password per entrare</label><input id="icod" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><label class="small" style="display:flex;gap:8px;align-items:flex-start"><input id="icons" type="checkbox" style="width:auto;min-height:auto;margin-top:3px"> Ho almeno 14 anni, oppure un genitore mi ha dato il permesso di iscrivermi, e ho letto l'<a href="privacy.html" target="_blank">informativa sulla privacy</a>.</label><span class="muted small">L'iscrizione la approva Gabriel. Per entrare userai la mail e i tuoi 4 numeri. Salviamo nome, mail, i numeri (protetti) e la tua raccolta. Leggi l'<a href="privacy.html" target="_blank">informativa sulla privacy</a>.</span></div>
+ <div data-lp="isc" hidden style="display:grid;gap:6px"><b>Iscriviti</b><label for="inome" class="small">Il tuo nome</label><input id="inome" maxlength="30" autocomplete="name"><label for="imail" class="small">La tua mail, o quella di un genitore se sei minorenne</label><input id="imail" type="email" autocomplete="email"><label for="icod" class="small">Scegli 4 numeri: sono la tua password per entrare</label><input id="icod" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><label class="small" style="display:flex;gap:8px;align-items:flex-start"><input id="icons" type="checkbox" style="width:auto;min-height:auto;margin-top:3px"> Ho almeno 14 anni, oppure un genitore mi ha dato il permesso di iscrivermi, e ho letto l'<a href="privacy.html" target="_blank">informativa sulla privacy</a>.</label><span class="muted small">L'iscrizione la approva l'amministratore. Per entrare userai la mail e i tuoi 4 numeri. Salviamo nome, mail, i numeri (protetti) e la tua raccolta. Leggi l'<a href="privacy.html" target="_blank">informativa sulla privacy</a>.</span></div>
+ <div data-lp="adm" hidden style="display:grid;gap:6px"><b>Accesso amministratore</b><label for="apw" class="small">Password dell'amministratore</label><input id="apw" type="password" autocomplete="current-password"></div>
  <div data-lp="gab" hidden style="display:grid;gap:6px"><b>Accesso di Gabriel</b><label for="pw" class="small">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
  <button class="btn-bed" id="loginBtn">Entra</button><span class="small" id="loginMsg" aria-live="polite"></span>
  <div class="bed-row">
-  <button type="button" class="btn-bed sm" data-lm="ami" data-lmt>Ho già l'account</button><button type="button" class="btn-bed sm" data-lm="isc" data-lmt>Prima volta? Iscriviti</button><button type="button" class="btn-bed sm" id="dimenticati">Ho dimenticato i numeri</button><a class="btn-bed sm az" href="gabriel/">Guarda la raccolta di Gabriel</a><button type="button" class="btn-bed sm" data-lm="gab" data-lmt>Accesso di Gabriel</button><a class="btn-bed sm" href="/">Torna a Bedinburgh</a>
+  <button type="button" class="btn-bed sm" data-lm="ami" data-lmt>Ho già l'account</button><button type="button" class="btn-bed sm" data-lm="isc" data-lmt>Prima volta? Iscriviti</button><button type="button" class="btn-bed sm" id="dimenticati">Ho dimenticato i numeri</button><a class="btn-bed sm az" href="gabriel/">Guarda la raccolta di Gabriel</a><button type="button" class="btn-bed sm" data-lm="gab" data-lmt>Accesso di Gabriel</button><button type="button" class="btn-bed sm" data-lm="adm" data-lmt>Amministratore</button><a class="btn-bed sm" href="/">Torna a Bedinburgh</a>
  </div>
 </form></div>
 
@@ -183,15 +191,21 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 <section class="view" id="v-amic">
   <p>Tocca il nome di un amico per vedere il suo album: tutta la raccolta, le doppie, le carte che cerca e gli scambi possibili con te.</p>
   <div id="amList"></div>
-  <div id="amAdmin" hidden><h3 class="grp">Iscrizioni (solo Gabriel)</h3><div class="lst" id="amUtenti"></div></div>
+  <div id="amAdmin" hidden><h3 class="grp">Iscrizioni (solo amministratore)</h3><div class="lst" id="amUtenti"></div></div>
   <div id="delBox" class="note" hidden style="margin-top:14px"><b>Cancella il mio account</b><p class="small">Cancella per sempre il tuo account e tutta la tua raccolta. Non si può tornare indietro. Scrivi i tuoi 4 numeri per confermare.</p><input id="delCod" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="I tuoi 4 numeri"><button id="delOk" style="margin-top:6px">Cancella tutto</button><span id="delMsg" class="small"></span></div>
 </section>
 
 <section class="view" id="v-scam">
-  <p>La lista da mandare agli amici: doppioni, carte che cerchi e carte tue che possono interessare a loro.</p>
+  <h3 class="grp">Proposte</h3>
+  <div id="prBox"><p class="muted">Caricamento…</p></div>
+  <div id="suggBox"></div>
+  <div id="scamMia">
+  <h3 class="grp">La lista da mandare agli amici</h3>
+  <p>Doppioni, carte che cerchi e carte tue che possono interessare a loro.</p>
   <div class="row"><button class="pri" id="copyBtn">Copia la lista</button><span class="muted small" id="copyMsg"></span></div>
   <h3 class="grp">Doppioni da scambiare</h3><div class="lst" id="sDup"></div>
   <h3 class="grp">Carte che cerco</h3><p class="muted small">Si aggiungono con la stella nella lista Mancanti.</p><div class="lst" id="sWant"></div>
+  </div>
 </section>
 
 <style>
@@ -252,7 +266,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-13f";
+const VER="2026-12-13g";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -274,7 +288,7 @@ let ASSIGN={};
 function isPromo(c){return!!c&&(c.s==="mep"||/promo/i.test(SETS[c.s]?.name||""))}
 function setOf(c){return(c&&ASSIGN[c.i])||c.s}
 async function carica(){const j=await api("GET","/api/stato");ASSIGN=j.assegna||{};(j.sets||[]).forEach(x=>{if(SETS[x.set.id])Object.assign(SETS[x.set.id],x.set);(x.carte||[]).forEach(c=>unisci(c,x.set))});(j.carte||[]).forEach(x=>unisci(x.c,x.set));fillSets();MOV=j.movimenti||[];DD=j.dadecidere||[];WANT={};(j.desideri||[]).forEach(c=>WANT[c]=1);render();try{fillSetSel()}catch{}}
-function esci(){TOKEN=null;ME=null;fuori(true);try{localStorage.removeItem("carte-token")}catch{};$("h1").textContent="Le carte di Gabriel";$("#login").hidden=false}
+function esci(){TOKEN=null;ME=null;document.body.classList.remove("admin");fuori(true);try{localStorage.removeItem("carte-token")}catch{};$("h1").textContent="Le carte di Gabriel";$("#login").hidden=false}
 const VAR={N:"Normale",R:"Reverse",H:"Olografica"},VLAB={};
 /* varianti speciali: Poké Ball, Master Ball, Energia, Cosmo... chiave tipo R.pokeball */
 function vn(v){if(VAR[v])return VAR[v];if(!VLAB[v])for(const c of CAT)for(const x of c.vx||[])VLAB[x[0]]=VAR[x[0][0]]+" "+x[1];const[b,f]=String(v).split(".");return VLAB[v]||((VAR[b]||"")+" "+(f||"")).trim()}
@@ -571,12 +585,90 @@ $("#mList").onclick=async e=>{const id=e.target.closest("[data-w]")?.dataset.w;i
 function lists(){const o=owned(),dup=[],want=Object.keys(WANT).filter(id=>BY[id]&&!o[id]).map(id=>BY[id]);
   for(const id in o)for(const v in o[id])if(o[id][v]>1)dup.push({c:BY[id],v,n:o[id][v]-1});
   dup.sort((a,b)=>price(b.c,b.v)-price(a.c,a.v));return{dup,want}}
-function renderScam(){const{dup,want}=lists();
+function renderScam(){disegnaProposte();if(ME&&ME.admin)return;const{dup,want}=lists();
   $("#sDup").innerHTML=dup.length?dup.map(d=>row(d.c,`<b>${eur(price(d.c,d.v))}</b><small>${dop(d.n)}</small>`,setName(d.c.s)+" · "+vn(d.v)+" · "+giudizio(d.c))).join(""):`<p class="muted" style="padding:12px">Nessun doppione per ora.</p>`;
   $("#sWant").innerHTML=want.length?want.map(c=>row(c,`<b>${eur(price(c))}</b>`,setName(c.s)+" · "+c.r)).join(""):`<p class="muted" style="padding:12px">Nessuna carta segnata.</p>`}
 $("#copyBtn").onclick=async()=>{const{dup,want}=lists();
   const t="Le mie carte Pokémon\n\nDOPPIONI DA SCAMBIARE\n"+(dup.map(d=>`${dn(d.c)} ${num(d.c)} (${setName(d.c.s)}, ${vn(d.v).toLowerCase()}) x${d.n}${giudizio(d.c)!=="Normale"?" ["+giudizio(d.c)+"]":""}`).join("\n")||"nessuno")+"\n\nCARTE CHE CERCO\n"+(want.map(c=>`${c.nm} ${num(c)} (${setName(c.s)})`).join("\n")||"nessuna");
   try{await navigator.clipboard.writeText(t);$("#copyMsg").textContent="Copiata: incollala su WhatsApp."}catch{$("#copyMsg").textContent="Copia non riuscita su questo telefono."}};
+
+/* proposte tra collezionisti: scambio, vendo, compro, regalo, con frasi pronte e archivio */
+let PR={frasi:[],proposte:[]};
+const TIPO={scambio:"Scambio",vendita:"Vendo",acquisto:"Compro",regalo:"Regalo"};
+const STATO={attesa:"in attesa",accettata:"accettata",rifiutata:"rifiutata",annullata:"annullata",controproposta:"cambiata con un'altra proposta"};
+async function caricaProposte(){try{PR=await api("GET","/api/proposte")}catch{return}
+  const n=ME&&!ME.admin?PR.proposte.filter(p=>p.stato==="attesa"&&p.a===ME.u).length:0,t=document.querySelector('.tabs [data-v="scam"]');
+  if(t)t.innerHTML="Scambi"+(n?`<span class="badge" aria-label="${n} proposte da guardare">${n}</span>`:"");
+  if(document.querySelector("#v-scam.on"))disegnaProposte()}
+const nomeC=id=>{const c=BY[id];return c?`${dn(c)} ${num(c)}`:id};
+function prCarte(l){return`<div class="pr-carte">${l.map(id=>`<span>${esc(nomeC(id))}</span>`).join("")}</div>`}
+function prTesto(p){const io=ME&&p.da===ME.u,altro=io?p.aNome:p.daNome;
+  const chi=ME&&ME.admin?`${esc(p.daNome)} → ${esc(p.aNome)}`:io?`Tu → ${esc(p.aNome)}`:`${esc(p.daNome)} → te`;
+  let r=`<h4>${TIPO[p.tipo]} · ${chi}</h4>`;
+  if(p.offro.length)r+=`<div class="small">${p.tipo==="regalo"?"Regala":p.tipo==="vendita"?"Vende":"Dà"}:</div>${prCarte(p.offro)}`;
+  if(p.chiedo.length)r+=`<div class="small">${p.tipo==="acquisto"?"Vuole comprare":"Chiede"}:</div>${prCarte(p.chiedo)}`;
+  if(p.euro)r+=`<div class="small">Prezzo: <b>${esc(eur(p.euro))}</b></div>`;
+  r+=`<div class="small muted">${(p.storia||[]).map(s=>`${esc(s.chi===p.da?p.daNome:p.aNome)}: ${esc(s.cosa)}${s.frase!=null&&PR.frasi[s.frase]?` · “${esc(PR.frasi[s.frase])}”`:""} · ${esc(new Date(s.quando).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}`).join("<br>")}</div>`;
+  return r}
+function disegnaProposte(){const box=$("#prBox");if(!box||!ME)return;const L=PR.proposte||[];
+  const card=(p,az)=>`<div class="pr">${prTesto(p)}${az?`<div class="r">${az}</div>`:`<div class="small" style="margin-top:6px"><b>${esc(STATO[p.stato]||p.stato)}</b></div>`}</div>`;
+  if(ME.admin){box.innerHTML=`<p class="small">Tutte le proposte tra i ragazzi, per controllo. Le vedi solo tu e i due ragazzi coinvolti.</p>`+(L.length?L.map(p=>card(p,p.stato==="attesa"?`<span class="small"><b>in attesa</b></span>`:"")).join(""):`<p class="muted">Ancora nessuna proposta.</p>`);
+    caricaSugg();return}
+  const ric=L.filter(p=>p.stato==="attesa"&&p.a===ME.u),inv=L.filter(p=>p.stato==="attesa"&&p.da===ME.u),arc=L.filter(p=>p.stato!=="attesa");
+  const fr=id=>`<select data-prfr="${id}" aria-label="Frase da aggiungere"><option value="">Nessuna frase</option>${PR.frasi.map((f,i)=>`<option value="${i}">${esc(f)}</option>`).join("")}</select>`;
+  box.innerHTML=`<div class="row"><button class="pri" id="prNuova">Nuova proposta</button><span class="small muted">Chiedi, scambia, vendi, compra o regala carte agli amici.</span></div>
+   <h4 style="margin:14px 0 4px">Da guardare (${ric.length})</h4>${ric.length?ric.map(p=>card(p,`${fr(p.id)}<button class="pri" data-pra="accetta" data-prid="${p.id}">Accetto</button><button data-pra="rifiuta" data-prid="${p.id}">No grazie</button><button data-prc="${p.id}">Ti propongo altro</button>`)).join(""):`<p class="muted small">Nessuna proposta da guardare.</p>`}
+   <h4 style="margin:14px 0 4px">Mandate da te (${inv.length})</h4>${inv.length?inv.map(p=>card(p,`<span class="small">aspetta la risposta</span><button data-pra="annulla" data-prid="${p.id}">Annulla</button>`)).join(""):`<p class="muted small">Nessuna proposta in attesa.</p>`}
+   <details style="margin-top:12px"><summary><b>Archivio</b> (${arc.length})</summary>${arc.map(p=>card(p)).join("")||`<p class="muted small">Vuoto.</p>`}</details>`;
+  $("#prNuova").onclick=()=>nuovaProposta({});
+  box.querySelectorAll("[data-pra]").forEach(b=>b.onclick=async()=>{const az=b.dataset.pra,id=b.dataset.prid,p=L.find(x=>x.id===id);
+    const testi={accetta:"Accetti la proposta? Le carte passano subito da una raccolta all'altra.",rifiuta:"Rifiuti la proposta?",annulla:"Annulli la tua proposta?"};
+    if(!await sicuro(testi[az],az==="accetta"?"Sì, accetto":az==="rifiuta"?"Sì, rifiuto":"Sì, annulla"))return;
+    const f=box.querySelector(`[data-prfr="${id}"]`);
+    try{b.disabled=true;await api("POST","/api/proposte/"+encodeURIComponent(id)+"/azione",{azione:az,frase:f&&f.value!==""?Number(f.value):null});if(az==="accetta")await carica();await caricaProposte();disegnaProposte()}
+    catch(e){b.disabled=false;alertNota(e.msg||"Non riuscito, riprova.")}});
+  box.querySelectorAll("[data-prc]").forEach(b=>b.onclick=()=>{const p=L.find(x=>x.id===b.dataset.prc);
+    nuovaProposta({a:p.da,tipo:p.tipo==="vendita"?"acquisto":p.tipo==="acquisto"?"vendita":p.tipo,offro:p.chiedo,chiedo:p.offro,euro:p.euro,risponde_a:p.id})});
+  disegnaSugg()}
+function alertNota(t){const n=document.createElement("div");n.className="note";n.textContent=t;$("#prBox").prepend(n);setTimeout(()=>n.remove(),6000)}
+async function nuovaProposta(pre){if(!AMICI.length){try{AMICI=(await api("GET","/api/amici")).amici}catch{}}
+  if(!AMICI.length){alertNota("Non ci sono ancora amici iscritti a cui fare proposte.");return}
+  const st={a:pre.a||AMICI[0].id,tipo:pre.tipo||"scambio",offro:new Set(pre.offro||[]),chiedo:new Set(pre.chiedo||[]),euro:pre.euro||"",frase:0,risponde_a:pre.risponde_a||null};
+  const b=$("#mBody");
+  const lista=(ids,sel,key,cerca)=>`<input type="search" placeholder="Cerca per nome" data-cerca="${key}" value="${esc(cerca||"")}"><div class="scelta" data-lista="${key}">${ids.length?ids.map(([id,t])=>`<label data-nm="${esc(nomeC(id).toLowerCase())}"><input type="checkbox" data-k="${key}" value="${esc(id)}" ${sel.has(id)?"checked":""}> ${esc(nomeC(id))} <small class="muted">${esc(t)}</small></label>`).join(""):`<p class="muted small">Nessuna carta.</p>`}</div>`;
+  function disegna(){const am=AMICI.find(x=>x.id===st.a)||AMICI[0];st.a=am.id;const o=owned();
+    const mie=Object.keys(o).sort(amOrd).map(id=>{const n=amTot(o[id]);return[id,n>1?n+" carte, "+dop(n-1):"1 carta"]});
+    const sue=(am.raccolta||[]).slice().sort(amOrd).map(x=>[x.card,x.q>1?x.q+" carte, "+dop(x.q-1):"1 carta"]);
+    const dai=st.tipo!=="acquisto",chiedi=st.tipo==="scambio"||st.tipo==="acquisto",soldi=st.tipo==="vendita"||st.tipo==="acquisto";
+    b.innerHTML=`<h2 style="margin-top:0">${st.risponde_a?"Ti propongo altro":"Nuova proposta"}</h2>
+     <label class="small" for="prA">A chi</label><select id="prA" ${st.risponde_a?"disabled":""}>${AMICI.map(x=>`<option value="${esc(x.id)}" ${x.id===st.a?"selected":""}>${esc(x.nome)}</option>`).join("")}</select>
+     <div class="am-filtri" role="group" aria-label="Che cosa proponi">${Object.entries(TIPO).map(([k,v])=>`<button type="button" data-tipo="${k}" aria-pressed="${k===st.tipo}">${v}</button>`).join("")}</div>
+     ${dai?`<b>${st.tipo==="regalo"?"Che carte regali":st.tipo==="vendita"?"Che carte vendi":"Che carte dai tu"}</b>${lista(mie,st.offro,"offro")}`:""}
+     ${chiedi?`<b>${st.tipo==="acquisto"?"Che carte vuoi comprare da "+esc(am.nome):"Che carte chiedi a "+esc(am.nome)}</b>${lista(sue,st.chiedo,"chiedo")}`:""}
+     ${soldi?`<label class="small" for="prE">Prezzo in euro (i soldi si danno di persona)</label><input id="prE" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(st.euro)}">`:""}
+     <label class="small" for="prF">Frase</label><select id="prF">${PR.frasi.map((f,i)=>`<option value="${i}" ${i===st.frase?"selected":""}>${esc(f)}</option>`).join("")}</select>
+     <p class="small muted" id="prMsg"></p>
+     <div class="row" style="margin-top:10px"><button data-amclose>Annulla</button><button class="pri" id="prInvia" style="margin-left:auto">Manda la proposta</button></div>`;
+    b.querySelector("#prA").onchange=e=>{st.a=e.target.value;st.chiedo.clear();disegna()};
+    b.querySelectorAll("[data-tipo]").forEach(x=>x.onclick=()=>{st.tipo=x.dataset.tipo;disegna()});
+    b.querySelectorAll("[data-k]").forEach(x=>x.onchange=()=>{st[x.dataset.k][x.checked?"add":"delete"](x.value)});
+    b.querySelectorAll("[data-cerca]").forEach(x=>x.oninput=()=>{const q=x.value.toLowerCase();b.querySelectorAll(`[data-lista="${x.dataset.cerca}"] label`).forEach(l=>l.hidden=!l.dataset.nm.includes(q))});
+    const e=b.querySelector("#prE");if(e)e.oninput=()=>st.euro=e.value;b.querySelector("#prF").onchange=e=>st.frase=Number(e.target.value);
+    b.querySelector("[data-amclose]").onclick=closeModal;
+    b.querySelector("#prInvia").onclick=async ev=>{const m=b.querySelector("#prMsg");
+      const corpo={a:st.a,tipo:st.tipo,offro:[...st.offro],chiedo:[...st.chiedo],euro:Number(st.euro)||0,frase:st.frase,risponde_a:st.risponde_a};
+      try{ev.target.disabled=true;await api("POST","/api/proposte",corpo);closeModal();await caricaProposte();show("scam")}
+      catch(err){ev.target.disabled=false;m.textContent=err.msg||"Non riuscito, riprova."}}}
+  disegna();$("#modal").classList.add("on")}
+/* suggerimenti: i ragazzi scrivono idee, le legge solo l'amministratore */
+function disegnaSugg(){const s=$("#suggBox");if(!s||!ME||ME.admin)return;if(s.dataset.ok)return;s.dataset.ok=1;
+  s.innerHTML=`<details style="margin:16px 0"><summary><b>Hai un'idea per migliorare l'app?</b></summary><p class="small">Scrivila qui: la legge solo l'amministratore, non gli altri ragazzi.</p><textarea id="sgT" maxlength="500" rows="3" style="width:100%"></textarea><div class="row"><button id="sgOk">Manda l'idea</button><span class="small" id="sgMsg"></span></div></details>`;
+  $("#sgOk").onclick=async e=>{const t=$("#sgT").value.trim();if(t.length<3){$("#sgMsg").textContent="Scrivi la tua idea.";return}
+    try{e.target.disabled=true;await api("POST","/api/suggerimenti",{testo:t});$("#sgT").value="";$("#sgMsg").textContent="Grazie, idea mandata!"}catch(err){$("#sgMsg").textContent=err.msg||"Non riuscito."}finally{e.target.disabled=false}}}
+async function caricaSugg(){const s=$("#suggBox");if(!s)return;delete s.dataset.ok;
+  try{const j=await api("GET","/api/admin/suggerimenti");
+    s.innerHTML=`<h3 class="grp">Idee dei ragazzi (${j.suggerimenti.length})</h3>`+(j.suggerimenti.length?j.suggerimenti.map(x=>`<div class="pr"><div class="small muted">${esc(x.daNome)} · ${esc(new Date(x.creato).toLocaleDateString("it-IT"))}</div><div>${esc(x.testo)}</div><div class="r"><button data-sgdel="${x.id}">Letta, togli</button></div></div>`).join(""):`<p class="muted small">Nessuna idea per ora.</p>`);
+    s.querySelectorAll("[data-sgdel]").forEach(b=>b.onclick=async()=>{try{await api("DELETE","/api/admin/suggerimenti/"+encodeURIComponent(b.dataset.sgdel));caricaSugg()}catch{}})}catch{}}
 
 /* conti */
 let MOVPAG=1;
@@ -651,11 +743,12 @@ $("#sSave").onclick=async()=>{const p=Number($("#sEuro").value),q=Math.round(Num
 let ME=null,LM="ami";
 async function loadMe(){try{ME=await api("GET","/api/me")}catch{ME=null}
   $("h1").textContent=ME?"Le carte di "+ME.nome:"Le carte di Gabriel";
-  {const d=$("#delMe");if(d)d.hidden=!(ME&&!ME.admin)}const s=$("#scanLeft");if(s)s.textContent=ME&&!ME.admin?`Scansioni gratuite rimaste: ${Math.max(0,ME.limite-ME.scansioni)} su ${ME.limite}.`:""}
+  {const d=$("#delMe");if(d)d.hidden=!(ME&&!ME.admin&&!ME.owner)}const s=$("#scanLeft");if(s)s.textContent=ME&&ME.limite?`Scansioni gratuite rimaste: ${Math.max(0,ME.limite-ME.scansioni)} su ${ME.limite}.`:"";
+  document.body.classList.toggle("admin",!!(ME&&ME.admin));if(ME&&ME.admin)show("amic");if(ME)caricaProposte()}
 function fuori(on){document.body.classList.toggle("fuori",on);$("#benvenuto").hidden=!on}
 function loginMode(m){LM=m;document.querySelectorAll("[data-lm]").forEach(b=>b.hidden=b.dataset.lm===m);
   document.querySelectorAll("[data-lp]").forEach(p=>p.hidden=p.dataset.lp!==m);$("#loginBtn").textContent=m==="isc"?"Mandami l'iscrizione":"Entra";$("#loginMsg").textContent=""}
-$("#dimenticati").onclick=e=>{e.preventDefault();$("#loginMsg").textContent="Chiedi a Gabriel: ti dà 4 numeri nuovi in un attimo."};
+$("#dimenticati").onclick=e=>{e.preventDefault();$("#loginMsg").textContent="Chiedi a Gabriel o all'amministratore: ti danno un codice nuovo in un attimo."};
 document.querySelectorAll("[data-lm]").forEach(b=>b.onclick=e=>{e.preventDefault();loginMode(b.dataset.lm);$("#login").hidden=false});
 /* amici: scambi possibili e console di Gabriel */
 let AMICI=[],AM_SEL=null,AM_F="tutte";
@@ -670,8 +763,8 @@ function amVista(){const box=$("#amAlbum");if(!box)return;const a=AMICI[AM_SEL];
   const F={tutte:["Tutta la raccolta",R.map(x=>[x.card,x.q>1?x.q+" carte, "+dop(x.q-1):"1 carta"])],
     doppie:["Doppie da scambiare",R.filter(x=>x.q>=2).map(x=>[x.card,dop(x.q-1)])],
     cerca:["Carte che cerca",a.cerca.slice().sort(amOrd).map(x=>[x,o[x]?"tu ce l'hai":"cercata"])],
-    dare:["Gli puoi dare tu",mie.filter(id=>!sua.has(id)).sort(amOrd).map(x=>[x,"tue "+dop(amTot(o[x])-1)])],
-    prendere:["Ti può dare lui",R.filter(x=>x.q>=2&&!o[x.card]).map(x=>[x.card,dop(x.q-1)])]};
+    ...(ME&&ME.admin?{}:{dare:["Gli puoi dare tu",mie.filter(id=>!sua.has(id)).sort(amOrd).map(x=>[x,"tue "+dop(amTot(o[x])-1)])],
+    prendere:["Ti può dare lui",R.filter(x=>x.q>=2&&!o[x.card]).map(x=>[x.card,dop(x.q-1)])]})};if(!F[AM_F])AM_F="tutte";
   const L=F[AM_F][1];
   box.innerHTML=`<h3 class="grp">L'album di ${esc(a.nome)}</h3><div class="am-filtri" role="group" aria-label="Cosa vuoi vedere">${Object.entries(F).map(([k,v])=>`<button data-amf="${k}" aria-pressed="${k===AM_F}">${v[0]} (${v[1].length})</button>`).join("")}</div>
    ${L.length?`<div class="am-griglia">${L.map(([id,t])=>amTile(id,t,AM_SEL)).join("")}</div>`:`<p class="muted">Niente per ora.</p>`}`;amImg(box)}
@@ -686,9 +779,10 @@ function amScheda(id,a){const c=BY[id],x=(a.raccolta||[]).find(y=>y.card===id),o
   const b=$("#mBody");b.innerHTML=`<div class="hd">${im?`<img src="${esc(im)}" alt="${esc(c?dn(c):id)}" loading="lazy">`:`<div class="ph" data-fb="${esc(id)}" data-big="1">immagine non disponibile</div>`}<div>
    <h2>${esc(c?dn(c):id)}</h2>${c?`<div class="muted">${esc(setName(c.s))} · n. ${esc(num(c))}</div><div class="muted small" style="margin:6px 0">${esc([c.r,c.c,(c.ty||[]).join(", "),c.hp?"PV "+c.hp:"",c.il?"Illustratore "+c.il:""].filter(Boolean).join(" · "))}</div>`:""}</div></div>
    <div class="note" style="margin:10px 0">${x?`<b>${esc(a.nome)} ne ha ${x.q===1?"1 carta":x.q+" carte"}</b>${x.q>1?", quindi "+dop(x.q-1):""}.<br><span class="small">Versioni: ${Object.entries(x.v).map(([v,q])=>esc(vn(v))+" "+q).join(" · ")}</span>${x.dal?`<br><span class="small">Inserita nell'app il ${esc(f(x.dal))}</span>`:""}`:`<b>${esc(a.nome)} la cerca</b> e non ce l'ha.`}</div>
-   <p class="small">${mie?`Tu ne hai ${mie===1?"1 carta":mie+" carte"}${mie>1?", quindi "+dop(mie-1)+" da poter scambiare":""}.`:"Tu non ce l'hai."}</p>
+   <p class="small" data-solo-ragazzi>${mie?`Tu ne hai ${mie===1?"1 carta":mie+" carte"}${mie>1?", quindi "+dop(mie-1)+" da poter scambiare":""}.`:"Tu non ce l'hai."}</p>
    <p class="small" data-prezzo>Quanto vale: lo sto cercando…</p>
-   <div class="row" style="margin-top:10px"><button data-amclose style="margin-left:auto">Chiudi</button></div>`;amImg(b);
+   <div class="row" style="margin-top:10px">${x?`<button class="pri" data-amchiedi data-solo-ragazzi>Te la chiedo</button>`:""}<button data-amclose style="margin-left:auto">Chiudi</button></div>`;
+  {const q=b.querySelector("[data-amchiedi]");if(q)q.onclick=()=>{closeModal();nuovaProposta({a:a.id,tipo:"scambio",chiedo:[id]})}}amImg(b);
   b.querySelector("[data-amclose]").onclick=closeModal;
   api("GET","/api/prezzo/"+encodeURIComponent(id)).then(p=>{const el=b.querySelector("[data-prezzo]");if(!el)return;
     el.innerHTML=p.eur?`<b>Vale circa ${esc(eur(p.eur))}</b> <span class="muted">(${p.fonti.length>1?"media di "+p.fonti.map(f=>esc(f.n)+" "+esc(eur(f.eur))).join(" e "):"secondo "+esc(p.fonti[0].n)})</span>`:`<span class="muted">Prezzo non trovato per questa carta.</span>`}).catch(()=>{const el=b.querySelector("[data-prezzo]");if(el)el.innerHTML=`<span class="muted">Prezzo non disponibile ora.</span>`});$("#modal").classList.add("on")}
@@ -728,9 +822,9 @@ function render(){$("#totVal").textContent=eur(value(owned()));{const oo=owned()
   render();
   $("#login").onsubmit=async e=>{e.preventDefault();const m=$("#loginMsg");m.textContent="Controllo...";
     try{if(LM==="isc"){await api("POST","/api/iscrizione",{nome:$("#inome").value,codice:$("#icod").value,email:$("#imail").value,consenso:$("#icons").checked});
-        m.textContent="Iscrizione mandata. Quando Gabriel la approva, entri con i tuoi 4 numeri.";loginMode("ami");m.textContent="Iscrizione mandata. Quando Gabriel la approva, entri con i tuoi 4 numeri.";["#inome","#icod","#imail"].forEach(x=>$(x).value="");$("#icons").checked=false;return}
-      const j=await api("POST","/api/login",LM==="ami"?{email:$("#lmail").value,codice:$("#lcod").value}:{password:$("#pw").value});
-      TOKEN=j.token;try{localStorage.setItem("carte-token",TOKEN)}catch{};["#pw","#lcod"].forEach(x=>$(x).value="");$("#login").hidden=true;fuori(false);m.textContent="";await carica();await loadMe()}
+        m.textContent="Iscrizione mandata. Quando viene approvata, entri con i tuoi 4 numeri.";loginMode("ami");m.textContent="Iscrizione mandata. Quando viene approvata, entri con i tuoi 4 numeri.";["#inome","#icod","#imail"].forEach(x=>$(x).value="");$("#icons").checked=false;return}
+      const j=await api("POST","/api/login",LM==="ami"?{email:$("#lmail").value,codice:$("#lcod").value}:LM==="adm"?{admin:$("#apw").value}:{password:$("#pw").value});
+      TOKEN=j.token;try{localStorage.setItem("carte-token",TOKEN)}catch{};["#pw","#lcod","#apw"].forEach(x=>$(x).value="");$("#login").hidden=true;fuori(false);m.textContent="";await carica();await loadMe()}
     catch(err){m.textContent=err.msg||"Server non raggiungibile."}};
   $("#logout").onclick=esci;
   if(location.hash==="#iscriviti")LM="isc";

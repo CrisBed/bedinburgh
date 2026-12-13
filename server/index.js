@@ -33,6 +33,8 @@ async function init() {
   // a ogni avvio si riprovano le carte rimaste senza immagine: le fonti nuove aggiunte al codice valgono subito
   await pool.query(`delete from immagini`);
   await pool.query(`create table if not exists prezzi (id text primary key, data jsonb, creato timestamptz default now())`);
+  await pool.query(`create table if not exists proposte (id text primary key, da text not null, a text not null, stato text not null default 'attesa', data jsonb not null, creato timestamptz not null default now(), aggiornato timestamptz not null default now())`);
+  await pool.query(`create table if not exists suggerimenti (id text primary key, da text not null, testo text not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists importazioni (nome text primary key, esito jsonb, creato timestamptz default now())`);
   await importa();
 }
@@ -110,6 +112,10 @@ const ip = req => (req.headers["x-forwarded-for"] || req.socket.remoteAddress ||
 // token firmato, valido 180 giorni
 // token: "utente.scadenza.firma"; i token vecchi "scadenza.firma" sono di Gabriel
 const OWNER = "gabriel";
+// amministratore (Cristian): entra con la sua password, non ha una raccolta, approva le iscrizioni e vede tutto se serve.
+// Dal 13/12/2026 Gabriel e un collezionista come gli altri. Hash scrypt della password; si puo sostituire con ADMIN_HASH.
+const ADMIN = "admin";
+const ADMIN_HASH = process.env.ADMIN_HASH || "fa0bcd899b96de0fa3bf261d7b521a26:9052b0077b6f5efc49a326d06a05cbe1a4ec9ee3fa0679494419d406349af29c";
 const FREE_SCANS = Number(process.env.FREE_SCANS || 250);
 function sign(x) { return crypto.createHmac("sha256", SECRET).update(String(x)).digest("base64url"); }
 function token(u = OWNER) { const exp = Date.now() + 180 * 864e5; return u + "." + exp + "." + sign(u + "|" + exp); }
@@ -124,15 +130,16 @@ async function auth(req, res, next) {
   if (!PASS) return res.status(503).json({ errore: "password non impostata" });
   const u = chi((req.headers.authorization || "").replace(/^Bearer /, ""));
   if (!u) return res.status(401).json({ errore: "accesso richiesto" });
-  req.u = u; req.admin = u === OWNER;
-  if (!req.admin) {
+  req.u = u; req.admin = u === ADMIN; req.owner = u === OWNER;
+  if (!req.admin && !req.owner) {
     const r = await pool.query("select nome, stato, scansioni from utenti where id = $1", [u]);
     if (!r.rowCount || r.rows[0].stato !== "attivo") return res.status(401).json({ errore: "accesso non attivo" });
     req.utente = r.rows[0];
   }
   next();
 }
-function admin(req, res, next) { if (!req.admin) return res.status(403).json({ errore: "solo per Gabriel" }); next(); }
+function raccolta(req, res, next) { if (req.admin) return res.status(400).json({ errore: "l'amministratore non ha una raccolta" }); next(); }
+function admin(req, res, next) { if (!req.admin) return res.status(403).json({ errore: "solo per l'amministratore" }); next(); }
 const slug = n => String(n || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
 function hashCodice(codice, salt = crypto.randomBytes(16).toString("hex")) { return salt + ":" + crypto.scryptSync(String(codice), salt, 32).toString("hex"); }
 // chiave fissa del codice, per trovare l'utente dai soli 4 numeri (ogni codice e di una sola persona)
@@ -149,14 +156,19 @@ app.post("/api/login", async (req, res) => {
     const r = await pool.query("select id, codice, stato from utenti where email = $1", [String(req.body.email).trim().toLowerCase()]);
     const u = r.rows.find(x => okCodice(String(req.body.codice || ""), x.codice));
     if (!u) return res.status(401).json({ errore: "mail o numeri sbagliati" });
-    if (u.stato === "attesa") return res.status(403).json({ errore: "iscrizione in attesa: Gabriel deve ancora approvarla" });
+    if (u.stato === "attesa") return res.status(403).json({ errore: "iscrizione in attesa: deve ancora essere approvata" });
     if (u.stato !== "attivo") return res.status(403).json({ errore: "accesso non attivo" });
     return res.json({ token: token(u.id) });
+  }
+  if (req.body?.admin !== undefined) {
+    if (!okCodice(String(req.body.admin || ""), ADMIN_HASH)) return res.status(401).json({ errore: "password sbagliata" });
+    console.log("accesso amministratore");
+    return res.json({ token: token(ADMIN) });
   }
   if (req.body?.nome !== undefined) {
     const id = slug(req.body.nome), r = await pool.query("select codice, stato from utenti where id = $1", [id]);
     if (!r.rowCount || !okCodice(String(req.body.codice || ""), r.rows[0].codice)) return res.status(401).json({ errore: "nome o codice sbagliato" });
-    if (r.rows[0].stato === "attesa") return res.status(403).json({ errore: "iscrizione in attesa: Gabriel deve ancora approvarla" });
+    if (r.rows[0].stato === "attesa") return res.status(403).json({ errore: "iscrizione in attesa: deve ancora essere approvata" });
     if (r.rows[0].stato !== "attivo") return res.status(403).json({ errore: "accesso non attivo" });
     return res.json({ token: token(id) });
   }
@@ -167,15 +179,17 @@ app.post("/api/login", async (req, res) => {
 });
 
 // iscrizione di un amico: resta in attesa finche Gabriel non la approva
-const PRIVACY_VER = "2026-12-13";
+const PRIVACY_VER = "2026-12-13b";
 // cancella tutti i dati di un amico: raccolta, desideri, assegnazioni, carte da decidere e account
 async function cancellaUtente(id) {
   for (const t of ["movimenti", "desideri", "assegna", "dadecidere"]) await pool.query(`delete from ${t} where owner = $1`, [id]);
+  await pool.query("delete from proposte where (da = $1 or a = $1) and stato = 'attesa'", [id]);
+  await pool.query("delete from suggerimenti where da = $1", [id]);
   await pool.query("delete from utenti where id = $1", [id]);
   console.log("account cancellato", id);
 }
 app.delete("/api/me", auth, async (req, res) => {
-  if (req.admin) return res.status(400).json({ errore: "l'account di Gabriel non si cancella da qui" });
+  if (req.admin || req.owner) return res.status(400).json({ errore: "questo account non si cancella da qui" });
   const r = await pool.query("select codice from utenti where id = $1", [req.u]);
   if (!r.rows[0] || !okCodice(String(req.body?.codice || ""), r.rows[0].codice)) return res.status(403).json({ errore: "numeri sbagliati" });
   await cancellaUtente(req.u);
@@ -183,7 +197,7 @@ app.delete("/api/me", auth, async (req, res) => {
 });
 app.delete("/api/admin/utenti/:id", auth, admin, async (req, res) => {
   const id = String(req.params.id).slice(0, 40);
-  if (id === OWNER) return res.status(400).json({ errore: "no" });
+  if (id === OWNER || id === ADMIN) return res.status(400).json({ errore: "no" });
   await cancellaUtente(id);
   res.json({ ok: true });
 });
@@ -191,7 +205,7 @@ app.delete("/api/admin/utenti/:id", auth, admin, async (req, res) => {
 app.post("/api/iscrizione", async (req, res) => {
   if (limit("iscr:" + ip(req), 5, 60 * 60e3)) return res.status(429).json({ errore: "troppe iscrizioni, riprova piu tardi" });
   const nome = String(req.body?.nome || "").trim().slice(0, 30), id = slug(nome), codice = String(req.body?.codice || ""), email = String(req.body?.email || "").trim().toLowerCase().slice(0, 120);
-  if (!id || id === OWNER || nome.length < 2) return res.status(400).json({ errore: "nome non valido" });
+  if (!id || id === OWNER || id === ADMIN || nome.length < 2) return res.status(400).json({ errore: "nome non valido" });
   if (!/^\d{4}$/.test(codice)) return res.status(400).json({ errore: "il codice deve essere di 4 cifre" });
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ errore: "mail non valida" });
   if (req.body?.consenso !== true) return res.status(400).json({ errore: "serve il consenso del genitore" });
@@ -203,7 +217,7 @@ app.post("/api/iscrizione", async (req, res) => {
   res.json({ ok: true });
 });
 
-app.get("/api/me", auth, (req, res) => res.json({ u: req.u, nome: req.admin ? "Gabriel" : req.utente.nome, admin: req.admin, scansioni: req.admin ? null : req.utente.scansioni, limite: req.admin ? null : FREE_SCANS }));
+app.get("/api/me", auth, (req, res) => res.json({ u: req.u, nome: req.admin ? "Amministratore" : req.owner ? "Gabriel" : req.utente.nome, admin: req.admin, owner: req.owner, scansioni: req.utente ? req.utente.scansioni : null, limite: req.utente ? FREE_SCANS : null }));
 
 app.get("/api/admin/utenti", auth, admin, async (req, res) => {
   const r = await pool.query("select id, nome, email, stato, scansioni, creato from utenti order by creato desc");
@@ -253,9 +267,115 @@ app.get("/api/amici", auth, async (req, res) => {
   for (const a of tutti) {
     const st = await scorte(a.id), w = await pool.query("select card from desideri where owner = $1", [a.id]);
     // dal 13/12/2026 ognuno vede la raccolta intera degli altri: solo carte e copie, mai euro, spese o note
-    out.push({ nome: a.nome, raccolta: await album(a.id), doppi: Object.entries(st).filter(([, q]) => q >= 2).map(([card, q]) => ({ card, q: q - 1 })), cerca: w.rows.map(r => r.card).filter(c => !(st[c] > 0)) });
+    out.push({ id: a.id, nome: a.nome, raccolta: await album(a.id), doppi: Object.entries(st).filter(([, q]) => q >= 2).map(([card, q]) => ({ card, q: q - 1 })), cerca: w.rows.map(r => r.card).filter(c => !(st[c] > 0)) });
   }
   res.json({ amici: out });
+});
+
+// proposte tra collezionisti: scambio, vendita, acquisto, regalo. Niente testo libero: solo frasi pronte.
+// Le vedono solo i due ragazzi coinvolti; l'amministratore le vede tutte se serve.
+// Quando una proposta e accettata, le raccolte di tutti e due si aggiornano da sole.
+const FRASI = ["Ciao! Ti va?", "Mi serve per completare il set", "Ci vediamo a scuola per lo scambio?", "Ci vediamo all'allenamento?", "Ci penso e ti rispondo", "Affare fatto, grazie!", "No grazie, per ora la tengo", "Il prezzo va bene?"];
+const TIPI = ["scambio", "vendita", "acquisto", "regalo"];
+async function nomi() {
+  const r = await pool.query("select id, nome from utenti");
+  return { [OWNER]: "Gabriel", ...Object.fromEntries(r.rows.map(x => [x.id, x.nome])) };
+}
+async function attivo(id) {
+  if (id === OWNER) return true;
+  const r = await pool.query("select 1 from utenti where id = $1 and stato = 'attivo'", [id]);
+  return r.rowCount > 0;
+}
+const carteOk = v => Array.isArray(v) ? [...new Set(v.filter(x => typeof x === "string" && /^[A-Za-z0-9.\-]{1,40}$/.test(x)))].slice(0, 12) : [];
+app.get("/api/proposte", auth, async (req, res) => {
+  const r = req.admin ? await pool.query("select * from proposte order by aggiornato desc limit 300")
+    : await pool.query("select * from proposte where da = $1 or a = $1 order by aggiornato desc limit 300", [req.u]);
+  const n = await nomi();
+  res.json({ frasi: FRASI, proposte: r.rows.map(p => ({ id: p.id, da: p.da, a: p.a, daNome: n[p.da] || p.da, aNome: n[p.a] || p.a, stato: p.stato, creato: p.creato, aggiornato: p.aggiornato, ...p.data })) });
+});
+app.post("/api/proposte", auth, async (req, res) => {
+  if (req.admin) return res.status(400).json({ errore: "l'amministratore non fa proposte" });
+  if (limit("prop:" + req.u, 40, 60 * 60e3)) return res.status(429).json({ errore: "troppe proposte in un'ora" });
+  const b = req.body || {}, a = String(b.a || "").slice(0, 30), tipo = TIPI.includes(b.tipo) ? b.tipo : null;
+  if (!tipo || !a || a === req.u || a === ADMIN || !(await attivo(a))) return res.status(400).json({ errore: "proposta non valida" });
+  const offro = tipo === "acquisto" ? [] : carteOk(b.offro), chiedo = tipo === "vendita" || tipo === "regalo" ? [] : carteOk(b.chiedo);
+  const euro = tipo === "vendita" || tipo === "acquisto" ? Math.round(Math.min(Math.max(Number(b.euro) || 0, 0), 10000) * 100) / 100 : 0;
+  if ((tipo !== "acquisto" && !offro.length) || ((tipo === "scambio" || tipo === "acquisto") && !chiedo.length)) return res.status(400).json({ errore: "scegli le carte" });
+  if ((tipo === "vendita" || tipo === "acquisto") && !euro) return res.status(400).json({ errore: "scrivi il prezzo" });
+  const mie = await scorte(req.u), sue = await scorte(a);
+  if (offro.some(c => !(mie[c] > 0))) return res.status(400).json({ errore: "una delle carte che offri non ce l'hai piu" });
+  if (chiedo.some(c => !(sue[c] > 0))) return res.status(400).json({ errore: "una delle carte che chiedi non ce l'ha piu" });
+  const frase = Number.isInteger(b.frase) && b.frase >= 0 && b.frase < FRASI.length ? b.frase : 0;
+  const rif = typeof b.risponde_a === "string" ? b.risponde_a.slice(0, 60) : null;
+  if (rif) {
+    const o = await pool.query("select da, a, stato from proposte where id = $1", [rif]);
+    if (!o.rowCount || o.rows[0].a !== req.u || o.rows[0].da !== a || o.rows[0].stato !== "attesa") return res.status(400).json({ errore: "proposta da cambiare non trovata" });
+    await pool.query("update proposte set stato = 'controproposta', aggiornato = now(), data = data || jsonb_build_object('chiusa', now()) where id = $1", [rif]);
+  }
+  const id = crypto.randomUUID(), data = { tipo, offro, chiedo, euro, frase, risponde_a: rif, storia: [{ chi: req.u, cosa: "proposta", frase, quando: new Date().toISOString() }] };
+  await pool.query("insert into proposte (id, da, a, data) values ($1, $2, $3, $4)", [id, req.u, a, data]);
+  res.json({ id });
+});
+// copie per carta e versione di un collezionista, dentro la transazione
+async function scorteV(client, owner) {
+  const m = await client.query("select data from movimenti where owner = $1", [owner]), st = {};
+  for (const r of m.rows) { const d = r.data; if (!d.card) continue; const v = d.v || "N"; (st[d.card] = st[d.card] || {})[v] = (st[d.card]?.[v] || 0) + (d.t === "entrata" ? 1 : -1) * (d.q || 1); }
+  return st;
+}
+const versione = (st, card) => Object.entries(st[card] || {}).filter(([, q]) => q > 0).sort((x, y) => (y[0] === "N") - (x[0] === "N") || y[1] - x[1])[0]?.[0];
+app.post("/api/proposte/:id/azione", auth, async (req, res) => {
+  const id = String(req.params.id).slice(0, 60), azione = String(req.body?.azione || "");
+  const frase = Number.isInteger(req.body?.frase) && req.body.frase >= 0 && req.body.frase < FRASI.length ? req.body.frase : null;
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    const r = await client.query("select * from proposte where id = $1 for update", [id]);
+    const p = r.rows[0];
+    if (!p || p.stato !== "attesa") { await client.query("rollback"); return res.status(409).json({ errore: "questa proposta non e piu aperta" }); }
+    const giusto = (azione === "annulla" && p.da === req.u) || ((azione === "accetta" || azione === "rifiuta") && p.a === req.u);
+    if (!giusto) { await client.query("rollback"); return res.status(403).json({ errore: "non puoi farlo" }); }
+    const d = p.data, n = await nomi();
+    if (azione === "accetta") {
+      const sDa = await scorteV(client, p.da), sA = await scorteV(client, p.a), mov = [];
+      const oggi = new Date().toISOString().slice(0, 10), note = who => `Proposta accettata con ${n[who] || who}`;
+      const o1 = d.tipo === "vendita" ? "Vendita" : d.tipo === "regalo" ? "Regalo" : "Scambio", o2 = d.tipo === "vendita" ? "Acquisto" : d.tipo === "regalo" ? "Regalo" : "Scambio";
+      const c1 = d.tipo === "acquisto" ? "Acquisto" : "Scambio", c2 = d.tipo === "acquisto" ? "Vendita" : "Scambio";
+      for (const [i, card] of d.offro.entries()) {
+        const v = versione(sDa, card); if (!v) { await client.query("rollback"); return res.status(409).json({ errore: `${n[p.da] || p.da} non ha piu una carta della proposta` }); }
+        const e = d.tipo === "vendita" && i === 0 ? d.euro : 0;
+        mov.push([p.da, { t: "uscita", d: oggi, e, card, v, q: 1, o: o1, note: note(p.a) }], [p.a, { t: "entrata", d: oggi, e, card, v, q: 1, o: o2, note: note(p.da) }]);
+      }
+      for (const [i, card] of d.chiedo.entries()) {
+        const v = versione(sA, card); if (!v) { await client.query("rollback"); return res.status(409).json({ errore: `${n[p.a] || p.a} non ha piu una carta della proposta` }); }
+        const e = d.tipo === "acquisto" && i === 0 ? d.euro : 0;
+        mov.push([p.a, { t: "uscita", d: oggi, e, card, v, q: 1, o: c2, note: note(p.da) }], [p.da, { t: "entrata", d: oggi, e, card, v, q: 1, o: c1, note: note(p.a) }]);
+      }
+      for (const [owner, m] of mov) await client.query("insert into movimenti (id, data, owner) values ($1, $2, $3)", [crypto.randomUUID(), m, owner]);
+    }
+    const stato = azione === "accetta" ? "accettata" : azione === "rifiuta" ? "rifiutata" : "annullata";
+    const passo = { chi: req.u, cosa: stato, frase, quando: new Date().toISOString() };
+    await client.query("update proposte set stato = $2, aggiornato = now(), data = jsonb_set(data, '{storia}', (data->'storia') || $3::jsonb) where id = $1", [id, stato, JSON.stringify([passo])]);
+    await client.query("commit");
+    res.json({ ok: true, stato });
+  } catch (err) { await client.query("rollback").catch(() => {}); console.error("proposta", err.message); res.status(500).json({ errore: "non riuscito, riprova" }); }
+  finally { client.release(); }
+});
+// suggerimenti dei ragazzi: li legge solo l'amministratore
+app.post("/api/suggerimenti", auth, async (req, res) => {
+  if (req.admin) return res.status(400).json({ errore: "no" });
+  if (limit("sugg:" + req.u, 10, 24 * 60 * 60e3)) return res.status(429).json({ errore: "hai gia mandato tante idee oggi, grazie!" });
+  const testo = String(req.body?.testo || "").trim().slice(0, 500);
+  if (testo.length < 3) return res.status(400).json({ errore: "scrivi la tua idea" });
+  await pool.query("insert into suggerimenti (id, da, testo) values ($1, $2, $3)", [crypto.randomUUID(), req.u, testo]);
+  res.json({ ok: true });
+});
+app.get("/api/admin/suggerimenti", auth, admin, async (req, res) => {
+  const r = await pool.query("select id, da, testo, creato from suggerimenti order by creato desc limit 200"), n = await nomi();
+  res.json({ suggerimenti: r.rows.map(x => ({ ...x, daNome: n[x.da] || x.da })) });
+});
+app.delete("/api/admin/suggerimenti/:id", auth, admin, async (req, res) => {
+  await pool.query("delete from suggerimenti where id = $1", [String(req.params.id).slice(0, 60)]);
+  res.json({ ok: true });
 });
 
 app.get("/api/stato", auth, async (req, res) => {
@@ -303,7 +423,7 @@ function pulisci(b) {
   return m;
 }
 
-app.post("/api/movimenti", auth, async (req, res) => {
+app.post("/api/movimenti", auth, raccolta, async (req, res) => {
   const m = pulisci(req.body);
   if (!m) return res.status(400).json({ errore: "dati non validi" });
   const id = crypto.randomUUID();
@@ -311,7 +431,7 @@ app.post("/api/movimenti", auth, async (req, res) => {
   res.json({ id });
 });
 
-app.put("/api/movimenti/:id", auth, async (req, res) => {
+app.put("/api/movimenti/:id", auth, raccolta, async (req, res) => {
   const id = String(req.params.id).slice(0, 60);
   const old = await pool.query("select data from movimenti where id = $1 and owner = $2", [id, req.u]);
   if (!old.rowCount) return res.status(404).json({ errore: "movimento non trovato" });
@@ -322,13 +442,13 @@ app.put("/api/movimenti/:id", auth, async (req, res) => {
   res.json({ ok: true });
 });
 
-app.delete("/api/movimenti/:id", auth, async (req, res) => {
+app.delete("/api/movimenti/:id", auth, raccolta, async (req, res) => {
   await pool.query("delete from movimenti where id = $1 and owner = $2", [String(req.params.id).slice(0, 60), req.u]);
   res.json({ ok: true });
 });
 
 // carte "da decidere": foto con le carte possibili, sceglie Gabriel
-app.post("/api/dadecidere", auth, async (req, res) => {
+app.post("/api/dadecidere", auth, raccolta, async (req, res) => {
   const b = req.body || {}, cand = Array.isArray(b.cand) ? b.cand.slice(0, 8).filter(x => x && typeof x.card === "string").map(x => ({ card: x.card.slice(0, 40), v: /^[NRH](\.[a-z0-9]{2,20})?$/.test(String(x.v || "")) ? x.v : undefined })) : [];
   const data = { nota: str(b.nota, 200) || "", letta: str(b.letta, 120) || "", cand };
   if (typeof b.foto === "string" && b.foto.startsWith("data:image/jpeg;base64,") && b.foto.length < 80000) data.foto = b.foto;
@@ -336,7 +456,7 @@ app.post("/api/dadecidere", auth, async (req, res) => {
   await pool.query("insert into dadecidere (id, owner, data) values ($1, $2, $3)", [id, req.u, data]);
   res.json({ ok: true, id });
 });
-app.delete("/api/dadecidere/:id", auth, async (req, res) => {
+app.delete("/api/dadecidere/:id", auth, raccolta, async (req, res) => {
   await pool.query("delete from dadecidere where id = $1 and owner = $2", [String(req.params.id).slice(0, 60), req.u]);
   res.json({ ok: true });
 });
@@ -475,7 +595,7 @@ app.post("/api/set/:id", auth, async (req, res) => {
 });
 
 // promo assegnate a un set (es. promo di Fiamme Spettrali): scelta di Gabriel
-app.put("/api/assegna/:card", auth, async (req, res) => {
+app.put("/api/assegna/:card", auth, raccolta, async (req, res) => {
   const card = String(req.params.card).slice(0, 40), set = String(req.body?.set || "").slice(0, 40);
   if (!set) { await pool.query("delete from assegna where card = $1 and owner = $2", [card, req.u]); return res.json({ ok: true }); }
   if (!/^[A-Za-z0-9.\-]+$/.test(set)) return res.status(400).json({ errore: "set non valido" });
@@ -483,11 +603,11 @@ app.put("/api/assegna/:card", auth, async (req, res) => {
   res.json({ ok: true });
 });
 
-app.put("/api/desideri/:card", auth, async (req, res) => {
+app.put("/api/desideri/:card", auth, raccolta, async (req, res) => {
   await pool.query("insert into desideri (card, d, owner) values ($1, $2, $3) on conflict (owner, card) do nothing", [String(req.params.card).slice(0, 40), new Date().toISOString().slice(0, 10), req.u]);
   res.json({ ok: true });
 });
-app.delete("/api/desideri/:card", auth, async (req, res) => {
+app.delete("/api/desideri/:card", auth, raccolta, async (req, res) => {
   await pool.query("delete from desideri where card = $1 and owner = $2", [String(req.params.card).slice(0, 40), req.u]);
   res.json({ ok: true });
 });
@@ -501,8 +621,9 @@ Se non e una carta Pokemon rispondi {"errore":"non e una carta"}.`;
 
 app.post("/api/scan", auth, async (req, res) => {
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ errore: "chiave Claude non impostata" });
-  if (limit("scan:" + req.u, req.admin ? 120 : 40, 60 * 60e3)) return res.status(429).json({ errore: "troppe scansioni in un'ora" });
-  if (!req.admin && req.utente.scansioni >= FREE_SCANS) return res.status(402).json({ errore: "scansioni gratuite finite" });
+  if (req.admin) return res.status(400).json({ errore: "l'amministratore non ha una raccolta" });
+  if (limit("scan:" + req.u, req.owner ? 120 : 40, 60 * 60e3)) return res.status(429).json({ errore: "troppe scansioni in un'ora" });
+  if (!req.owner && req.utente.scansioni >= FREE_SCANS) return res.status(402).json({ errore: "scansioni gratuite finite" });
   const img = String(req.body?.image || "").replace(/^data:image\/jpeg;base64,/, "");
   if (!img || img.length > 7e6) return res.status(400).json({ errore: "foto mancante o troppo grande" });
   try {
@@ -520,7 +641,7 @@ app.post("/api/scan", auth, async (req, res) => {
     if (s < 0 || e <= s) { console.error("scan senza json", j.stop_reason, text.slice(0, 200).replace(/\s+/g, " ")); return res.json({ errore: "illeggibile" }); }
     const out = JSON.parse(text.slice(s, e + 1));
     console.log("scan", JSON.stringify({ nome: out.nome, pv: out.pv, numero: out.numero, totale: out.totale, sigla: out.sigla }));
-    if (!req.admin) await pool.query("update utenti set scansioni = scansioni + 1 where id = $1", [req.u]);
+    if (!req.owner) await pool.query("update utenti set scansioni = scansioni + 1 where id = $1", [req.u]);
     res.json(out);
   } catch (err) {
     console.error("scan", err.message);
