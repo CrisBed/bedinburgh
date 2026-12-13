@@ -43,20 +43,22 @@ footer{padding:20px 0 40px;font-size:14px}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <h1>Le carte di Gabriel</h1>
-  <p>La mia raccolta di carte Pokémon. I doppioni si possono scambiare.</p>
+  <h1 id="tit">Le raccolte dei collezionisti</h1>
+  <p>Le raccolte di carte Pokémon degli iscritti all'app, con le iniziali al posto del nome. I doppioni si possono scambiare.</p>
 </div></header>
 <main class="wrap">
   <div id="stato" class="muted small" aria-live="polite" style="margin-top:14px">Carico la raccolta…</div>
   <section class="stats" id="stats" aria-label="Riepilogo"></section>
   <div class="tools">
+    <label for="chi" class="small muted">Di chi</label>
+    <select id="chi"></select>
     <label for="set" class="small muted">Set</label>
     <select id="set"></select>
     <button id="dop" aria-pressed="false">Solo i doppioni</button>
   </div>
   <ul class="grid" id="grid"></ul>
 </main>
-<footer class="wrap muted">Raccolta di Gabriel su <a href="https://bedinburgh.net" style="color:var(--red2)">Bedinburgh</a>. Immagini delle carte da TCGdex; Pokémon e i nomi delle carte sono marchi dei rispettivi proprietari.</footer>
+<footer class="wrap muted">Raccolte dei collezionisti su <a href="https://bedinburgh.net" style="color:var(--red2)">Bedinburgh</a>. Immagini delle carte da TCGdex; Pokémon e i nomi delle carte sono marchi dei rispettivi proprietari.</footer>
 <script>
 {
 const API="https://api-production-d018e720.up.railway.app";
@@ -82,10 +84,13 @@ document.addEventListener("error",e=>{const im=e.target;if(im.tagName!=="IMG"||!
   if(im.src.includes("/it/")){im.src=im.src.replace("/it/","/en/");return}
   const d=document.createElement("div");d.className="ph";d.textContent="immagine non disponibile";im.replaceWith(d)},true);
 $("#set").onchange=render;
+$("#chi").onchange=()=>carica($("#chi").value);
 $("#dop").onclick=()=>{SOLO_DOP=!SOLO_DOP;$("#dop").setAttribute("aria-pressed",SOLO_DOP);render()};
-(async()=>{
-  try{
-    const [cat,pub]=await Promise.all([fetch("../catalogo.json").then(r=>r.json()),fetch(API+"/api/pubblica").then(r=>{if(!r.ok)throw 0;return r.json()})]);
+let CAT=null;
+async function carica(k){
+  try{$("#stato").textContent="Carico la raccolta…";
+    const [cat,pub]=await Promise.all([CAT?Promise.resolve(CAT):fetch("../catalogo.json").then(r=>r.json()),fetch(API+"/api/pubblica"+(k?"?chi="+encodeURIComponent(k):"")).then(r=>{if(!r.ok)throw 0;return r.json()})]);
+    CAT=cat;SETS={};
     const BY={};cat.carte.forEach(c=>BY[c.i]=c);cat.meta.sets.forEach(s=>SETS[s.id]={name:s.name,official:s.official,total:s.total});
     for(const id in pub.sets)SETS[id]=SETS[id]||pub.sets[id];
     const ordine=Object.keys(SETS);
@@ -94,8 +99,14 @@ $("#dop").onclick=()=>{SOLO_DOP=!SOLO_DOP;$("#dop").setAttribute("aria-pressed",
     const usati=ordine.filter(id=>CARTE.some(c=>c.s===id));
     $("#set").innerHTML=`<option value="tutti">Tutti i set</option>`+usati.map(id=>`<option value="${esc(id)}">${esc((SETS[id].name||id).trim())}</option>`).join("");
     if(usati.includes("me02"))$("#set").value="me02";
+    const sig=$("#chi").selectedOptions[0]?.textContent;if(sig)$("#tit").textContent="La raccolta di "+sig;
     $("#stato").textContent="";render();
   }catch{ $("#stato").textContent="La raccolta non si carica in questo momento. Riprova tra poco."; }
+}
+(async()=>{
+  try{const e=await fetch(API+"/api/pubblica/elenco").then(r=>r.json());
+    $("#chi").innerHTML=e.raccolte.map(x=>`<option value="${esc(x.k)}">${esc(x.sigla)}</option>`).join("");}catch{}
+  await carica($("#chi").value||"");
 })();
 }
 </script>

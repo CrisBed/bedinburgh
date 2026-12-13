@@ -35,6 +35,7 @@ async function init() {
   await pool.query(`create table if not exists prezzi (id text primary key, data jsonb, creato timestamptz default now())`);
   await pool.query(`create table if not exists proposte (id text primary key, da text not null, a text not null, stato text not null default 'attesa', data jsonb not null, creato timestamptz not null default now(), aggiornato timestamptz not null default now())`);
   await pool.query(`create table if not exists suggerimenti (id text primary key, da text not null, testo text not null, creato timestamptz not null default now())`);
+  await pool.query(`create table if not exists richieste (id text primary key, email text not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists importazioni (nome text primary key, esito jsonb, creato timestamptz default now())`);
   await importa();
 }
@@ -115,6 +116,9 @@ const OWNER = "gabriel";
 // amministratore (Cristian): entra con la sua password, non ha una raccolta, approva le iscrizioni e vede tutto se serve.
 // Dal 13/12/2026 Gabriel e un collezionista come gli altri. Hash scrypt della password; si puo sostituire con ADMIN_HASH.
 const ADMIN = "admin";
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "pokemon@cristianbedin.it").toLowerCase();
+const GABRIEL_EMAIL = (process.env.GABRIEL_EMAIL || "gabri.bedin@gmail.com").toLowerCase();
+const GABRIEL_HASH = process.env.GABRIEL_HASH || "aca7e7783e324eb7423c83a07bac0759:0c692aa4d550ac16874cf62643d05267ed14138ca62bef579910e2048dc860f5";
 const ADMIN_HASH = process.env.ADMIN_HASH || "fa0bcd899b96de0fa3bf261d7b521a26:9052b0077b6f5efc49a326d06a05cbe1a4ec9ee3fa0679494419d406349af29c";
 const FREE_SCANS = Number(process.env.FREE_SCANS || 250);
 function sign(x) { return crypto.createHmac("sha256", SECRET).update(String(x)).digest("base64url"); }
@@ -152,10 +156,18 @@ app.post("/api/login", async (req, res) => {
   if (limit("login:" + ip(req), 10, 15 * 60e3)) return res.status(429).json({ errore: "troppi tentativi, riprova tra 15 minuti" });
   if (!PASS) return res.status(503).json({ errore: "password non impostata" });
   if (req.body?.email !== undefined) {
+    // un solo modo di entrare per tutti: mail e password. Amministratore e Gabriel hanno la loro mail fissa.
+    const mail = String(req.body.email).trim().toLowerCase(), pw = String(req.body.codice || "");
+    if (mail === ADMIN_EMAIL) {
+      if (!okCodice(pw, ADMIN_HASH)) return res.status(401).json({ errore: "mail o password sbagliata" });
+      console.log("accesso amministratore");
+      return res.json({ token: token(ADMIN) });
+    }
+    if (mail === GABRIEL_EMAIL && okCodice(pw, GABRIEL_HASH)) return res.json({ token: token(OWNER) });
     // mail del genitore + 4 numeri: con la stessa mail possono esserci piu figli, ognuno con i suoi numeri
-    const r = await pool.query("select id, codice, stato from utenti where email = $1", [String(req.body.email).trim().toLowerCase()]);
+    const r = await pool.query("select id, codice, stato from utenti where email = $1", [mail]);
     const u = r.rows.find(x => okCodice(String(req.body.codice || ""), x.codice));
-    if (!u) return res.status(401).json({ errore: "mail o numeri sbagliati" });
+    if (!u) return res.status(401).json({ errore: "mail o password sbagliata" });
     if (u.stato === "attesa") return res.status(403).json({ errore: "iscrizione in attesa: deve ancora essere approvata" });
     if (u.stato !== "attivo") return res.status(403).json({ errore: "accesso non attivo" });
     return res.json({ token: token(u.id) });
@@ -179,7 +191,7 @@ app.post("/api/login", async (req, res) => {
 });
 
 // iscrizione di un amico: resta in attesa finche Gabriel non la approva
-const PRIVACY_VER = "2026-12-13b";
+const PRIVACY_VER = "2026-12-13c";
 // cancella tutti i dati di un amico: raccolta, desideri, assegnazioni, carte da decidere e account
 async function cancellaUtente(id) {
   for (const t of ["movimenti", "desideri", "assegna", "dadecidere"]) await pool.query(`delete from ${t} where owner = $1`, [id]);
@@ -207,7 +219,7 @@ app.post("/api/iscrizione", async (req, res) => {
   const nome = String(req.body?.nome || "").trim().slice(0, 30), id = slug(nome), codice = String(req.body?.codice || ""), email = String(req.body?.email || "").trim().toLowerCase().slice(0, 120);
   if (!id || id === OWNER || id === ADMIN || nome.length < 2) return res.status(400).json({ errore: "nome non valido" });
   if (!/^\d{4}$/.test(codice)) return res.status(400).json({ errore: "il codice deve essere di 4 cifre" });
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ errore: "mail non valida" });
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email === ADMIN_EMAIL) return res.status(400).json({ errore: "mail non valida" });
   if (req.body?.consenso !== true) return res.status(400).json({ errore: "serve il consenso del genitore" });
   const stessi = await pool.query("select codice from utenti where email = $1", [email]);
   if (stessi.rows.some(x => okCodice(codice, x.codice))) return res.status(409).json({ errore: "con questa mail c'e gia un account con questi numeri: scegline altri" });
@@ -223,11 +235,32 @@ app.get("/api/admin/utenti", auth, admin, async (req, res) => {
   const r = await pool.query("select id, nome, email, stato, scansioni, creato from utenti order by creato desc");
   res.json({ utenti: r.rows, limite: FREE_SCANS });
 });
-// numeri dimenticati: Gabriel genera 4 numeri nuovi e li passa all'amico
+// numeri dimenticati: il ragazzo scrive la mail, la richiesta arriva all'amministratore, che gli da un codice nuovo.
+// La risposta e sempre la stessa, cosi non si scopre se una mail e iscritta.
+app.post("/api/numeri-dimenticati", async (req, res) => {
+  if (limit("dim:" + ip(req), 5, 60 * 60e3)) return res.status(429).json({ errore: "troppe richieste, riprova piu tardi" });
+  const email = String(req.body?.email || "").trim().toLowerCase().slice(0, 120);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ errore: "scrivi una mail valida" });
+  const u = await pool.query("select 1 from utenti where email = $1", [email]);
+  const gia = await pool.query("select 1 from richieste where email = $1", [email]);
+  if (u.rowCount && !gia.rowCount) await pool.query("insert into richieste (id, email) values ($1, $2)", [crypto.randomUUID(), email]);
+  res.json({ ok: true });
+});
+app.get("/api/admin/richieste", auth, admin, async (req, res) => {
+  const r = await pool.query("select id, email, creato from richieste order by creato");
+  const out = [];
+  for (const x of r.rows) { const u = await pool.query("select id, nome from utenti where email = $1", [x.email]); out.push({ ...x, utenti: u.rows }); }
+  res.json({ richieste: out });
+});
+app.delete("/api/admin/richieste/:id", auth, admin, async (req, res) => {
+  await pool.query("delete from richieste where id = $1", [String(req.params.id).slice(0, 60)]);
+  res.json({ ok: true });
+});
 app.post("/api/admin/utenti/:id/numeri", auth, admin, async (req, res) => {
   const n = String(crypto.randomInt(0, 10000)).padStart(4, "0");
-  const r = await pool.query("update utenti set codice = $2 where id = $1", [String(req.params.id).slice(0, 30), hashCodice(n)]);
+  const r = await pool.query("update utenti set codice = $2 where id = $1 returning email", [String(req.params.id).slice(0, 30), hashCodice(n)]);
   if (!r.rowCount) return res.status(404).json({ errore: "utente non trovato" });
+  await pool.query("delete from richieste where email = $1", [r.rows[0].email]);
   res.json({ numeri: n });
 });
 app.put("/api/admin/utenti/:id", auth, admin, async (req, res) => {
@@ -388,12 +421,27 @@ app.get("/api/stato", auth, async (req, res) => {
   res.json({ dadecidere: dd.rows.map(r => ({ ...r.data, _id: r.id })), movimenti: m.rows.map(r => ({ ...r.data, _id: r.id })), desideri: w.rows.map(r => r.card), carte: k.rows.map(r => r.data), sets: x.rows.map(r => r.data), assegna: Object.fromEntries(a.rows.map(r => [r.card, r.set_id])) });
 });
 
-// vista pubblica, senza password: solo quali carte ha Gabriel e quante copie.
+// vista pubblica delle raccolte, senza nomi: solo le iniziali (Gabriel = G.B.). Decisione di Cristian del 13/12/2026.
+const chiavePub = id => sign("pub|" + id).slice(0, 12);
+function sigla(nome) { return String(nome).trim().split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase() + ".").join(""); }
+async function elencoPub() {
+  const u = await pool.query("select id, nome from utenti where stato = 'attivo' order by creato");
+  const tutti = [{ id: OWNER, s: "G.B." }, ...u.rows.map(x => ({ id: x.id, s: sigla(x.nome) || "?" }))], conta = {};
+  return tutti.map(x => { conta[x.s] = (conta[x.s] || 0) + 1; return { id: x.id, k: chiavePub(x.id), sigla: conta[x.s] > 1 ? x.s + " " + conta[x.s] : x.s }; });
+}
+app.get("/api/pubblica/elenco", async (req, res) => {
+  if (limit("pub:" + ip(req), 120, 60e3)) return res.status(429).json({ errore: "troppe richieste" });
+  res.set("Cache-Control", "public, max-age=60");
+  res.json({ raccolte: (await elencoPub()).map(({ k, sigla }) => ({ k, sigla })) });
+});
+// vista pubblica, senza password: solo quali carte ha un collezionista e quante copie.
 // Niente euro, niente spese, niente note, foto o date: solo id carta, copie e i dati stampati della carta.
 app.get("/api/pubblica", async (req, res) => {
   if (limit("pub:" + ip(req), 120, 60e3)) return res.status(429).json({ errore: "troppe richieste" });
   try {
-    const st = await scorte(OWNER);
+    const chi = typeof req.query.chi === "string" ? (await elencoPub()).find(x => x.k === req.query.chi) : null;
+    if (req.query.chi && !chi) return res.status(404).json({ errore: "raccolta non trovata" });
+    const st = await scorte(chi ? chi.id : OWNER);
     const ids = Object.keys(st).filter(k => st[k] > 0);
     const info = {}, sets = {};
     const base = c => ({ nm: c.nm, n: c.n, s: c.s });

@@ -86,13 +86,12 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
  <p style="margin:0">Scansioni le tue carte con il telefono, oppure dal computer caricando le foto. Vedi quanto valgono, quali ti mancano e quali doppie puoi scambiare con gli amici. L'ha creata Gabriel.</p>
 </div>
 <form id="login" class="note" novalidate hidden style="display:grid;gap:8px;max-width:440px">
- <div data-lp="ami" style="display:grid;gap:6px"><b>Entra</b><label for="lmail" class="small">La tua mail, o quella di un genitore se sei minorenne</label><input id="lmail" type="email" autocomplete="username"><label for="lcod" class="small">I tuoi 4 numeri, la tua password</label><input id="lcod" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></div>
+ <div data-lp="ami" style="display:grid;gap:6px"><b>Entra</b><label for="lmail" class="small">La tua mail, o quella di un genitore se sei minorenne</label><input id="lmail" type="email" autocomplete="username"><label for="lcod" class="small">La tua password: per i ragazzi sono i 4 numeri</label><input id="lcod" type="password" autocomplete="current-password"></div>
+ <div data-lp="dim" hidden style="display:grid;gap:6px"><b>Ho dimenticato i numeri</b><label for="dmail" class="small">Scrivi la mail con cui ti sei iscritto: l'amministratore ti darà numeri nuovi</label><input id="dmail" type="email" autocomplete="email"></div>
  <div data-lp="isc" hidden style="display:grid;gap:6px"><b>Iscriviti</b><label for="inome" class="small">Il tuo nome</label><input id="inome" maxlength="30" autocomplete="name"><label for="imail" class="small">La tua mail, o quella di un genitore se sei minorenne</label><input id="imail" type="email" autocomplete="email"><label for="icod" class="small">Scegli 4 numeri: sono la tua password per entrare</label><input id="icod" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><label class="small" style="display:flex;gap:8px;align-items:flex-start"><input id="icons" type="checkbox" style="width:auto;min-height:auto;margin-top:3px"> Ho almeno 14 anni, oppure un genitore mi ha dato il permesso di iscrivermi, e ho letto l'<a href="privacy.html" target="_blank">informativa sulla privacy</a>.</label><span class="muted small">L'iscrizione la approva l'amministratore. Per entrare userai la mail e i tuoi 4 numeri. Salviamo nome, mail, i numeri (protetti) e la tua raccolta. Leggi l'<a href="privacy.html" target="_blank">informativa sulla privacy</a>.</span></div>
- <div data-lp="adm" hidden style="display:grid;gap:6px"><b>Accesso amministratore</b><input type="text" name="username" value="amministratore" autocomplete="username" readonly aria-label="Utente" style="display:none"><label for="apw" class="small">Password dell'amministratore</label><input id="apw" type="password" autocomplete="current-password"></div>
- <div data-lp="gab" hidden style="display:grid;gap:6px"><b>Accesso di Gabriel</b><input type="text" name="username" value="gabriel" autocomplete="username" readonly aria-label="Utente" style="display:none"><label for="pw" class="small">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
  <button class="btn-bed" id="loginBtn">Entra</button><span class="small" id="loginMsg" aria-live="polite"></span>
  <div class="bed-row">
-  <button type="button" class="btn-bed sm" data-lm="ami" data-lmt>Ho già l'account</button><button type="button" class="btn-bed sm" data-lm="isc" data-lmt>Prima volta? Iscriviti</button><button type="button" class="btn-bed sm" id="dimenticati">Ho dimenticato i numeri</button><a class="btn-bed sm az" href="gabriel/">Guarda la raccolta di Gabriel</a><button type="button" class="btn-bed sm" data-lm="gab" data-lmt>Accesso di Gabriel</button><button type="button" class="btn-bed sm" data-lm="adm" data-lmt>Amministratore</button><a class="btn-bed sm" href="/">Torna a Bedinburgh</a>
+  <button type="button" class="btn-bed sm" data-lm="ami" data-lmt>Ho già l'account</button><button type="button" class="btn-bed sm" data-lm="isc" data-lmt>Prima volta? Iscriviti</button><button type="button" class="btn-bed sm" data-lm="dim" data-lmt>Ho dimenticato i numeri</button><a class="btn-bed sm az" href="gabriel/">Guarda le raccolte</a><a class="btn-bed sm" href="/">Torna a Bedinburgh</a>
  </div>
 </form></div>
 
@@ -191,7 +190,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 <section class="view" id="v-amic">
   <p>Tocca il nome di un amico per vedere il suo album: tutta la raccolta, le doppie, le carte che cerca e gli scambi possibili con te.</p>
   <div id="amList"></div>
-  <div id="amAdmin" hidden><h3 class="grp">Iscrizioni (solo amministratore)</h3><div class="lst" id="amUtenti"></div></div>
+  <div id="amAdmin" hidden><div id="amRich"></div><h3 class="grp">Iscrizioni (solo amministratore)</h3><div class="lst" id="amUtenti"></div></div>
   <div id="delBox" class="note" hidden style="margin-top:14px"><b>Cancella il mio account</b><p class="small">Cancella per sempre il tuo account e tutta la tua raccolta. Non si può tornare indietro. Scrivi i tuoi 4 numeri per confermare.</p><input id="delCod" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="I tuoi 4 numeri"><button id="delOk" style="margin-top:6px">Cancella tutto</button><span id="delMsg" class="small"></span></div>
 </section>
 
@@ -266,7 +265,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-13j";
+const VER="2026-12-13k";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -747,8 +746,8 @@ async function loadMe(){try{ME=await api("GET","/api/me")}catch{ME=null}
   document.body.classList.toggle("admin",!!(ME&&ME.admin));if(ME&&ME.admin)show("amic");if(ME)caricaProposte()}
 function fuori(on){document.body.classList.toggle("fuori",on);$("#benvenuto").hidden=!on}
 function loginMode(m){LM=m;document.querySelectorAll("[data-lm]").forEach(b=>b.hidden=b.dataset.lm===m);
-  document.querySelectorAll("[data-lp]").forEach(p=>{p.hidden=p.dataset.lp!==m;p.querySelectorAll("input").forEach(i=>i.disabled=p.hidden)});$("#loginBtn").textContent=m==="isc"?"Mandami l'iscrizione":"Entra";$("#loginMsg").textContent=""}
-$("#dimenticati").onclick=e=>{e.preventDefault();$("#loginMsg").textContent="Chiedi a Gabriel o all'amministratore: ti danno un codice nuovo in un attimo."};
+  document.querySelectorAll("[data-lp]").forEach(p=>{p.hidden=p.dataset.lp!==m;p.querySelectorAll("input").forEach(i=>i.disabled=p.hidden)});$("#loginBtn").textContent=m==="isc"?"Mandami l'iscrizione":m==="dim"?"Chiedi numeri nuovi":"Entra";$("#loginMsg").textContent=""}
+
 document.querySelectorAll("[data-lm]").forEach(b=>b.onclick=e=>{e.preventDefault();loginMode(b.dataset.lm);$("#login").hidden=false});
 /* amici: scambi possibili e console di Gabriel */
 let AMICI=[],AM_SEL=null,AM_F="tutte";
@@ -796,6 +795,9 @@ async function renderAmici(){const box=$("#amList");
     amVista()}
   catch{box.innerHTML=`<p class="muted">Non riesco a caricare gli amici: riprova.</p>`}
   const adm=$("#amAdmin");adm.hidden=!(ME&&ME.admin);if(adm.hidden)return;
+  try{const r=await api("GET","/api/admin/richieste");
+    $("#amRich").innerHTML=r.richieste.length?`<h3 class="grp">Chiedono numeri nuovi (${r.richieste.length})</h3>`+r.richieste.map(x=>`<div class="pr"><div><b>${esc(x.utenti.map(u=>u.nome).join(", ")||"nessun iscritto con questa mail")}</b> <span class="small muted">· ${esc(x.email)} · ${esc(new Date(x.creato).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}</span></div><div class="small">Usa Cambia codice qui sotto e passagli i numeri nuovi a voce o per messaggio.</div><div class="r"><button data-rdel="${esc(x.id)}">Fatto, togli</button></div></div>`).join(""):"";
+    $("#amRich").querySelectorAll("[data-rdel]").forEach(b=>b.onclick=async()=>{try{await api("DELETE","/api/admin/richieste/"+encodeURIComponent(b.dataset.rdel));renderAmici()}catch{}})}catch{}
   try{const u=await api("GET","/api/admin/utenti"),lab={attesa:"in attesa",attivo:"attivo",rifiutato:"rifiutato",sospeso:"sospeso"};
     $("#amUtenti").innerHTML=u.utenti.length?u.utenti.map(x=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(x.nome)}<small>${esc(lab[x.stato]||x.stato)} · mail genitore ${esc(x.email)} · scansioni ${x.scansioni} su ${u.limite}</small></span><span class="r">${x.stato!=="attivo"?`<button data-ua="attivo" data-uid="${esc(x.id)}">Approva</button>`:`<button data-ua="sospeso" data-uid="${esc(x.id)}">Sospendi</button>`}${x.stato==="attesa"?` <button data-ua="rifiutato" data-uid="${esc(x.id)}">Rifiuta</button>`:` <button data-un="${esc(x.id)}">Cambia codice</button>`} <button data-udel="${esc(x.id)}">Elimina</button></span></div>`).join(""):`<p class="muted" style="padding:12px">Nessuna iscrizione.</p>`}
   catch{$("#amUtenti").innerHTML=`<p class="muted" style="padding:12px">Console non disponibile.</p>`}}
@@ -823,13 +825,13 @@ function render(){$("#totVal").textContent=eur(value(owned()));{const oo=owned()
   $("#login").onsubmit=async e=>{e.preventDefault();const m=$("#loginMsg");m.textContent="Controllo...";
     try{if(LM==="isc"){await api("POST","/api/iscrizione",{nome:$("#inome").value,codice:$("#icod").value,email:$("#imail").value,consenso:$("#icons").checked});
         m.textContent="Iscrizione mandata. Quando viene approvata, entri con i tuoi 4 numeri.";loginMode("ami");m.textContent="Iscrizione mandata. Quando viene approvata, entri con i tuoi 4 numeri.";["#inome","#icod","#imail"].forEach(x=>$(x).value="");$("#icons").checked=false;return}
-      const j=await api("POST","/api/login",LM==="ami"?{email:$("#lmail").value,codice:$("#lcod").value}:LM==="adm"?{admin:$("#apw").value}:{password:$("#pw").value});
-      TOKEN=j.token;try{localStorage.setItem("carte-token",TOKEN)}catch{};["#pw","#lcod","#apw"].forEach(x=>$(x).value="");$("#login").hidden=true;fuori(false);m.textContent="";await carica();await loadMe()}
+      if(LM==="dim"){await api("POST","/api/numeri-dimenticati",{email:$("#dmail").value});$("#dmail").value="";loginMode("ami");$("#loginMsg").textContent="Richiesta mandata. L'amministratore ti darà numeri nuovi: chiedili a lui o a Gabriel.";return}
+      const j=await api("POST","/api/login",{email:$("#lmail").value,codice:$("#lcod").value});
+      TOKEN=j.token;try{localStorage.setItem("carte-token",TOKEN)}catch{};["#lcod"].forEach(x=>$(x).value="");$("#login").hidden=true;fuori(false);m.textContent="";await carica();await loadMe()}
     catch(err){m.textContent=err.msg||"Server non raggiungibile."}};
   $("#logout").onclick=esci;
-  if(location.hash==="#iscriviti")LM="isc";if(location.hash==="#admin")LM="adm";if(location.hash==="#gabriel")LM="gab";
-  loginMode(["isc","adm","gab"].includes(LM)?LM:"ami");
-  addEventListener("hashchange",()=>{const h={"#admin":"adm","#gabriel":"gab","#iscriviti":"isc"}[location.hash];if(h&&!TOKEN){loginMode(h);$("#login").hidden=false}});
+  if(location.hash==="#iscriviti")LM="isc";
+  loginMode(LM==="isc"?"isc":"ami");
   if(!TOKEN){fuori(true);$("#login").hidden=false;return}
   try{await carica();await loadMe()}catch(err){if(err.code!=="auth")$("#banner").innerHTML=`<div class="note">Il server non risponde: riprova tra poco.</div>`}
 })();
