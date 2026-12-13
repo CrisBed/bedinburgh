@@ -19,6 +19,12 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
 button,input,select{font:inherit;font-size:16px;color:inherit}
+.am-nomi,.am-filtri{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.am-nomi button[aria-pressed=true],.am-filtri button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.am-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:10px 0}
+.am-carta{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:4px;min-height:0;font-size:12px;text-align:left;line-height:1.25}
+.am-carta img,.am-carta .ph{width:100%;aspect-ratio:63/88;border-radius:6px;object-fit:cover}
+.am-carta small{color:var(--mute)}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--red2);outline-offset:2px}
 input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;width:100%}
@@ -174,7 +180,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 </section>
 
 <section class="view" id="v-amic">
-  <p>Gli amici iscritti: la raccolta intera di ognuno e gli scambi possibili, cioè cosa hanno doppio che a te manca e cosa cercano che tu hai doppio.</p>
+  <p>Tocca il nome di un amico per vedere il suo album: tutta la raccolta, le doppie, le carte che cerca e gli scambi possibili con te.</p>
   <div id="amList"></div>
   <div id="amAdmin" hidden><h3 class="grp">Iscrizioni (solo Gabriel)</h3><div class="lst" id="amUtenti"></div></div>
   <div id="delBox" class="note" hidden style="margin-top:14px"><b>Cancella il mio account</b><p class="small">Cancella per sempre il tuo account e tutta la tua raccolta. Non si può tornare indietro. Scrivi i tuoi 4 numeri per confermare.</p><input id="delCod" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="I tuoi 4 numeri"><button id="delOk" style="margin-top:6px">Cancella tutto</button><span id="delMsg" class="small"></span></div>
@@ -244,7 +250,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-13a";
+const VER="2026-12-13b";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -650,21 +656,39 @@ function loginMode(m){LM=m;document.querySelectorAll("[data-lm]").forEach(b=>b.h
 $("#dimenticati").onclick=e=>{e.preventDefault();$("#loginMsg").textContent="Chiedi a Gabriel: ti dà 4 numeri nuovi in un attimo."};
 document.querySelectorAll("[data-lm]").forEach(b=>b.onclick=e=>{e.preventDefault();loginMode(b.dataset.lm);$("#login").hidden=false});
 /* amici: scambi possibili e console di Gabriel */
-async function renderAmici(){const box=$("#amList"),o=owned();
-  const nome=id=>BY[id]?`${BY[id].nm} · ${setName(BY[id].s)} ${BY[id].n}`:id;
-  // raccolta intera dell'amico, divisa per set e in ordine di numero
-  const racc=r=>{if(!r.length)return`<p class="muted small" style="margin-top:6px">Raccolta ancora vuota.</p>`;
-    const g={};for(const x of r){const s=BY[x.card]?setName(BY[x.card].s):"Altre carte";(g[s]=g[s]||[]).push(x)}
-    const num=x=>parseInt(BY[x.card]?.n)||9999,tot=r.reduce((a,x)=>a+x.q,0);
-    return`<details style="margin-top:8px"><summary class="small"><b>Tutta la raccolta</b> · ${r.length} carte, ${tot} copie</summary>${Object.keys(g).sort().map(s=>`<p class="small" style="margin:8px 0 2px"><b>${esc(s)}</b> · ${g[s].length}</p><ul class="small">${g[s].sort((a,b)=>num(a)-num(b)).map(x=>`<li>${esc(BY[x.card]?`${BY[x.card].nm} ${BY[x.card].n}`:x.card)}${x.q>1?" ("+x.q+" copie)":""}</li>`).join("")}</ul>`).join("")}</details>`};
-  try{const j=await api("GET","/api/amici");
-    const mieDoppie=new Set(Object.keys(o).filter(id=>Object.values(o[id]).reduce((a,b)=>a+b,0)>=2));
-    box.innerHTML=j.amici.length?j.amici.map(a=>{
-      const loro=a.doppi.filter(d=>!o[d.card]),miei=a.cerca.filter(c=>mieDoppie.has(c));
-      return`<div class="note" style="margin:10px 0"><b>${esc(a.nome)}</b>
-        <p class="small" style="margin:6px 0 2px">Ha doppie e a te mancano:</p>${loro.length?`<ul class="small">${loro.map(d=>`<li>${esc(nome(d.card))}${" ("+dop(d.q)+")"}</li>`).join("")}</ul>`:`<p class="muted small">Niente per ora.</p>`}
-        <p class="small" style="margin:6px 0 2px">Cerca e tu le hai doppie:</p>${miei.length?`<ul class="small">${miei.map(c=>`<li>${esc(nome(c))}</li>`).join("")}</ul>`:`<p class="muted small">Niente per ora.</p>`}
-        ${racc(a.raccolta||[])}</div>`}).join(""):`<p class="muted">Ancora nessun amico iscritto.</p>`}
+let AMICI=[],AM_SEL=null,AM_F="tutte";
+/* album degli amici: elenco dei nomi, poi la collezione di quello scelto con cinque modi di guardarla */
+function amTot(o){return Object.values(o).reduce((a,b)=>a+b,0)}
+function amTile(id,sotto,i){const c=BY[id],im=c?imgUrl(c,"low"):null;
+  return`<button class="am-carta" data-amc="${esc(id)}" data-ami="${i}">${im?`<img src="${esc(im)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=ph>?</div>'">`:`<div class="ph">?</div>`}<span>${esc(c?dn(c):id)}</span><small>${esc(sotto)}</small></button>`}
+function amOrd(a,b){const x=BY[a.card||a],y=BY[b.card||b];const sa=x?setName(x.s):"~",sb=y?setName(y.s):"~";return sa<sb?-1:sa>sb?1:(parseInt(x?.n)||9999)-(parseInt(y?.n)||9999)}
+function amVista(){const box=$("#amAlbum");if(!box)return;const a=AMICI[AM_SEL];if(!a){box.innerHTML="";return}
+  const o=owned(),mie=Object.keys(o).filter(id=>amTot(o[id])>=2),sua=new Set((a.raccolta||[]).map(x=>x.card));
+  const R=(a.raccolta||[]).slice().sort(amOrd);
+  const F={tutte:["Tutta la raccolta",R.map(x=>[x.card,x.q>1?x.q+" copie":"1 copia"])],
+    doppie:["Doppie da scambiare",R.filter(x=>x.q>=2).map(x=>[x.card,dop(x.q-1)])],
+    cerca:["Carte che cerca",a.cerca.slice().sort(amOrd).map(x=>[x,o[x]?"tu ce l'hai":"cercata"])],
+    dare:["Gli puoi dare tu",mie.filter(id=>!sua.has(id)).sort(amOrd).map(x=>[x,"tue "+dop(amTot(o[x])-1)])],
+    prendere:["Ti può dare lui",R.filter(x=>x.q>=2&&!o[x.card]).map(x=>[x.card,dop(x.q-1)])]};
+  const L=F[AM_F][1];
+  box.innerHTML=`<h3 class="grp">L'album di ${esc(a.nome)}</h3><div class="am-filtri" role="group" aria-label="Cosa vuoi vedere">${Object.entries(F).map(([k,v])=>`<button data-amf="${k}" aria-pressed="${k===AM_F}">${v[0]} (${v[1].length})</button>`).join("")}</div>
+   ${L.length?`<div class="am-griglia">${L.map(([id,t])=>amTile(id,t,AM_SEL)).join("")}</div>`:`<p class="muted">Niente per ora.</p>`}`}
+function amScheda(id,a){const c=BY[id],x=(a.raccolta||[]).find(y=>y.card===id),o=owned()[id]||{},mie=amTot(o);
+  const im=c?imgUrl(c,"high"):null,f=d=>d?new Date(d).toLocaleDateString("it-IT"):"";
+  const b=$("#mBody");b.innerHTML=`<div class="hd">${im?`<img src="${esc(im)}" alt="${esc(c?dn(c):id)}" loading="lazy">`:`<div class="ph">immagine non disponibile</div>`}<div>
+   <h2>${esc(c?dn(c):id)}</h2>${c?`<div class="muted">${esc(setName(c.s))} · n. ${esc(num(c))}</div><div class="muted small" style="margin:6px 0">${esc([c.r,c.c,(c.ty||[]).join(", "),c.hp?"PV "+c.hp:"",c.il?"Illustratore "+c.il:""].filter(Boolean).join(" · "))}</div>`:""}</div></div>
+   <div class="note" style="margin:10px 0">${x?`<b>${esc(a.nome)} ne ha ${x.q===1?"1 copia":x.q+" copie"}</b>${x.q>1?", quindi "+dop(x.q-1):""}.<br><span class="small">Versioni: ${Object.entries(x.v).map(([v,q])=>esc(vn(v))+" "+q).join(" · ")}</span>${x.dal?`<br><span class="small">Inserita nell'app il ${esc(f(x.dal))}</span>`:""}`:`<b>${esc(a.nome)} la cerca</b> e non ce l'ha.`}</div>
+   <p class="small">${mie?`Tu ne hai ${mie===1?"1 copia":mie+" copie"}${mie>1?", quindi "+dop(mie-1)+" da poter scambiare":""}.`:"Tu non ce l'hai."}</p>
+   <div class="row" style="margin-top:10px"><button data-amclose style="margin-left:auto">Chiudi</button></div>`;
+  b.querySelector("[data-amclose]").onclick=closeModal;$("#modal").classList.add("on")}
+$("#amList").addEventListener("click",e=>{const n=e.target.closest("[data-amn]"),f=e.target.closest("[data-amf]"),t=e.target.closest("[data-amc]");
+  if(n){AM_SEL=Number(n.dataset.amn);AM_F="tutte";$("#amList").querySelectorAll("[data-amn]").forEach(b=>b.setAttribute("aria-pressed",b===n));amVista()}
+  else if(f){AM_F=f.dataset.amf;amVista()}
+  else if(t)amScheda(t.dataset.amc,AMICI[Number(t.dataset.ami)])});
+async function renderAmici(){const box=$("#amList");
+  try{const j=await api("GET","/api/amici");AMICI=j.amici;if(AM_SEL!=null&&!AMICI[AM_SEL])AM_SEL=null;
+    box.innerHTML=AMICI.length?`<div class="am-nomi" role="group" aria-label="I tuoi amici">${AMICI.map((a,i)=>`<button data-amn="${i}" aria-pressed="${i===AM_SEL}">${esc(a.nome)} · ${(a.raccolta||[]).length} carte</button>`).join("")}</div><div id="amAlbum"></div>`:`<p class="muted">Ancora nessun amico iscritto.</p>`;
+    amVista()}
   catch{box.innerHTML=`<p class="muted">Non riesco a caricare gli amici: riprova.</p>`}
   const adm=$("#amAdmin");adm.hidden=!(ME&&ME.admin);if(adm.hidden)return;
   try{const u=await api("GET","/api/admin/utenti"),lab={attesa:"in attesa",attivo:"attivo",rifiutato:"rifiutato",sospeso:"sospeso"};

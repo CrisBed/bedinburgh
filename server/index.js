@@ -225,6 +225,23 @@ async function scorte(owner) {
   for (const r of m.rows) { const d = r.data; if (!d.card) continue; st[d.card] = (st[d.card] || 0) + (d.t === "entrata" ? 1 : -1) * (d.q || 1); }
   return st;
 }
+// raccolta di un amico per la sezione Amici: per ogni carta copie, versioni e data del primo inserimento nell'app.
+// Solo questo: niente euro, provenienza, note o foto.
+async function album(owner) {
+  const m = await pool.query("select data, creato from movimenti where owner = $1 order by creato", [owner]), c = {};
+  for (const r of m.rows) {
+    const d = r.data; if (!d.card) continue;
+    const x = c[d.card] = c[d.card] || { v: {}, dal: null }, k = d.v || "N";
+    x.v[k] = (x.v[k] || 0) + (d.t === "entrata" ? 1 : -1) * (d.q || 1);
+    if (d.t === "entrata" && !x.dal) x.dal = r.creato;
+  }
+  const out = [];
+  for (const [card, x] of Object.entries(c)) {
+    const v = Object.fromEntries(Object.entries(x.v).filter(([, q]) => q > 0)), q = Object.values(v).reduce((a, b) => a + b, 0);
+    if (q > 0) out.push({ card, q, v, dal: x.dal });
+  }
+  return out;
+}
 app.get("/api/amici", auth, async (req, res) => {
   const u = await pool.query("select id, nome from utenti where stato = 'attivo'");
   const tutti = [{ id: OWNER, nome: "Gabriel" }, ...u.rows].filter(x => x.id !== req.u);
@@ -232,7 +249,7 @@ app.get("/api/amici", auth, async (req, res) => {
   for (const a of tutti) {
     const st = await scorte(a.id), w = await pool.query("select card from desideri where owner = $1", [a.id]);
     // dal 13/12/2026 ognuno vede la raccolta intera degli altri: solo carte e copie, mai euro, spese o note
-    out.push({ nome: a.nome, raccolta: Object.entries(st).filter(([, q]) => q > 0).map(([card, q]) => ({ card, q })), doppi: Object.entries(st).filter(([, q]) => q >= 2).map(([card, q]) => ({ card, q: q - 1 })), cerca: w.rows.map(r => r.card).filter(c => !(st[c] > 0)) });
+    out.push({ nome: a.nome, raccolta: await album(a.id), doppi: Object.entries(st).filter(([, q]) => q >= 2).map(([card, q]) => ({ card, q: q - 1 })), cerca: w.rows.map(r => r.card).filter(c => !(st[c] > 0)) });
   }
   res.json({ amici: out });
 });
