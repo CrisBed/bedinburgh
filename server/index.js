@@ -31,7 +31,8 @@ async function init() {
   await pool.query(`create table if not exists dadecidere (id text primary key, owner text not null, data jsonb not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists immagini (id text primary key, im text, creato timestamptz default now())`);
   // a ogni avvio si riprovano le carte rimaste senza immagine: le fonti nuove aggiunte al codice valgono subito
-  await pool.query(`delete from immagini`);
+  // si tengono le immagini trovate; si riprovano solo quelle non trovate, magari nel frattempo sono uscite
+  await pool.query(`delete from immagini where im is null`);
   await pool.query(`create table if not exists prezzi (id text primary key, data jsonb, creato timestamptz default now())`);
   await pool.query(`create table if not exists proposte (id text primary key, da text not null, a text not null, stato text not null default 'attesa', data jsonb not null, creato timestamptz not null default now(), aggiornato timestamptz not null default now())`);
   await pool.query(`create table if not exists suggerimenti (id text primary key, da text not null, testo text not null, creato timestamptz not null default now())`);
@@ -532,7 +533,7 @@ app.post("/api/carte", auth, async (req, res) => {
 const TCG = "https://api.tcgdex.net/v2/";
 async function tcg(path) { const r = await fetch(TCG + path); if (!r.ok) throw new Error("tcgdex " + r.status); return r.json(); }
 const LIM_URL = "https://limitlesstcg.nyc3.digitaloceanspaces.com/";
-const LIM = { mep: "MEP", svp: "SVP", smp: "SMP", "swsh4.5": "SHF", "swsh4.5sv": "SHF", swsh9: "BRS", swsh9tg: "BRS", swsh10: "ASR", swsh10tg: "ASR", swsh11: "LOR", swsh11tg: "LOR", swsh12: "SIT", swsh12tg: "SIT", cel25: "CEL", "swsh12.5": "CRZ", "swsh12.5gg": "CRZ", swshp: "SWSHP", me01: "MEG", me02: "PFL", "me02.5": "ASC", me03: "POR", me04: "CRI", me05: "PBL", me06: "DLR",
+const LIM = { mee: "MEE", mep: "MEP", svp: "SVP", smp: "SMP", "swsh4.5": "SHF", "swsh4.5sv": "SHF", swsh9: "BRS", swsh9tg: "BRS", swsh10: "ASR", swsh10tg: "ASR", swsh11: "LOR", swsh11tg: "LOR", swsh12: "SIT", swsh12tg: "SIT", cel25: "CEL", "swsh12.5": "CRZ", "swsh12.5gg": "CRZ", swshp: "SWSHP", me01: "MEG", me02: "PFL", "me02.5": "ASC", me03: "POR", me04: "CRI", me05: "PBL", me06: "DLR",
   sv01: "SVI", sv02: "PAL", sv03: "OBF", "sv03.5": "MEW", sv04: "PAR", "sv04.5": "PAF", sv05: "TEF", sv06: "TWM", "sv06.5": "SFA", sv07: "SCR", sv08: "SSP", "sv08.5": "PRE", sv09: "JTG", sv10: "DRI", "sv10.5b": "BLK", "sv10.5w": "WHT" };
 // serie e logo dei set, per la pagina Set: da TCGdex, tenuti in memoria. Dati pubblici, niente dati personali.
 const SETINFO = new Map();
