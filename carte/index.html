@@ -309,7 +309,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-13m";
+const VER="2026-12-13n";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -653,7 +653,7 @@ function setStat(sid,o){const cards=CAT.filter(c=>setOf(c)===sid),have=cards.fil
 const dataIt=d=>d?String(d).slice(0,10).split("-").reverse().join("/"):"";
 const setUscita=s=>s.releaseDate||SI[s.id]?.uscita||"";
 function logoHtml(s,cl){const u=SI[s.id]?.logo,nm=setName(s.id);return u&&/^https:\/\/assets\.tcgdex\.net\//.test(u)?`<img src="${esc(u)}" alt="${esc(nm)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.alt}))">`:`<b>${esc(nm)}</b>`}
-function vetrina(sid){return CAT.filter(c=>setOf(c)===sid&&imgUrl(c,"low")).sort((a,b)=>price(b)-price(a)).slice(0,3)}
+function vetrina(sid){return CAT.filter(c=>setOf(c)===sid).sort((a,b)=>(!!imgUrl(b,"low")-!!imgUrl(a,"low"))||price(b)-price(a)).slice(0,3)}
 function nCarte(q){return q===1?"1 carta":q+" carte, "+dop(q-1)}
 function renderSet(){const o=owned();if(SET_SEL&&SETS[SET_SEL])return renderSetDett(o);SET_SEL=null;$("#setHome").hidden=false;$("#setDett").hidden=true;
   const mine=new Set(Object.keys(o).filter(id=>BY[id]).map(id=>setOf(BY[id])));
@@ -664,7 +664,8 @@ function renderSet(){const o=owned();if(SET_SEL&&SETS[SET_SEL])return renderSetD
   const ord=Object.entries(gr).sort((a,b)=>(a[0]==="~")-(b[0]==="~")||maxD(b[1]).localeCompare(maxD(a[1])));
   $("#setInfo").textContent=list.length===1?"1 set. Toccalo per vedere tutte le sue carte.":list.length+" set. Tocca un set per vedere tutte le sue carte.";
   $("#setGrid").innerHTML=ord.map(([,g])=>`<h3 class="serie">${esc(g.nome)}</h3><div class="stiles">${g.l.sort((a,b)=>setUscita(b).localeCompare(setUscita(a))).map(s=>{const st=setStat(s.id,o),pc=st.tot?Math.round(st.have/st.tot*100):0;
-    return`<button class="stile" data-sid="${esc(s.id)}"><div class="lg">${logoHtml(s)}</div>${(v=>v.length?`<div class="sfan">${v.map(c=>`<img src="${esc(imgUrl(c,"low"))}" alt="" loading="lazy" onerror="this.remove()">`).join("")}</div>`:"")(vetrina(s.id))}${SI[s.id]?.logo?`<span><b>${esc(setName(s.id))}</b></span>`:""}${setUscita(s)?`<small>Uscito il ${esc(dataIt(setUscita(s)))}</small>`:""}<small>Ne hai ${st.have} su ${st.tot} · ${pc}%</small><div class="bar"><i style="width:${pc}%"></i></div></button>`}).join("")}</div>`).join("")}
+    return`<button class="stile" data-sid="${esc(s.id)}"><div class="lg">${logoHtml(s)}</div>${(v=>v.length?`<div class="sfan">${v.map(c=>imgUrl(c,"low")?`<img src="${esc(imgUrl(c,"low"))}" alt="" loading="lazy" onerror="this.remove()">`:`<span class="ph" data-fb="${esc(c.i)}" hidden></span>`).join("")}</div>`:"")(vetrina(s.id))}${SI[s.id]?.logo?`<span><b>${esc(setName(s.id))}</b></span>`:""}${setUscita(s)?`<small>Uscito il ${esc(dataIt(setUscita(s)))}</small>`:""}<small>Ne hai ${st.have} su ${st.tot} · ${pc}%</small><div class="bar"><i style="width:${pc}%"></i></div></button>`}).join("")}</div>`).join("");
+  if(TOKEN)amImg($("#setGrid"))}
 function renderSetDett(o){const s=SETS[SET_SEL],st=setStat(SET_SEL,o),nn=c=>Number(String(c.n).replace(/\D/g,""))||0;$("#setHome").hidden=true;$("#setDett").hidden=false;
   const pc=st.tot?Math.round(st.have/st.tot*100):0;
   $("#sdHead").innerHTML=`${logoHtml(s)}<div><h2 style="margin:0">${esc(setName(s.id))}</h2>${setUscita(s)?`<div class="muted small">Uscito il ${esc(dataIt(setUscita(s)))}</div>`:""}<div><b>Ne hai ${st.have} su ${st.tot}</b> · ${pc}%</div></div>`;
