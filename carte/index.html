@@ -227,6 +227,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 .modal .sheet{max-width:640px;width:100%}
 </style>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Scheda della carta"><div class="sheet" id="mBody"></div></div>
+<div class="modal" id="conferma" role="alertdialog" aria-modal="true" aria-labelledby="cfT"><div class="sheet" style="max-width:420px"><h2 id="cfT" style="margin-top:0">Sei sicuro?</h2><p id="cfTesto"></p><div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button id="cfNo">No, annulla</button><button id="cfSi" class="pri">Sì</button></div></div></div>
 <p class="wrap muted small"><a href="privacy.html" target="_blank">Privacy</a> · <button id="delMe" hidden style="min-height:32px;font-size:14px">Cancella il mio account</button> <button class="aggApp" style="min-height:32px;font-size:14px">&#x21bb; Aggiorna app</button> · <span id="tornaRiga"><a href="/">Torna a Bedinburgh</a> · </span><button id="logout" style="min-height:32px;font-size:14px">Esci</button><br>Prezzi Cardmarket in euro aggiornati al <span id="agg"></span>. App non ufficiale; nomi e carte Pokémon appartengono ai loro proprietari.</p>
 
 <style>
@@ -251,7 +252,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-13e";
+const VER="2026-12-13f";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -661,7 +662,7 @@ let AMICI=[],AM_SEL=null,AM_F="tutte";
 /* album degli amici: elenco dei nomi, poi la collezione di quello scelto con cinque modi di guardarla */
 function amTot(o){return Object.values(o).reduce((a,b)=>a+b,0)}
 function amTile(id,sotto,i){const c=BY[id],im=c?imgUrl(c,"low"):null;
-  return`<button class="am-carta" data-amc="${esc(id)}" data-ami="${i}">${im?`<img src="${esc(im)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=ph>?</div>'">`:`<div class="ph" data-fb="${esc(id)}">?</div>`}<span>${esc(c?dn(c):id)}</span><small>${esc(sotto)}</small></button>`}
+  return`<button class="am-carta" data-amc="${esc(id)}" data-ami="${i}">${im?`<img src="${esc(im)}" alt="" loading="lazy" data-err="${esc(id)}" onerror="amErr(this)">`:`<div class="ph" data-fb="${esc(id)}">?</div>`}<span>${esc(c?dn(c):id)}</span><small>${esc(sotto)}</small></button>`}
 function amOrd(a,b){const x=BY[a.card||a],y=BY[b.card||b];const sa=x?setName(x.s):"~",sb=y?setName(y.s):"~";return sa<sb?-1:sa>sb?1:(parseInt(x?.n)||9999)-(parseInt(y?.n)||9999)}
 function amVista(){const box=$("#amAlbum");if(!box)return;const a=AMICI[AM_SEL];if(!a){box.innerHTML="";return}
   const o=owned(),mie=Object.keys(o).filter(id=>amTot(o[id])>=2),sua=new Set((a.raccolta||[]).map(x=>x.card));
@@ -676,6 +677,7 @@ function amVista(){const box=$("#amAlbum");if(!box)return;const a=AMICI[AM_SEL];
    ${L.length?`<div class="am-griglia">${L.map(([id,t])=>amTile(id,t,AM_SEL)).join("")}</div>`:`<p class="muted">Niente per ora.</p>`}`;amImg(box)}
 /* carte senza immagine nel catalogo: il server la cerca su TCGdex in altre lingue e la ricorda */
 const AM_IM={};
+function amErr(img){const id=img.dataset.err,d=document.createElement("div");d.className="ph";d.dataset.fb=id;d.textContent="?";const c=BY[id];if(c)c.im=null;img.replaceWith(d);amImg(d.parentNode)}
 async function amFind(id){if(!(id in AM_IM))AM_IM[id]=api("GET","/api/immagine/"+encodeURIComponent(id)).then(j=>j.im||null).catch(()=>null);return AM_IM[id]}
 function amImg(root){root.querySelectorAll("[data-fb]").forEach(async el=>{const im=await amFind(el.dataset.fb),u=imgUrl({im},el.dataset.big?"high":"low");
   if(u&&el.isConnected){const c=BY[el.dataset.fb];if(c&&!c.im)c.im=im;el.outerHTML=`<img src="${esc(u)}" alt="" loading="lazy">`}})}
@@ -696,18 +698,23 @@ $("#amList").addEventListener("click",e=>{const n=e.target.closest("[data-amn]")
   else if(t)amScheda(t.dataset.amc,AMICI[Number(t.dataset.ami)])});
 async function renderAmici(){const box=$("#amList");
   try{const j=await api("GET","/api/amici");AMICI=j.amici;if(AM_SEL!=null&&!AMICI[AM_SEL])AM_SEL=null;
-    box.innerHTML=AMICI.length?`<div class="am-nomi" role="group" aria-label="I tuoi amici">${AMICI.map((a,i)=>`<button data-amn="${i}" aria-pressed="${i===AM_SEL}">${esc(a.nome)} · ${(a.raccolta||[]).length} carte</button>`).join("")}</div><div id="amAlbum"></div>`:`<p class="muted">Ancora nessun amico iscritto.</p>`;
+    box.innerHTML=AMICI.length?`<div class="am-nomi" role="group" aria-label="I tuoi amici">${AMICI.map((a,i)=>`<button data-amn="${i}" aria-pressed="${i===AM_SEL}">${esc(a.nome)} · ${(a.raccolta||[]).length===1?"1 carta":(a.raccolta||[]).length+" carte"}</button>`).join("")}</div><div id="amAlbum"></div>`:`<p class="muted">Ancora nessun amico iscritto.</p>`;
     amVista()}
   catch{box.innerHTML=`<p class="muted">Non riesco a caricare gli amici: riprova.</p>`}
   const adm=$("#amAdmin");adm.hidden=!(ME&&ME.admin);if(adm.hidden)return;
   try{const u=await api("GET","/api/admin/utenti"),lab={attesa:"in attesa",attivo:"attivo",rifiutato:"rifiutato",sospeso:"sospeso"};
-    $("#amUtenti").innerHTML=u.utenti.length?u.utenti.map(x=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(x.nome)}<small>${esc(lab[x.stato]||x.stato)} · mail genitore ${esc(x.email)} · scansioni ${x.scansioni} su ${u.limite}</small></span><span class="r">${x.stato!=="attivo"?`<button data-ua="attivo" data-uid="${esc(x.id)}">Approva</button>`:`<button data-ua="sospeso" data-uid="${esc(x.id)}">Sospendi</button>`}${x.stato==="attesa"?` <button data-ua="rifiutato" data-uid="${esc(x.id)}">Rifiuta</button>`:` <button data-un="${esc(x.id)}">Nuovi numeri</button>`} <button data-udel="${esc(x.id)}">Elimina</button></span></div>`).join(""):`<p class="muted" style="padding:12px">Nessuna iscrizione.</p>`}
+    $("#amUtenti").innerHTML=u.utenti.length?u.utenti.map(x=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(x.nome)}<small>${esc(lab[x.stato]||x.stato)} · mail genitore ${esc(x.email)} · scansioni ${x.scansioni} su ${u.limite}</small></span><span class="r">${x.stato!=="attivo"?`<button data-ua="attivo" data-uid="${esc(x.id)}">Approva</button>`:`<button data-ua="sospeso" data-uid="${esc(x.id)}">Sospendi</button>`}${x.stato==="attesa"?` <button data-ua="rifiutato" data-uid="${esc(x.id)}">Rifiuta</button>`:` <button data-un="${esc(x.id)}">Cambia codice</button>`} <button data-udel="${esc(x.id)}">Elimina</button></span></div>`).join(""):`<p class="muted" style="padding:12px">Nessuna iscrizione.</p>`}
   catch{$("#amUtenti").innerHTML=`<p class="muted" style="padding:12px">Console non disponibile.</p>`}}
-$("#amUtenti").onclick=async e=>{const dl=e.target.closest("[data-udel]");
-  if(dl){if(dl.dataset.ok!=="1"){dl.dataset.ok="1";dl.textContent="Tocca ancora: cancella account e raccolta";return}try{dl.disabled=true;await api("DELETE","/api/admin/utenti/"+encodeURIComponent(dl.dataset.udel));await renderAmici()}catch{dl.disabled=false}return}
+/* conferma prima delle azioni della console che non si annullano: elimina, sospendi, cambia codice */
+function sicuro(testo,si){return new Promise(ok=>{const m=$("#conferma");$("#cfTesto").textContent=testo;$("#cfSi").textContent=si;m.classList.add("on");
+  const fine=v=>{m.classList.remove("on");$("#cfSi").onclick=$("#cfNo").onclick=m.onclick=null;ok(v)};
+  $("#cfSi").onclick=()=>fine(true);$("#cfNo").onclick=()=>fine(false);m.onclick=e=>{if(e.target===m)fine(false)};$("#cfNo").focus()})}
+$("#amUtenti").onclick=async e=>{const nome=b=>b.closest(".it")?.querySelector("span")?.firstChild?.textContent||"questo amico";const dl=e.target.closest("[data-udel]");
+  if(dl){if(!await sicuro(`Vuoi eliminare ${nome(dl)}? Si cancellano per sempre il suo account e tutta la sua raccolta.`,"Sì, elimina"))return;try{dl.disabled=true;await api("DELETE","/api/admin/utenti/"+encodeURIComponent(dl.dataset.udel));await renderAmici()}catch{dl.disabled=false}return}
   const n=e.target.closest("[data-un]");
-  if(n){try{n.disabled=true;const r=await api("POST","/api/admin/utenti/"+encodeURIComponent(n.dataset.un)+"/numeri");n.outerHTML=`<b>Numeri nuovi: ${esc(r.numeri)}</b>`}catch{n.disabled=false}return}
+  if(n){if(!await sicuro(`Vuoi cambiare il codice di ${nome(n)}? Il codice vecchio smette subito di funzionare e dovrai dargli quello nuovo.`,"Sì, cambia codice"))return;try{n.disabled=true;const r=await api("POST","/api/admin/utenti/"+encodeURIComponent(n.dataset.un)+"/numeri");n.outerHTML=`<b>Codice nuovo: ${esc(r.numeri)}</b>`}catch{n.disabled=false}return}
   const b=e.target.closest("[data-ua]");if(!b)return;
+  if(b.dataset.ua==="sospeso"&&!await sicuro(`Vuoi sospendere ${nome(b)}? Non potrà più entrare finché non lo riattivi con Approva.`,"Sì, sospendi"))return;
   try{b.disabled=true;await api("PUT","/api/admin/utenti/"+encodeURIComponent(b.dataset.uid),{stato:b.dataset.ua});await renderAmici()}catch{b.disabled=false}};
 function render(){$("#totVal").textContent=eur(value(owned()));{const oo=owned(),n=Object.values(oo).reduce((a,x)=>a+Object.values(x).reduce((p,q)=>p+q,0),0),d=Object.keys(oo).length;const el=$("#totCarte");if(el)el.textContent=n?riep(n,d):""}renderDD();const v=document.querySelector(".view.on").id;
   if(v==="v-amic")renderAmici();if(v==="v-racc")renderRacc();if(v==="v-manc")renderManc();if(v==="v-scam")renderScam();if(v==="v-cont")renderCont()}

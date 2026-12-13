@@ -31,7 +31,7 @@ async function init() {
   await pool.query(`create table if not exists dadecidere (id text primary key, owner text not null, data jsonb not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists immagini (id text primary key, im text, creato timestamptz default now())`);
   // a ogni avvio si riprovano le carte rimaste senza immagine: le fonti nuove aggiunte al codice valgono subito
-  await pool.query(`delete from immagini where im is null`);
+  await pool.query(`delete from immagini`);
   await pool.query(`create table if not exists prezzi (id text primary key, data jsonb, creato timestamptz default now())`);
   await pool.query(`create table if not exists importazioni (nome text primary key, esito jsonb, creato timestamptz default now())`);
   await importa();
@@ -368,7 +368,11 @@ app.get("/api/immagine/:id", auth, async (req, res) => {
   const m = /^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\.(.+)$/.exec(id), lang = m ? m[1] : "it", tid = m ? m[2] : id;
   let im = null;
   for (const l of [...new Set([lang, "en", "ja", "it"])]) {
-    try { const d = await tcg(l + "/cards/" + encodeURIComponent(tid)); if (d && d.image) { im = String(d.image).replace("https://assets.tcgdex.net/", ""); break; } } catch {}
+    try {
+      const d = await tcg(l + "/cards/" + encodeURIComponent(tid));
+      // TCGdex a volte indica un'immagine che non esiste: si controlla che il file ci sia davvero
+      if (d && d.image && (await fetch(d.image + "/low.webp", { method: "HEAD" })).ok) { im = String(d.image).replace("https://assets.tcgdex.net/", ""); break; }
+    } catch {}
   }
   // seconda fonte: archivio immagini di Limitless (carte inglesi), con il codice inglese del set
   if (!im && !m) {
