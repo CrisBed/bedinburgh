@@ -22,7 +22,8 @@ button,input,select{font:inherit;font-size:16px;color:inherit}
 .am-nomi,.am-filtri{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .am-nomi button[aria-pressed=true],.am-filtri button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .am-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:10px 0}
-.am-carta{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:4px;min-height:0;font-size:12px;text-align:left;line-height:1.25}
+.am-carta{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px 8px 10px;min-height:0;font-size:12px;text-align:left;line-height:1.25;overflow:hidden}
+.view button.am-carta{border-radius:16px!important}
 .am-carta img,.am-carta .ph{width:100%;aspect-ratio:63/88;border-radius:6px;object-fit:cover}
 .am-carta small{color:var(--mute)}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
@@ -250,7 +251,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-13b";
+const VER="2026-12-13c";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -665,7 +666,7 @@ function amOrd(a,b){const x=BY[a.card||a],y=BY[b.card||b];const sa=x?setName(x.s
 function amVista(){const box=$("#amAlbum");if(!box)return;const a=AMICI[AM_SEL];if(!a){box.innerHTML="";return}
   const o=owned(),mie=Object.keys(o).filter(id=>amTot(o[id])>=2),sua=new Set((a.raccolta||[]).map(x=>x.card));
   const R=(a.raccolta||[]).slice().sort(amOrd);
-  const F={tutte:["Tutta la raccolta",R.map(x=>[x.card,x.q>1?x.q+" copie":"1 copia"])],
+  const F={tutte:["Tutta la raccolta",R.map(x=>[x.card,x.q>1?x.q+" carte, "+dop(x.q-1):"1 carta"])],
     doppie:["Doppie da scambiare",R.filter(x=>x.q>=2).map(x=>[x.card,dop(x.q-1)])],
     cerca:["Carte che cerca",a.cerca.slice().sort(amOrd).map(x=>[x,o[x]?"tu ce l'hai":"cercata"])],
     dare:["Gli puoi dare tu",mie.filter(id=>!sua.has(id)).sort(amOrd).map(x=>[x,"tue "+dop(amTot(o[x])-1)])],
@@ -677,8 +678,8 @@ function amScheda(id,a){const c=BY[id],x=(a.raccolta||[]).find(y=>y.card===id),o
   const im=c?imgUrl(c,"high"):null,f=d=>d?new Date(d).toLocaleDateString("it-IT"):"";
   const b=$("#mBody");b.innerHTML=`<div class="hd">${im?`<img src="${esc(im)}" alt="${esc(c?dn(c):id)}" loading="lazy">`:`<div class="ph">immagine non disponibile</div>`}<div>
    <h2>${esc(c?dn(c):id)}</h2>${c?`<div class="muted">${esc(setName(c.s))} · n. ${esc(num(c))}</div><div class="muted small" style="margin:6px 0">${esc([c.r,c.c,(c.ty||[]).join(", "),c.hp?"PV "+c.hp:"",c.il?"Illustratore "+c.il:""].filter(Boolean).join(" · "))}</div>`:""}</div></div>
-   <div class="note" style="margin:10px 0">${x?`<b>${esc(a.nome)} ne ha ${x.q===1?"1 copia":x.q+" copie"}</b>${x.q>1?", quindi "+dop(x.q-1):""}.<br><span class="small">Versioni: ${Object.entries(x.v).map(([v,q])=>esc(vn(v))+" "+q).join(" · ")}</span>${x.dal?`<br><span class="small">Inserita nell'app il ${esc(f(x.dal))}</span>`:""}`:`<b>${esc(a.nome)} la cerca</b> e non ce l'ha.`}</div>
-   <p class="small">${mie?`Tu ne hai ${mie===1?"1 copia":mie+" copie"}${mie>1?", quindi "+dop(mie-1)+" da poter scambiare":""}.`:"Tu non ce l'hai."}</p>
+   <div class="note" style="margin:10px 0">${x?`<b>${esc(a.nome)} ne ha ${x.q===1?"1 carta":x.q+" carte"}</b>${x.q>1?", quindi "+dop(x.q-1):""}.<br><span class="small">Versioni: ${Object.entries(x.v).map(([v,q])=>esc(vn(v))+" "+q).join(" · ")}</span>${x.dal?`<br><span class="small">Inserita nell'app il ${esc(f(x.dal))}</span>`:""}`:`<b>${esc(a.nome)} la cerca</b> e non ce l'ha.`}</div>
+   <p class="small">${mie?`Tu ne hai ${mie===1?"1 carta":mie+" carte"}${mie>1?", quindi "+dop(mie-1)+" da poter scambiare":""}.`:"Tu non ce l'hai."}</p>
    <div class="row" style="margin-top:10px"><button data-amclose style="margin-left:auto">Chiudi</button></div>`;
   b.querySelector("[data-amclose]").onclick=closeModal;$("#modal").classList.add("on")}
 $("#amList").addEventListener("click",e=>{const n=e.target.closest("[data-amn]"),f=e.target.closest("[data-amf]"),t=e.target.closest("[data-amc]");
