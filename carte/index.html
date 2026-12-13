@@ -85,7 +85,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
  <h2 style="margin:0 0 6px">Benvenuto nell'app dei collezionisti Pokémon</h2>
  <p style="margin:0">Scansioni le tue carte con il telefono, oppure dal computer caricando le foto. Vedi quanto valgono, quali ti mancano e quali doppie puoi scambiare con gli amici. L'ha creata Gabriel.</p>
 </div>
-<form id="login" class="note" hidden style="display:grid;gap:8px;max-width:440px">
+<form id="login" class="note" novalidate hidden style="display:grid;gap:8px;max-width:440px">
  <div data-lp="ami" style="display:grid;gap:6px"><b>Entra</b><label for="lmail" class="small">La tua mail, o quella di un genitore se sei minorenne</label><input id="lmail" type="email" autocomplete="username"><label for="lcod" class="small">I tuoi 4 numeri, la tua password</label><input id="lcod" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></div>
  <div data-lp="isc" hidden style="display:grid;gap:6px"><b>Iscriviti</b><label for="inome" class="small">Il tuo nome</label><input id="inome" maxlength="30" autocomplete="name"><label for="imail" class="small">La tua mail, o quella di un genitore se sei minorenne</label><input id="imail" type="email" autocomplete="email"><label for="icod" class="small">Scegli 4 numeri: sono la tua password per entrare</label><input id="icod" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><label class="small" style="display:flex;gap:8px;align-items:flex-start"><input id="icons" type="checkbox" style="width:auto;min-height:auto;margin-top:3px"> Ho almeno 14 anni, oppure un genitore mi ha dato il permesso di iscrivermi, e ho letto l'<a href="privacy.html" target="_blank">informativa sulla privacy</a>.</label><span class="muted small">L'iscrizione la approva l'amministratore. Per entrare userai la mail e i tuoi 4 numeri. Salviamo nome, mail, i numeri (protetti) e la tua raccolta. Leggi l'<a href="privacy.html" target="_blank">informativa sulla privacy</a>.</span></div>
  <div data-lp="adm" hidden style="display:grid;gap:6px"><b>Accesso amministratore</b><input type="text" name="username" value="amministratore" autocomplete="username" readonly aria-label="Utente" style="display:none"><label for="apw" class="small">Password dell'amministratore</label><input id="apw" type="password" autocomplete="current-password"></div>
@@ -266,7 +266,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-13i";
+const VER="2026-12-13j";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -747,7 +747,7 @@ async function loadMe(){try{ME=await api("GET","/api/me")}catch{ME=null}
   document.body.classList.toggle("admin",!!(ME&&ME.admin));if(ME&&ME.admin)show("amic");if(ME)caricaProposte()}
 function fuori(on){document.body.classList.toggle("fuori",on);$("#benvenuto").hidden=!on}
 function loginMode(m){LM=m;document.querySelectorAll("[data-lm]").forEach(b=>b.hidden=b.dataset.lm===m);
-  document.querySelectorAll("[data-lp]").forEach(p=>p.hidden=p.dataset.lp!==m);$("#loginBtn").textContent=m==="isc"?"Mandami l'iscrizione":"Entra";$("#loginMsg").textContent=""}
+  document.querySelectorAll("[data-lp]").forEach(p=>{p.hidden=p.dataset.lp!==m;p.querySelectorAll("input").forEach(i=>i.disabled=p.hidden)});$("#loginBtn").textContent=m==="isc"?"Mandami l'iscrizione":"Entra";$("#loginMsg").textContent=""}
 $("#dimenticati").onclick=e=>{e.preventDefault();$("#loginMsg").textContent="Chiedi a Gabriel o all'amministratore: ti danno un codice nuovo in un attimo."};
 document.querySelectorAll("[data-lm]").forEach(b=>b.onclick=e=>{e.preventDefault();loginMode(b.dataset.lm);$("#login").hidden=false});
 /* amici: scambi possibili e console di Gabriel */
@@ -829,6 +829,7 @@ function render(){$("#totVal").textContent=eur(value(owned()));{const oo=owned()
   $("#logout").onclick=esci;
   if(location.hash==="#iscriviti")LM="isc";if(location.hash==="#admin")LM="adm";if(location.hash==="#gabriel")LM="gab";
   loginMode(["isc","adm","gab"].includes(LM)?LM:"ami");
+  addEventListener("hashchange",()=>{const h={"#admin":"adm","#gabriel":"gab","#iscriviti":"isc"}[location.hash];if(h&&!TOKEN){loginMode(h);$("#login").hidden=false}});
   if(!TOKEN){fuori(true);$("#login").hidden=false;return}
   try{await carica();await loadMe()}catch(err){if(err.code!=="auth")$("#banner").innerHTML=`<div class="note">Il server non risponde: riprova tra poco.</div>`}
 })();
