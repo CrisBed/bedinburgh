@@ -174,7 +174,7 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 </section>
 
 <section class="view" id="v-amic">
-  <p>Gli scambi possibili con gli amici iscritti: cosa hanno doppio che a te manca, e cosa cercano che tu hai doppio.</p>
+  <p>Gli amici iscritti: la raccolta intera di ognuno e gli scambi possibili, cioè cosa hanno doppio che a te manca e cosa cercano che tu hai doppio.</p>
   <div id="amList"></div>
   <div id="amAdmin" hidden><h3 class="grp">Iscrizioni (solo Gabriel)</h3><div class="lst" id="amUtenti"></div></div>
   <div id="delBox" class="note" hidden style="margin-top:14px"><b>Cancella il mio account</b><p class="small">Cancella per sempre il tuo account e tutta la tua raccolta. Non si può tornare indietro. Scrivi i tuoi 4 numeri per confermare.</p><input id="delCod" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="I tuoi 4 numeri"><button id="delOk" style="margin-top:6px">Cancella tutto</button><span id="delMsg" class="small"></span></div>
@@ -244,7 +244,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-12b";
+const VER="2026-12-13a";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -652,13 +652,19 @@ document.querySelectorAll("[data-lm]").forEach(b=>b.onclick=e=>{e.preventDefault
 /* amici: scambi possibili e console di Gabriel */
 async function renderAmici(){const box=$("#amList"),o=owned();
   const nome=id=>BY[id]?`${BY[id].nm} · ${setName(BY[id].s)} ${BY[id].n}`:id;
+  // raccolta intera dell'amico, divisa per set e in ordine di numero
+  const racc=r=>{if(!r.length)return`<p class="muted small" style="margin-top:6px">Raccolta ancora vuota.</p>`;
+    const g={};for(const x of r){const s=BY[x.card]?setName(BY[x.card].s):"Altre carte";(g[s]=g[s]||[]).push(x)}
+    const num=x=>parseInt(BY[x.card]?.n)||9999,tot=r.reduce((a,x)=>a+x.q,0);
+    return`<details style="margin-top:8px"><summary class="small"><b>Tutta la raccolta</b> · ${r.length} carte, ${tot} copie</summary>${Object.keys(g).sort().map(s=>`<p class="small" style="margin:8px 0 2px"><b>${esc(s)}</b> · ${g[s].length}</p><ul class="small">${g[s].sort((a,b)=>num(a)-num(b)).map(x=>`<li>${esc(BY[x.card]?`${BY[x.card].nm} ${BY[x.card].n}`:x.card)}${x.q>1?" ("+x.q+" copie)":""}</li>`).join("")}</ul>`).join("")}</details>`};
   try{const j=await api("GET","/api/amici");
     const mieDoppie=new Set(Object.keys(o).filter(id=>Object.values(o[id]).reduce((a,b)=>a+b,0)>=2));
     box.innerHTML=j.amici.length?j.amici.map(a=>{
       const loro=a.doppi.filter(d=>!o[d.card]),miei=a.cerca.filter(c=>mieDoppie.has(c));
       return`<div class="note" style="margin:10px 0"><b>${esc(a.nome)}</b>
         <p class="small" style="margin:6px 0 2px">Ha doppie e a te mancano:</p>${loro.length?`<ul class="small">${loro.map(d=>`<li>${esc(nome(d.card))}${" ("+dop(d.q)+")"}</li>`).join("")}</ul>`:`<p class="muted small">Niente per ora.</p>`}
-        <p class="small" style="margin:6px 0 2px">Cerca e tu le hai doppie:</p>${miei.length?`<ul class="small">${miei.map(c=>`<li>${esc(nome(c))}</li>`).join("")}</ul>`:`<p class="muted small">Niente per ora.</p>`}</div>`}).join(""):`<p class="muted">Ancora nessun amico iscritto.</p>`}
+        <p class="small" style="margin:6px 0 2px">Cerca e tu le hai doppie:</p>${miei.length?`<ul class="small">${miei.map(c=>`<li>${esc(nome(c))}</li>`).join("")}</ul>`:`<p class="muted small">Niente per ora.</p>`}
+        ${racc(a.raccolta||[])}</div>`}).join(""):`<p class="muted">Ancora nessun amico iscritto.</p>`}
   catch{box.innerHTML=`<p class="muted">Non riesco a caricare gli amici: riprova.</p>`}
   const adm=$("#amAdmin");adm.hidden=!(ME&&ME.admin);if(adm.hidden)return;
   try{const u=await api("GET","/api/admin/utenti"),lab={attesa:"in attesa",attivo:"attivo",rifiutato:"rifiutato",sospeso:"sospeso"};

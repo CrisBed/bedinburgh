@@ -163,7 +163,7 @@ app.post("/api/login", async (req, res) => {
 });
 
 // iscrizione di un amico: resta in attesa finche Gabriel non la approva
-const PRIVACY_VER = "2026-12-07";
+const PRIVACY_VER = "2026-12-13";
 // cancella tutti i dati di un amico: raccolta, desideri, assegnazioni, carte da decidere e account
 async function cancellaUtente(id) {
   for (const t of ["movimenti", "desideri", "assegna", "dadecidere"]) await pool.query(`delete from ${t} where owner = $1`, [id]);
@@ -219,7 +219,7 @@ app.put("/api/admin/utenti/:id", auth, admin, async (req, res) => {
   res.json({ ok: true });
 });
 
-// scambi tra amici: per ogni altro collezionista attivo, i suoi doppioni e le carte che cerca
+// amici: per ogni altro collezionista attivo, la sua raccolta intera, i suoi doppioni e le carte che cerca
 async function scorte(owner) {
   const m = await pool.query("select data from movimenti where owner = $1", [owner]), st = {};
   for (const r of m.rows) { const d = r.data; if (!d.card) continue; st[d.card] = (st[d.card] || 0) + (d.t === "entrata" ? 1 : -1) * (d.q || 1); }
@@ -231,7 +231,8 @@ app.get("/api/amici", auth, async (req, res) => {
   const out = [];
   for (const a of tutti) {
     const st = await scorte(a.id), w = await pool.query("select card from desideri where owner = $1", [a.id]);
-    out.push({ nome: a.nome, doppi: Object.entries(st).filter(([, q]) => q >= 2).map(([card, q]) => ({ card, q: q - 1 })), cerca: w.rows.map(r => r.card).filter(c => !(st[c] > 0)) });
+    // dal 13/12/2026 ognuno vede la raccolta intera degli altri: solo carte e copie, mai euro, spese o note
+    out.push({ nome: a.nome, raccolta: Object.entries(st).filter(([, q]) => q > 0).map(([card, q]) => ({ card, q })), doppi: Object.entries(st).filter(([, q]) => q >= 2).map(([card, q]) => ({ card, q: q - 1 })), cerca: w.rows.map(r => r.card).filter(c => !(st[c] > 0)) });
   }
   res.json({ amici: out });
 });
