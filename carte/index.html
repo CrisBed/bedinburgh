@@ -251,7 +251,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-13c";
+const VER="2026-12-13d";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -283,7 +283,7 @@ function variantiExtra(d){const out=[],seen={};for(const x of d.variants_detaile
     const cm=(x.pricing||{}).cardmarket||{},pr=cm["trend-holo"]||cm["avg7-holo"]||cm.trend||cm.avg30||cm.low||0;out.push([k,String(x.foil).slice(0,30),pr||0])}return out}
 const CODES={PFL:"me02",ASC:"me02.5",MEG:"me01",PBL:"me05",DLR:"me06",POR:"me03",CRI:"me04"};
 
-function imgUrl(c,size){return c&&c.im&&/^[a-z]{2}(-[a-z]{2})?\/[A-Za-z0-9.\/-]+$/.test(c.im)?"https://assets.tcgdex.net/"+c.im+"/"+size+".webp":null}
+function imgUrl(c,size){if(c&&/^lim:tpci\/[A-Za-z0-9]+\/[A-Za-z0-9_]+\.png$/.test(c.im||""))return"https://limitlesstcg.nyc3.digitaloceanspaces.com/"+c.im.slice(4);return c&&c.im&&/^[a-z]{2}(-[a-z]{2})?\/[A-Za-z0-9.\/-]+$/.test(c.im)?"https://assets.tcgdex.net/"+c.im+"/"+size+".webp":null}
 /* parole chiare: "carte" sono tutte quelle che hai, "doppie" solo quelle in più */
 function dop(n){return n+(n===1?" doppia":" doppie")}
 function conta(q){return q===1?"1 carta":"1 + "+dop(q-1)}
@@ -661,7 +661,7 @@ let AMICI=[],AM_SEL=null,AM_F="tutte";
 /* album degli amici: elenco dei nomi, poi la collezione di quello scelto con cinque modi di guardarla */
 function amTot(o){return Object.values(o).reduce((a,b)=>a+b,0)}
 function amTile(id,sotto,i){const c=BY[id],im=c?imgUrl(c,"low"):null;
-  return`<button class="am-carta" data-amc="${esc(id)}" data-ami="${i}">${im?`<img src="${esc(im)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=ph>?</div>'">`:`<div class="ph">?</div>`}<span>${esc(c?dn(c):id)}</span><small>${esc(sotto)}</small></button>`}
+  return`<button class="am-carta" data-amc="${esc(id)}" data-ami="${i}">${im?`<img src="${esc(im)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=ph>?</div>'">`:`<div class="ph" data-fb="${esc(id)}">?</div>`}<span>${esc(c?dn(c):id)}</span><small>${esc(sotto)}</small></button>`}
 function amOrd(a,b){const x=BY[a.card||a],y=BY[b.card||b];const sa=x?setName(x.s):"~",sb=y?setName(y.s):"~";return sa<sb?-1:sa>sb?1:(parseInt(x?.n)||9999)-(parseInt(y?.n)||9999)}
 function amVista(){const box=$("#amAlbum");if(!box)return;const a=AMICI[AM_SEL];if(!a){box.innerHTML="";return}
   const o=owned(),mie=Object.keys(o).filter(id=>amTot(o[id])>=2),sua=new Set((a.raccolta||[]).map(x=>x.card));
@@ -673,14 +673,20 @@ function amVista(){const box=$("#amAlbum");if(!box)return;const a=AMICI[AM_SEL];
     prendere:["Ti può dare lui",R.filter(x=>x.q>=2&&!o[x.card]).map(x=>[x.card,dop(x.q-1)])]};
   const L=F[AM_F][1];
   box.innerHTML=`<h3 class="grp">L'album di ${esc(a.nome)}</h3><div class="am-filtri" role="group" aria-label="Cosa vuoi vedere">${Object.entries(F).map(([k,v])=>`<button data-amf="${k}" aria-pressed="${k===AM_F}">${v[0]} (${v[1].length})</button>`).join("")}</div>
-   ${L.length?`<div class="am-griglia">${L.map(([id,t])=>amTile(id,t,AM_SEL)).join("")}</div>`:`<p class="muted">Niente per ora.</p>`}`}
+   ${L.length?`<div class="am-griglia">${L.map(([id,t])=>amTile(id,t,AM_SEL)).join("")}</div>`:`<p class="muted">Niente per ora.</p>`}`;amImg(box)}
+/* carte senza immagine nel catalogo: il server la cerca su TCGdex in altre lingue e la ricorda */
+const AM_IM={};
+async function amFind(id){if(!(id in AM_IM))AM_IM[id]=api("GET","/api/immagine/"+encodeURIComponent(id)).then(j=>j.im||null).catch(()=>null);return AM_IM[id]}
+function amImg(root){root.querySelectorAll("[data-fb]").forEach(async el=>{const im=await amFind(el.dataset.fb),u=imgUrl({im},el.dataset.big?"high":"low");
+  if(u&&el.isConnected){const c=BY[el.dataset.fb];if(c&&!c.im)c.im=im;el.outerHTML=`<img src="${esc(u)}" alt="" loading="lazy">`}})}
 function amScheda(id,a){const c=BY[id],x=(a.raccolta||[]).find(y=>y.card===id),o=owned()[id]||{},mie=amTot(o);
   const im=c?imgUrl(c,"high"):null,f=d=>d?new Date(d).toLocaleDateString("it-IT"):"";
-  const b=$("#mBody");b.innerHTML=`<div class="hd">${im?`<img src="${esc(im)}" alt="${esc(c?dn(c):id)}" loading="lazy">`:`<div class="ph">immagine non disponibile</div>`}<div>
+  const b=$("#mBody");b.innerHTML=`<div class="hd">${im?`<img src="${esc(im)}" alt="${esc(c?dn(c):id)}" loading="lazy">`:`<div class="ph" data-fb="${esc(id)}" data-big="1">immagine non disponibile</div>`}<div>
    <h2>${esc(c?dn(c):id)}</h2>${c?`<div class="muted">${esc(setName(c.s))} · n. ${esc(num(c))}</div><div class="muted small" style="margin:6px 0">${esc([c.r,c.c,(c.ty||[]).join(", "),c.hp?"PV "+c.hp:"",c.il?"Illustratore "+c.il:""].filter(Boolean).join(" · "))}</div>`:""}</div></div>
    <div class="note" style="margin:10px 0">${x?`<b>${esc(a.nome)} ne ha ${x.q===1?"1 carta":x.q+" carte"}</b>${x.q>1?", quindi "+dop(x.q-1):""}.<br><span class="small">Versioni: ${Object.entries(x.v).map(([v,q])=>esc(vn(v))+" "+q).join(" · ")}</span>${x.dal?`<br><span class="small">Inserita nell'app il ${esc(f(x.dal))}</span>`:""}`:`<b>${esc(a.nome)} la cerca</b> e non ce l'ha.`}</div>
    <p class="small">${mie?`Tu ne hai ${mie===1?"1 carta":mie+" carte"}${mie>1?", quindi "+dop(mie-1)+" da poter scambiare":""}.`:"Tu non ce l'hai."}</p>
-   <div class="row" style="margin-top:10px"><button data-amclose style="margin-left:auto">Chiudi</button></div>`;
+   ${c?`<p><a href="${cmLink(c)}" target="_blank" rel="noopener">Quanto vale questa carta? Guardalo su Cardmarket</a></p>`:""}
+   <div class="row" style="margin-top:10px"><button data-amclose style="margin-left:auto">Chiudi</button></div>`;amImg(b);
   b.querySelector("[data-amclose]").onclick=closeModal;$("#modal").classList.add("on")}
 $("#amList").addEventListener("click",e=>{const n=e.target.closest("[data-amn]"),f=e.target.closest("[data-amf]"),t=e.target.closest("[data-amc]");
   if(n){AM_SEL=Number(n.dataset.amn);AM_F="tutte";$("#amList").querySelectorAll("[data-amn]").forEach(b=>b.setAttribute("aria-pressed",b===n));amVista()}

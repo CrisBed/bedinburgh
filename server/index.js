@@ -29,6 +29,7 @@ async function init() {
       alter table ${t} drop constraint ${t}_pkey; alter table ${t} add primary key (owner, card);
     end if; end $$`);
   await pool.query(`create table if not exists dadecidere (id text primary key, owner text not null, data jsonb not null, creato timestamptz not null default now())`);
+  await pool.query(`create table if not exists immagini (id text primary key, im text, creato timestamptz default now())`);
   await pool.query(`create table if not exists importazioni (nome text primary key, esito jsonb, creato timestamptz default now())`);
   await importa();
 }
@@ -351,6 +352,33 @@ app.post("/api/carte", auth, async (req, res) => {
 // catalogo completo di un altro set, scaricato da TCGdex una volta e tenuto sul server
 const TCG = "https://api.tcgdex.net/v2/";
 async function tcg(path) { const r = await fetch(TCG + path); if (!r.ok) throw new Error("tcgdex " + r.status); return r.json(); }
+const LIM_URL = "https://limitlesstcg.nyc3.digitaloceanspaces.com/";
+const LIM = { mep: "MEP", svp: "SVP", cel25: "CEL", "swsh12.5": "CRZ", swshp: "SWSHP", me01: "MEG", me02: "PFL", "me02.5": "ASC", me03: "POR", me04: "CRI", me05: "PBL", me06: "DLR",
+  sv01: "SVI", sv02: "PAL", sv03: "OBF", "sv03.5": "MEW", sv04: "PAR", "sv04.5": "PAF", sv05: "TEF", sv06: "TWM", "sv06.5": "SFA", sv07: "SCR", sv08: "SSP", "sv08.5": "PRE", sv09: "JTG", sv10: "DRI", "sv10.5b": "BLK", "sv10.5w": "WHT" };
+// immagine di una carta che nel catalogo non ce l'ha: si cerca su TCGdex nella sua lingua, poi in inglese, giapponese e italiano.
+// Il risultato (anche "nessuna") resta salvato, cosi TCGdex si interroga una volta sola per carta.
+app.get("/api/immagine/:id", auth, async (req, res) => {
+  const id = String(req.params.id).slice(0, 80);
+  if (!/^[A-Za-z0-9.\-]+$/.test(id)) return res.status(400).json({ errore: "id non valido" });
+  const gia = await pool.query("select im from immagini where id = $1", [id]);
+  if (gia.rowCount) return res.json({ im: gia.rows[0].im });
+  const m = /^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\.(.+)$/.exec(id), lang = m ? m[1] : "it", tid = m ? m[2] : id;
+  let im = null;
+  for (const l of [...new Set([lang, "en", "ja", "it"])]) {
+    try { const d = await tcg(l + "/cards/" + encodeURIComponent(tid)); if (d && d.image) { im = String(d.image).replace("https://assets.tcgdex.net/", ""); break; } } catch {}
+  }
+  // seconda fonte: archivio immagini di Limitless (carte inglesi), con il codice inglese del set
+  if (!im && !m) {
+    const k = /^([a-z0-9.]+)-([A-Za-z]*)(\d+)$/.exec(tid), cod = k && LIM[k[1]];
+    if (cod) {
+      const path = `tpci/${cod}/${cod}_${k[2] ? k[2] + k[3] : String(Number(k[3])).padStart(3, "0")}_R_EN_LG.png`;
+      try { const r = await fetch(LIM_URL + path, { method: "HEAD" }); if (r.ok) im = "lim:" + path; } catch {}
+    }
+  }
+  if (!im) console.log("immagine mancante", id);
+  await pool.query("insert into immagini (id, im) values ($1, $2) on conflict (id) do nothing", [id, im]);
+  res.json({ im });
+});
 function conv(d, pre = "") {
   const cm = (d.pricing || {}).cardmarket || {}, v = d.variants || {};
   const c = { i: pre + d.id, s: pre + d.set.id, n: d.localId, nm: d.name, c: d.category, r: d.rarity, ext: 1 };
