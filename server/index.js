@@ -476,7 +476,7 @@ app.post("/api/carte", auth, async (req, res) => {
 const TCG = "https://api.tcgdex.net/v2/";
 async function tcg(path) { const r = await fetch(TCG + path); if (!r.ok) throw new Error("tcgdex " + r.status); return r.json(); }
 const LIM_URL = "https://limitlesstcg.nyc3.digitaloceanspaces.com/";
-const LIM = { mep: "MEP", svp: "SVP", cel25: "CEL", "swsh12.5": "CRZ", "swsh12.5gg": "CRZ", swshp: "SWSHP", me01: "MEG", me02: "PFL", "me02.5": "ASC", me03: "POR", me04: "CRI", me05: "PBL", me06: "DLR",
+const LIM = { mep: "MEP", svp: "SVP", smp: "SMP", "swsh4.5": "SHF", "swsh4.5sv": "SHF", swsh9: "BRS", swsh9tg: "BRS", swsh10: "ASR", swsh10tg: "ASR", swsh11: "LOR", swsh11tg: "LOR", swsh12: "SIT", swsh12tg: "SIT", cel25: "CEL", "swsh12.5": "CRZ", "swsh12.5gg": "CRZ", swshp: "SWSHP", me01: "MEG", me02: "PFL", "me02.5": "ASC", me03: "POR", me04: "CRI", me05: "PBL", me06: "DLR",
   sv01: "SVI", sv02: "PAL", sv03: "OBF", "sv03.5": "MEW", sv04: "PAR", "sv04.5": "PAF", sv05: "TEF", sv06: "TWM", "sv06.5": "SFA", sv07: "SCR", sv08: "SSP", "sv08.5": "PRE", sv09: "JTG", sv10: "DRI", "sv10.5b": "BLK", "sv10.5w": "WHT" };
 // immagine di una carta che nel catalogo non ce l'ha: si cerca su TCGdex nella sua lingua, poi in inglese, giapponese e italiano.
 // Il risultato (anche "nessuna") resta salvato, cosi TCGdex si interroga una volta sola per carta.
@@ -498,8 +498,12 @@ app.get("/api/immagine/:id", auth, async (req, res) => {
   if (!im && !m) {
     const k = /^([a-z0-9.]+)-([A-Za-z]*)(\d+)$/.exec(tid), cod = k && LIM[k[1]];
     if (cod) {
-      const path = `tpci/${cod}/${cod}_${k[2] ? k[2] + k[3] : String(Number(k[3])).padStart(3, "0")}_R_EN_LG.png`;
-      try { const r = await fetch(LIM_URL + path, { method: "HEAD" }); if (r.ok) im = "lim:" + path; } catch {}
+      // Limitless numera in modi diversi secondo il set: si provano le forme possibili
+      const n = String(Number(k[3])), forme = k[2] ? [k[2] + k[3], k[2] + n, n.padStart(3, "0"), n] : [n.padStart(3, "0"), n];
+      for (const f of [...new Set(forme)]) {
+        const path = `tpci/${cod}/${cod}_${f}_R_EN_LG.png`;
+        try { const r = await fetch(LIM_URL + path, { method: "HEAD" }); if (r.ok) { im = "lim:" + path; break; } } catch {}
+      }
     }
   }
   if (!im) console.log("immagine mancante", id);
