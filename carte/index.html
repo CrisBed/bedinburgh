@@ -266,7 +266,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-13h";
+const VER="2026-12-13i";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -827,8 +827,8 @@ function render(){$("#totVal").textContent=eur(value(owned()));{const oo=owned()
       TOKEN=j.token;try{localStorage.setItem("carte-token",TOKEN)}catch{};["#pw","#lcod","#apw"].forEach(x=>$(x).value="");$("#login").hidden=true;fuori(false);m.textContent="";await carica();await loadMe()}
     catch(err){m.textContent=err.msg||"Server non raggiungibile."}};
   $("#logout").onclick=esci;
-  if(location.hash==="#iscriviti")LM="isc";
-  loginMode(LM==="isc"?"isc":"ami");
+  if(location.hash==="#iscriviti")LM="isc";if(location.hash==="#admin")LM="adm";if(location.hash==="#gabriel")LM="gab";
+  loginMode(["isc","adm","gab"].includes(LM)?LM:"ami");
   if(!TOKEN){fuori(true);$("#login").hidden=false;return}
   try{await carica();await loadMe()}catch(err){if(err.code!=="auth")$("#banner").innerHTML=`<div class="note">Il server non risponde: riprova tra poco.</div>`}
 })();
