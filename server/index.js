@@ -191,7 +191,7 @@ app.post("/api/login", async (req, res) => {
 });
 
 // iscrizione di un amico: resta in attesa finche Gabriel non la approva
-const PRIVACY_VER = "2026-12-13c";
+const PRIVACY_VER = "2026-12-13d";
 // cancella tutti i dati di un amico: raccolta, desideri, assegnazioni, carte da decidere e account
 async function cancellaUtente(id) {
   for (const t of ["movimenti", "desideri", "assegna", "dadecidere"]) await pool.query(`delete from ${t} where owner = $1`, [id]);
@@ -282,14 +282,19 @@ async function album(owner) {
   const m = await pool.query("select data, creato from movimenti where owner = $1 order by creato", [owner]), c = {};
   for (const r of m.rows) {
     const d = r.data; if (!d.card) continue;
-    const x = c[d.card] = c[d.card] || { v: {}, dal: null }, k = d.v || "N";
-    x.v[k] = (x.v[k] || 0) + (d.t === "entrata" ? 1 : -1) * (d.q || 1);
+    const x = c[d.card] = c[d.card] || { v: {}, dal: null, f: {} }, k = d.v || "N", n = d.q || 1;
+    x.v[k] = (x.v[k] || 0) + (d.t === "entrata" ? 1 : -1) * n;
+    // condizione: coda per versione, chi esce toglie per prime le carte inserite prima
+    const f = x.f[k] = x.f[k] || [];
+    if (d.t === "entrata") { for (let i = 0; i < n; i++) f.push(COND.includes(d.cs) ? d.cs : ""); }
+    else f.splice(0, n);
     if (d.t === "entrata" && !x.dal) x.dal = r.creato;
   }
   const out = [];
   for (const [card, x] of Object.entries(c)) {
     const v = Object.fromEntries(Object.entries(x.v).filter(([, q]) => q > 0)), q = Object.values(v).reduce((a, b) => a + b, 0);
-    if (q > 0) out.push({ card, q, v, dal: x.dal });
+    const cs = {}; for (const k in v) for (const z of (x.f[k] || []).slice(-v[k])) cs[z || "-"] = (cs[z || "-"] || 0) + 1;
+    if (q > 0) out.push({ card, q, v, dal: x.dal, cs });
   }
   return out;
 }
@@ -454,6 +459,8 @@ app.get("/api/pubblica", async (req, res) => {
   } catch (err) { console.error("pubblica", err.message); res.status(500).json({ errore: "non disponibile" }); }
 });
 
+// condizione della carta: Perfetta, Ottima, Buona, Rovinata, Molto rovinata (decisione del 13/12/2026)
+const COND = ["NM", "EX", "GD", "PL", "PO"];
 const str = (v, n) => typeof v === "string" ? v.slice(0, n) : undefined;
 function pulisci(b) {
   const t = ["entrata", "uscita", "spesa", "incasso"].includes(b?.t) ? b.t : null;
@@ -466,6 +473,7 @@ function pulisci(b) {
     const q = Number(b.q); m.q = Number.isInteger(q) && q >= 1 && q <= 99 ? q : 1;
     m.o = ["Busta", "Acquisto", "Scambio", "Regalo", "Trovata", "Vendita", "Correzione"].includes(b.o) ? b.o : "Busta";
   }
+  if (t === "entrata" && COND.includes(b.cs)) m.cs = b.cs;
   if (b.note) m.note = str(b.note, 120);
   if (typeof b.foto === "string" && b.foto.startsWith("data:image/jpeg;base64,") && b.foto.length < 80000) m.foto = b.foto;
   return m;
@@ -526,6 +534,33 @@ async function tcg(path) { const r = await fetch(TCG + path); if (!r.ok) throw n
 const LIM_URL = "https://limitlesstcg.nyc3.digitaloceanspaces.com/";
 const LIM = { mep: "MEP", svp: "SVP", smp: "SMP", "swsh4.5": "SHF", "swsh4.5sv": "SHF", swsh9: "BRS", swsh9tg: "BRS", swsh10: "ASR", swsh10tg: "ASR", swsh11: "LOR", swsh11tg: "LOR", swsh12: "SIT", swsh12tg: "SIT", cel25: "CEL", "swsh12.5": "CRZ", "swsh12.5gg": "CRZ", swshp: "SWSHP", me01: "MEG", me02: "PFL", "me02.5": "ASC", me03: "POR", me04: "CRI", me05: "PBL", me06: "DLR",
   sv01: "SVI", sv02: "PAL", sv03: "OBF", "sv03.5": "MEW", sv04: "PAR", "sv04.5": "PAF", sv05: "TEF", sv06: "TWM", "sv06.5": "SFA", sv07: "SCR", sv08: "SSP", "sv08.5": "PRE", sv09: "JTG", sv10: "DRI", "sv10.5b": "BLK", "sv10.5w": "WHT" };
+// serie e logo dei set, per la pagina Set: da TCGdex, tenuti in memoria. Dati pubblici, niente dati personali.
+const SETINFO = new Map();
+async function infoSet(id) {
+  if (SETINFO.has(id)) return SETINFO.get(id);
+  const pm = /^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\.(.+)$/.exec(id), sid = pm ? pm[2] : id, langs = pm ? [pm[1], "en"] : ["it", "en"];
+  const out = { serie: null, serieNome: null, logo: null, uscita: null };
+  for (const l of langs) {
+    try {
+      const st = await tcg(l + "/sets/" + encodeURIComponent(sid));
+      if (!out.serie && st.serie) { out.serie = st.serie.id; out.serieNome = st.serie.name; }
+      if (!out.uscita && st.releaseDate) out.uscita = st.releaseDate;
+      if (!out.logo && st.logo) out.logo = st.logo + ".png";
+    } catch {}
+    if (out.serie && out.logo) break;
+  }
+  if (pm) { const LG = { ja: "giapponesi", ko: "coreani", "zh-tw": "cinesi", "zh-cn": "cinesi", fr: "francesi", de: "tedeschi", es: "spagnoli", pt: "portoghesi" }; out.serie = "lingua-" + pm[1].slice(0, 2); out.serieNome = "Set " + LG[pm[1]]; }
+  SETINFO.set(id, out); setTimeout(() => SETINFO.delete(id), 24 * 3600e3).unref?.();
+  return out;
+}
+app.get("/api/setinfo", async (req, res) => {
+  if (limit("si:" + ip(req), 60, 60e3)) return res.status(429).json({ errore: "troppe richieste" });
+  const ids = String(req.query.ids || "").split(",").map(x => x.trim()).filter(x => /^[A-Za-z0-9.\-]{1,40}$/.test(x)).slice(0, 80);
+  const out = {};
+  for (let i = 0; i < ids.length; i += 8) await Promise.all(ids.slice(i, i + 8).map(async id => { out[id] = await infoSet(id); }));
+  res.set("Cache-Control", "public, max-age=3600");
+  res.json(out);
+});
 // immagine di una carta che nel catalogo non ce l'ha: si cerca su TCGdex nella sua lingua, poi in inglese, giapponese e italiano.
 // Il risultato (anche "nessuna") resta salvato, cosi TCGdex si interroga una volta sola per carta.
 app.get("/api/immagine/:id", auth, async (req, res) => {
