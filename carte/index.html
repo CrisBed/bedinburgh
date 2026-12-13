@@ -191,6 +191,8 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
 .stile .lg img{max-height:64px;max-width:100%;object-fit:contain}
 .stile .lg b{font-family:'Bangers',sans-serif;font-weight:400;font-size:22px;text-align:center;letter-spacing:1px}
 .stile small{color:var(--mute)}
+.sfan{display:flex;justify-content:center;gap:4px}
+.sfan img{width:31%;aspect-ratio:63/88;border-radius:5px;object-fit:cover;box-shadow:0 2px 4px rgba(0,0,0,.25)}
 .stile .bar{height:10px;margin:2px 0 0}
 .sdh{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .sdh img{max-height:80px;max-width:220px;object-fit:contain}
@@ -307,7 +309,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-13l";
+const VER="2026-12-13m";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -643,14 +645,15 @@ $("#mList").onclick=async e=>{const id=e.target.closest("[data-w]")?.dataset.w;i
 
 /* pagina Set: set per serie con logo, data e completamento; dentro il set Tutte / Solo quelle che ho / Solo quelle che mi mancano */
 let SI={},SET_SEL=null,SET_MODE="tutte";const SI_ASK=new Set();
-try{SI=JSON.parse(localStorage.getItem("setinfo2")||"{}")||{}}catch{SI={}}
+try{SI=JSON.parse(localStorage.getItem("setinfo3")||"{}")||{}}catch{SI={}}
 async function caricaSI(ids){const l=ids.filter(id=>!SI[id]&&!SI_ASK.has(id));if(!l.length)return;l.forEach(id=>SI_ASK.add(id));
-  try{const r=await fetch(API+"/api/setinfo?ids="+l.map(encodeURIComponent).join(","));if(!r.ok)return;Object.assign(SI,await r.json());try{localStorage.setItem("setinfo2",JSON.stringify(SI))}catch{}
+  try{const r=await fetch(API+"/api/setinfo?ids="+l.map(encodeURIComponent).join(","));if(!r.ok)return;Object.assign(SI,await r.json());try{localStorage.setItem("setinfo3",JSON.stringify(SI))}catch{}
     if(document.querySelector(".view.on")?.id==="v-set")renderSet()}catch{}}
 function setStat(sid,o){const cards=CAT.filter(c=>setOf(c)===sid),have=cards.filter(c=>o[c.i]).length,s=SETS[sid]||{};return{cards,have,tot:Math.max(cards.length,s.total||0)}}
 const dataIt=d=>d?String(d).slice(0,10).split("-").reverse().join("/"):"";
 const setUscita=s=>s.releaseDate||SI[s.id]?.uscita||"";
 function logoHtml(s,cl){const u=SI[s.id]?.logo,nm=setName(s.id);return u&&/^https:\/\/assets\.tcgdex\.net\//.test(u)?`<img src="${esc(u)}" alt="${esc(nm)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.alt}))">`:`<b>${esc(nm)}</b>`}
+function vetrina(sid){return CAT.filter(c=>setOf(c)===sid&&imgUrl(c,"low")).sort((a,b)=>price(b)-price(a)).slice(0,3)}
 function nCarte(q){return q===1?"1 carta":q+" carte, "+dop(q-1)}
 function renderSet(){const o=owned();if(SET_SEL&&SETS[SET_SEL])return renderSetDett(o);SET_SEL=null;$("#setHome").hidden=false;$("#setDett").hidden=true;
   const mine=new Set(Object.keys(o).filter(id=>BY[id]).map(id=>setOf(BY[id])));
@@ -661,7 +664,7 @@ function renderSet(){const o=owned();if(SET_SEL&&SETS[SET_SEL])return renderSetD
   const ord=Object.entries(gr).sort((a,b)=>(a[0]==="~")-(b[0]==="~")||maxD(b[1]).localeCompare(maxD(a[1])));
   $("#setInfo").textContent=list.length===1?"1 set. Toccalo per vedere tutte le sue carte.":list.length+" set. Tocca un set per vedere tutte le sue carte.";
   $("#setGrid").innerHTML=ord.map(([,g])=>`<h3 class="serie">${esc(g.nome)}</h3><div class="stiles">${g.l.sort((a,b)=>setUscita(b).localeCompare(setUscita(a))).map(s=>{const st=setStat(s.id,o),pc=st.tot?Math.round(st.have/st.tot*100):0;
-    return`<button class="stile" data-sid="${esc(s.id)}"><div class="lg">${logoHtml(s)}</div>${SI[s.id]?.logo?`<span><b>${esc(setName(s.id))}</b></span>`:""}${setUscita(s)?`<small>Uscito il ${esc(dataIt(setUscita(s)))}</small>`:""}<small>Ne hai ${st.have} su ${st.tot} · ${pc}%</small><div class="bar"><i style="width:${pc}%"></i></div></button>`}).join("")}</div>`).join("")}
+    return`<button class="stile" data-sid="${esc(s.id)}"><div class="lg">${logoHtml(s)}</div>${(v=>v.length?`<div class="sfan">${v.map(c=>`<img src="${esc(imgUrl(c,"low"))}" alt="" loading="lazy" onerror="this.remove()">`).join("")}</div>`:"")(vetrina(s.id))}${SI[s.id]?.logo?`<span><b>${esc(setName(s.id))}</b></span>`:""}${setUscita(s)?`<small>Uscito il ${esc(dataIt(setUscita(s)))}</small>`:""}<small>Ne hai ${st.have} su ${st.tot} · ${pc}%</small><div class="bar"><i style="width:${pc}%"></i></div></button>`}).join("")}</div>`).join("")}
 function renderSetDett(o){const s=SETS[SET_SEL],st=setStat(SET_SEL,o),nn=c=>Number(String(c.n).replace(/\D/g,""))||0;$("#setHome").hidden=true;$("#setDett").hidden=false;
   const pc=st.tot?Math.round(st.have/st.tot*100):0;
   $("#sdHead").innerHTML=`${logoHtml(s)}<div><h2 style="margin:0">${esc(setName(s.id))}</h2>${setUscita(s)?`<div class="muted small">Uscito il ${esc(dataIt(setUscita(s)))}</div>`:""}<div><b>Ne hai ${st.have} su ${st.tot}</b> · ${pc}%</div></div>`;

@@ -549,6 +549,11 @@ async function infoSet(id) {
     } catch {}
     if (out.serie && out.logo) break;
   }
+  // alcuni set hanno il logo sul server delle immagini anche se il catalogo non lo dice (es. 30th)
+  if (!out.logo && out.serie && !pm) for (const l of ["it", "en"]) {
+    const u = `https://assets.tcgdex.net/${l}/${out.serie}/${sid}/logo.png`;
+    try { const r = await fetch(u, { method: "HEAD" }); if (r.ok) { out.logo = u; break; } } catch {}
+  }
   if (pm) { const LG = { ja: "giapponesi", ko: "coreani", "zh-tw": "cinesi", "zh-cn": "cinesi", fr: "francesi", de: "tedeschi", es: "spagnoli", pt: "portoghesi" }; out.serie = "lingua-" + pm[1].slice(0, 2); out.serieNome = "Set " + LG[pm[1]]; }
   SETINFO.set(id, out); setTimeout(() => SETINFO.delete(id), 24 * 3600e3).unref?.();
   return out;
