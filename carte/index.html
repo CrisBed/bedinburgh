@@ -310,7 +310,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-13o";
+const VER="2026-12-13p";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -654,7 +654,7 @@ function setStat(sid,o){const cards=CAT.filter(c=>setOf(c)===sid),have=cards.fil
 const dataIt=d=>d?String(d).slice(0,10).split("-").reverse().join("/"):"";
 const setUscita=s=>s.releaseDate||SI[s.id]?.uscita||"";
 function logoHtml(s,cl){const u=SI[s.id]?.logo,nm=setName(s.id);return u&&/^https:\/\/assets\.tcgdex\.net\//.test(u)?`<img src="${esc(u)}" alt="${esc(nm)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.alt}))">`:`<b>${esc(nm)}</b>`}
-function vetrina(sid){return CAT.filter(c=>setOf(c)===sid).sort((a,b)=>(!!imgUrl(b,"low")-!!imgUrl(a,"low"))||price(b)-price(a)).slice(0,3)}
+function vetrina(sid){return CAT.filter(c=>setOf(c)===sid).sort((a,b)=>(!!imgUrl(b,"low")-!!imgUrl(a,"low"))||(/^\d+$/.test(b.n)-/^\d+$/.test(a.n))||price(b)-price(a)).slice(0,3)}
 function nCarte(q){return q===1?"1 carta":q+" carte, "+dop(q-1)}
 function renderSet(){const o=owned();if(SET_SEL&&SETS[SET_SEL])return renderSetDett(o);SET_SEL=null;$("#setHome").hidden=false;$("#setDett").hidden=true;
   const mine=new Set(Object.keys(o).filter(id=>BY[id]).map(id=>setOf(BY[id])));
