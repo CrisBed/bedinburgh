@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<script>
+if (location.protocol === "http:" && /^(www\.)?bedinburgh\.net$/.test(location.hostname)) {
+  location.replace("https://bedinburgh.net" + location.pathname + location.search + location.hash);
+}
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oltre la scuola</title>
+<meta name="robots" content="noindex">
+<script src="/scuola/accesso.js"></script>
+<meta name="description" content="Sette mini lezioni oltre la scuola: soldi, come impariamo, decisioni, rimandare, epigenetica, cervello che cambia, geopolitica.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/scuola/scuola.css">
+<style>
+.extra-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;margin:18px 0}
+.extra-grid button{font-family:Bangers,sans-serif;font-size:28px;font-weight:400;text-align:left;padding:16px 18px;border-radius:16px;box-shadow:var(--ombra);min-height:96px;display:flex;flex-direction:column;gap:4px}
+.extra-grid button small{font:400 16px "Atkinson Hyperlegible",sans-serif;color:#444}
+.extra-grid button.fatta::after{content:"fatta ✓";font:700 15px "Atkinson Hyperlegible",sans-serif;color:var(--verde)}
+#lezione[hidden]{display:none}
+.schermo{font-size:20px;min-height:7em}
+.nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.punti{font-weight:700;color:#555}
+.fonte{font-size:15px;color:#444}
+</style>
+</head>
+<body>
+<div class="top"><a href="/">BEDINBURGH</a><nav aria-label="Menu"><a href="/scuola/">Scuola</a><a href="/carte/">Carte</a></nav></div>
+<header class="hero"><div class="wrap">
+<p class="kicker"><a href="/scuola/">Scuola</a> · Oltre la scuola</p>
+<h1>Oltre la <span>scuola</span></h1>
+<p>Sette cose che a scuola non si fanno ma servono nella vita. Ognuna dura cinque minuti: qualche schermata e tre domande. Scegli tu da dove partire.</p>
+</div></header>
+<main class="wrap">
+<div class="extra-grid" id="argomenti"></div>
+<section id="lezione" class="card" hidden aria-live="polite"></section>
+</main>
+<footer class="piede"><a href="/scuola/">Torna alla scuola</a> · <a href="/">Bedinburgh</a></footer>
+<script src="/scuola/extra/lezioni.js"></script>
+</body>
+</html>
