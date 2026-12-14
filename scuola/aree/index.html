@@ -1,11 +1,18 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+<script>
+if (location.protocol === "http:" && /^(www\.)?bedinburgh\.net$/.test(location.hostname)) {
+  location.replace("https://bedinburgh.net" + location.pathname + location.search + location.hash);
+}
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Missione aree</title>
+<meta name="robots" content="noindex">
+<script src="/scuola/accesso.js"></script>
+
 <meta name="claude:search" content="Lezione interattiva di geometria per la seconda media sulle aree di rettangolo, quadrato e parallelogramma. Si studia la teoria a schede, si fanno i problemi passo passo con aiuti, si ripassano quadrati e cubi con un quiz e si chiude con lo zaino da preparare. Stile a missione, nero, bianco e rosa.">
-<link rel="canonical" href="https://bedinburgh.net/scuola/aree/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -145,7 +152,7 @@ input,select{min-height:44px;padding:8px 12px;border-radius:10px;border:2px soli
 </style>
 <section id="ripasso"><div class="wrap">
 <h2>4. Ripasso: quadrati e cubi</h2>
-<p>Servono per la radice quadrata (lato del quadrato) e per l'interrogazione di aritmetica: <b>quadrati da 1 a 15, cubi da 1 a 5</b>.</p>
+<p>Servono per la radice quadrata (lato del quadrato) e per l'interrogazione di aritmetica: <b>quadrati da 1 a 15, cubi da 1 a 5</b>. Ricorda: tu sei il primo del prossimo giro.</p>
 <div class="flash">
 <div class="card">
 <p class="mut" style="margin:0">Quanto fa?</p>
@@ -187,7 +194,8 @@ input,select{min-height:44px;padding:8px 12px;border-radius:10px;border:2px soli
 <h2>6. Lo zaino per domani</h2>
 <ul class="zaino" id="zl"></ul>
 <div class="papa">
-<p style="margin:0">Tempo giusto: circa 40 minuti. Teoria 10, scala dei m² 5, problemi 15, ripasso e prova 10. Se ti blocchi su un calcolo, apri prima l'aiuto: con calma ci arrivi.</p>
+<p style="margin:0 0 6px"><b>Per papà.</b> Circa 40 minuti: teoria 10, macchinetta 5, problemi 15, ripasso e prova 10. Se Gabriel si blocca su un calcolo, fategli aprire l'aiuto prima di dargli la risposta: il blocco viene dalla fretta, non dal non sapere.</p>
+<p style="margin:0 0 6px">Fonti: registrazione della lezione dell'11/12 (compiti dettati a 3:15) e scansioni del libro su Drive, pagine G2 a G45. I compiti delle altre materie sono nel registro dei compiti.</p>
 </div>
 <p style="margin-top:18px"><a href="/scuola/" style="color:var(--pinkt);font-weight:700">← Torna alla scuola di Bedinburgh</a></p>
 </div></section>

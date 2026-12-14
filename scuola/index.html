@@ -1,12 +1,19 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+<script>
+if (location.protocol === "http:" && /^(www\.)?bedinburgh\.net$/.test(location.hostname)) {
+  location.replace("https://bedinburgh.net" + location.pathname + location.search + location.hash);
+}
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scuola di Bedinburgh</title>
+<meta name="robots" content="noindex">
+<script src="/scuola/accesso.js"></script>
+
 <meta name="claude:search" content="Sezione scuola del sito Bedinburgh: una pagina a fumetto che raccoglie gli allenamenti di studio di seconda media, la lezione interattiva sulle aree e l'allenatore di tabelline, quadrati e cubi. Si sceglie una scheda e si parte.">
 <meta name="description" content="La scuola di Bedinburgh: lezioni interattive e allenatori per la seconda media. Aree di rettangolo, quadrato e parallelogramma, tabelline, quadrati e cubi.">
-<link rel="canonical" href="https://bedinburgh.net/scuola/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -62,7 +69,7 @@ a{color:inherit}
 <p>Area e perimetro, metri quadrati, rettangolo, quadrato e parallelogramma. Teoria in 6 schede, problemi 138, 152 e 153 passo passo, prova finale e zaino per domani.</p>
 <span class="vai">Parti!</span>
 </a>
-<a class="sch az" href="/allenatore/">
+<a class="sch az" href="/scuola/allenatore/">
 <span class="tag">Aritmetica</span>
 <h2>Allenatore potenze e tabelline</h2>
 <p>Tabelline, quadrati e cubi come in un'interrogazione: domande a tempo, gli errori tornano più spesso finché non li sai a memoria.</p>
