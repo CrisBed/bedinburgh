@@ -1,0 +1,12 @@
+exclude:
+  - server
+  - tests
+  - MEMORY.md
+  - PRD.md
+  - TODO.md
+  - README.md
+  - node_modules
+  - package.json
+  - package-lock.json
+  - .env
+  - .gitignore

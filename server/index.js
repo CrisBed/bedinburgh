@@ -1,5 +1,7 @@
 // API dell'app Carte di Gabriel (bedinburgh.net/carte). Railway, progetto CARTE-GABRIEL.
-// Variabili: DATABASE_URL, APP_PASSWORD, ANTHROPIC_API_KEY, MODEL, ALLOWED_ORIGINS, PORT.
+// Configurazione obbligatoria lato server. Nessun valore di riserva per gli accessi.
+import { isIP } from "node:net";
+import { promisify } from "node:util";
 import express from "express";
 import pg from "pg";
 import crypto from "crypto";
@@ -7,38 +9,41 @@ import crypto from "crypto";
 const PORT = Number(process.env.PORT || 8080);
 const ORIGINS = (process.env.ALLOWED_ORIGINS || "https://bedinburgh.net,https://www.bedinburgh.net").split(",").map(s => s.trim());
 const MODEL = process.env.MODEL || "claude-sonnet-5-5";
-const PASS = process.env.APP_PASSWORD || "";
-const SECRET = crypto.createHash("sha256").update("carte|" + PASS + "|" + (process.env.DATABASE_URL || "")).digest();
-const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const required = (name, pattern) => {
+  const value = process.env[name];
+  if (!value || !value.trim() || (pattern && !pattern.test(value))) throw new Error("Configurazione non valida: " + name);
+  return value;
+};
+const emailFormat = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const hashFormat = /^[a-f0-9]{32}:[a-f0-9]{64}$/;
+const ADMIN_EMAIL = required("ADMIN_EMAIL", emailFormat).toLowerCase();
+const GABRIEL_EMAIL = required("GABRIEL_EMAIL", emailFormat).toLowerCase();
+const ADMIN_HASH = required("ADMIN_HASH", hashFormat);
+const GABRIEL_HASH = required("GABRIEL_HASH", hashFormat);
+if (ADMIN_EMAIL === GABRIEL_EMAIL || ADMIN_HASH === GABRIEL_HASH) throw new Error("Utenze non distinte");
+const SESSION_SECRET = Buffer.from(required("SESSION_SECRET", /^[a-f0-9]{64}$/i), "hex");
+const dbUrl = required("DATABASE_URL");
+// Conserva gli identificativi della vetrina senza usare il sale per autenticarsi.
+const PUBLIC_SALT = crypto.createHash("sha256").update("carte|" + required("APP_PASSWORD") + "|" + dbUrl).digest();
+const pool = new pg.Pool({ connectionString: dbUrl });
 
-async function init() {
-  await pool.query(`create table if not exists movimenti (id text primary key, data jsonb not null, creato timestamptz not null default now())`);
-  await pool.query(`create table if not exists desideri (card text primary key, d text not null)`);
-  await pool.query(`create table if not exists assegna (card text primary key, set_id text not null)`);
+async function schema() {
+  await pool.query(`create table if not exists movimenti (id text primary key, owner text not null default 'gabriel', data jsonb not null, creato timestamptz not null default now())`);
+  await pool.query(`create table if not exists desideri (card text not null, d text not null, owner text not null default 'gabriel', primary key (owner, card))`);
+  await pool.query(`create table if not exists assegna (card text not null, set_id text not null, owner text not null default 'gabriel', primary key (owner, card))`);
   await pool.query(`create table if not exists set_extra (id text primary key, data jsonb not null, creato timestamptz default now())`);
   await pool.query(`create table if not exists carte (id text primary key, data jsonb not null, creato timestamptz default now())`);
   await pool.query(`create table if not exists utenti (id text primary key, nome text not null, codice text not null, email text not null, stato text not null default 'attesa', scansioni int not null default 0, creato timestamptz not null default now())`);
   await pool.query(`alter table utenti add column if not exists chiave text`);
   await pool.query(`alter table utenti add column if not exists consenso_at timestamptz`);
   await pool.query(`alter table utenti add column if not exists privacy_ver text`);
-  await pool.query(`drop index if exists utenti_chiave`);
-  // ogni dato personale ha un proprietario: i dati di prima sono di Gabriel
-  for (const t of ["movimenti", "desideri", "assegna"]) await pool.query(`alter table ${t} add column if not exists owner text not null default 'gabriel'`);
-  for (const t of ["desideri", "assegna"]) await pool.query(`do $$ begin
-    if (select count(*) from information_schema.key_column_usage where table_name='${t}' and constraint_name='${t}_pkey') = 1 then
-      alter table ${t} drop constraint ${t}_pkey; alter table ${t} add primary key (owner, card);
-    end if; end $$`);
   await pool.query(`create table if not exists dadecidere (id text primary key, owner text not null, data jsonb not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists immagini (id text primary key, im text, creato timestamptz default now())`);
-  // a ogni avvio si riprovano le carte rimaste senza immagine: le fonti nuove aggiunte al codice valgono subito
-  // si tengono le immagini trovate; si riprovano solo quelle non trovate, magari nel frattempo sono uscite
-  await pool.query(`delete from immagini where im is null`);
   await pool.query(`create table if not exists prezzi (id text primary key, data jsonb, creato timestamptz default now())`);
   await pool.query(`create table if not exists proposte (id text primary key, da text not null, a text not null, stato text not null default 'attesa', data jsonb not null, creato timestamptz not null default now(), aggiornato timestamptz not null default now())`);
   await pool.query(`create table if not exists suggerimenti (id text primary key, da text not null, testo text not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists richieste (id text primary key, email text not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists importazioni (nome text primary key, esito jsonb, creato timestamptz default now())`);
-  await importa();
 }
 
 // importazioni una tantum dai file seed-*.json: ogni file gira una volta sola.
@@ -89,12 +94,14 @@ async function importa() {
 
 const app = express();
 app.disable("x-powered-by");
-app.use(express.json({ limit: "8mb" }));
 app.use((req, res, next) => {
   const o = req.headers.origin;
-  if (o && ORIGINS.includes(o)) {
+  res.set("Cache-Control", "no-store");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.vary("Origin");
+  if (o && !ORIGINS.includes(o)) return res.status(403).json({ errore: "origine non consentita" });
+  if (o) {
     res.set("Access-Control-Allow-Origin", o);
-    res.set("Vary", "Origin");
     res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
     res.set("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
   }
@@ -102,93 +109,107 @@ app.use((req, res, next) => {
   next();
 });
 
-// limiti semplici per indirizzo
+app.use("/api/login", express.json({ limit: "4kb" }));
+app.use(express.json({ limit: "8mb" }));
+app.use((err, req, res, next) => {
+  res.status(err.status === 413 ? 413 : 400).json({ errore: "dati non validi" });
+});
+
+// Memoria limitata anche in caso di richieste ripetute. Le richieste bloccate non estendono il fermo.
 const hits = new Map();
 function limit(key, max, ms) {
-  const now = Date.now(), h = (hits.get(key) || []).filter(t => now - t < ms);
-  h.push(now); hits.set(key, h);
-  return h.length > max;
+  const now = Date.now(), previous = hits.get(key);
+  if (!previous && hits.size >= 10000) return true;
+  const times = previous ? previous.times.filter(t => t > now - ms) : [];
+  if (times.length >= max) return true;
+  times.push(now);
+  hits.set(key, { times, until: now + ms });
+  return false;
 }
-const ip = req => (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").toString().split(",")[0].trim();
+setInterval(() => {
+  const now = Date.now();
+  for (const [k,v] of hits) if (v.until <= now) hits.delete(k);
+}, 60000).unref();
+// Railway imposta X-Real-IP. Fuori da Railway conta solo l'indirizzo della connessione.
+function ip(req) {
+  const address = req.headers["x-real-ip"];
+  return process.env.RAILWAY_SERVICE_ID && isIP(address) ? address : req.socket.remoteAddress;
+}
 
-// token firmato, valido 180 giorni
-// token: "utente.scadenza.firma"; i token vecchi "scadenza.firma" sono di Gabriel
-const OWNER = "gabriel";
-// amministratore (Cristian): entra con la sua password, non ha una raccolta, approva le iscrizioni e vede tutto se serve.
-// Dal 13/12/2026 Gabriel e un collezionista come gli altri. Hash scrypt della password; si puo sostituire con ADMIN_HASH.
-const ADMIN = "admin";
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "pokemon@cristianbedin.it").toLowerCase();
-const GABRIEL_EMAIL = (process.env.GABRIEL_EMAIL || "gabri.bedin@gmail.com").toLowerCase();
-const GABRIEL_HASH = process.env.GABRIEL_HASH || "aca7e7783e324eb7423c83a07bac0759:0c692aa4d550ac16874cf62643d05267ed14138ca62bef579910e2048dc860f5";
-const ADMIN_HASH = process.env.ADMIN_HASH || "fa0bcd899b96de0fa3bf261d7b521a26:9052b0077b6f5efc49a326d06a05cbe1a4ec9ee3fa0679494419d406349af29c";
+const OWNER = "gabriel", ADMIN = "admin";
 const FREE_SCANS = Number(process.env.FREE_SCANS || 250);
-function sign(x) { return crypto.createHmac("sha256", SECRET).update(String(x)).digest("base64url"); }
-function token(u = OWNER) { const exp = Date.now() + 180 * 864e5; return u + "." + exp + "." + sign(u + "|" + exp); }
-function eq(a, b) { a = Buffer.from(a); b = Buffer.from(b); return a.length === b.length && crypto.timingSafeEqual(a, b); }
-function chi(t) {
-  const p = String(t || "").split(".");
-  if (p.length === 2) { const [exp, s] = p; return Number(exp) > Date.now() && eq(s, sign(exp)) ? OWNER : null; }
-  if (p.length === 3) { const [u, exp, s] = p; return /^[a-z0-9-]{1,30}$/.test(u) && Number(exp) > Date.now() && eq(s, sign(u + "|" + exp)) ? u : null; }
-  return null;
+function firma(u, exp, hash) {
+  return crypto.createHmac("sha256", SESSION_SECRET).update("v2|" + u + "|" + exp + "|" + hash).digest("base64url");
 }
+function token(u, hash) {
+  const exp = Date.now() + (u === ADMIN ? 12 * 3600e3 : 30 * 864e5);
+  return ["v2", u, exp, firma(u,exp,hash)].join(".");
+}
+function eq(a, b) { a = Buffer.from(a); b = Buffer.from(b); return a.length === b.length && crypto.timingSafeEqual(a, b); }
 async function auth(req, res, next) {
-  if (!PASS) return res.status(503).json({ errore: "password non impostata" });
-  const u = chi((req.headers.authorization || "").replace(/^Bearer /, ""));
-  if (!u) return res.status(401).json({ errore: "accesso richiesto" });
-  req.u = u; req.admin = u === ADMIN; req.owner = u === OWNER;
-  if (!req.admin && !req.owner) {
-    const r = await pool.query("select nome, stato, scansioni from utenti where id = $1", [u]);
-    if (!r.rowCount || r.rows[0].stato !== "attivo") return res.status(401).json({ errore: "accesso non attivo" });
-    req.utente = r.rows[0];
-  }
-  next();
+  const deny = () => res.status(401).json({ errore: "accesso richiesto" });
+  const parsed = /^Bearer v2\.([a-z0-9-]{1,30})\.(\d{13})\.([a-zA-Z0-9_-]{43})$/.exec(req.headers.authorization || "");
+  if (!parsed || Number(parsed[2]) <= Date.now()) return deny();
+  const [,u,exp,sig] = parsed;
+  try {
+    let hash = u === ADMIN ? ADMIN_HASH : GABRIEL_HASH;
+    if (u !== ADMIN && u !== OWNER) {
+      const r = await pool.query("select nome, stato, scansioni, codice from utenti where id = $1", [u]);
+      if (!r.rowCount || r.rows[0].stato !== "attivo") return deny();
+      const { codice, ...utente } = r.rows[0];
+      hash = codice;
+      req.utente = utente;
+    }
+    if (!eq(sig, firma(u,exp,hash))) return deny();
+    req.u = u; req.admin = u === ADMIN; req.owner = u === OWNER;
+    next();
+  } catch { res.status(503).json({ errore: "accesso temporaneamente non disponibile" }); }
 }
 function raccolta(req, res, next) { if (req.admin) return res.status(400).json({ errore: "l'amministratore non ha una raccolta" }); next(); }
 function admin(req, res, next) { if (!req.admin) return res.status(403).json({ errore: "solo per l'amministratore" }); next(); }
 const slug = n => String(n || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
 function hashCodice(codice, salt = crypto.randomBytes(16).toString("hex")) { return salt + ":" + crypto.scryptSync(String(codice), salt, 32).toString("hex"); }
-// chiave fissa del codice, per trovare l'utente dai soli 4 numeri (ogni codice e di una sola persona)
-function chiave(codice) { return sign("codice|" + String(codice)); }
-function okCodice(codice, h) { const [salt, x] = String(h).split(":"); return eq(crypto.scryptSync(String(codice), salt, 32).toString("hex"), x); }
+function okCodice(codice, h) {
+  if (!hashFormat.test(h)) return false;
+  const [salt,x] = h.split(":");
+  return eq(crypto.scryptSync(String(codice), salt, 32).toString("hex"), x);
+}
+const scrypt = promisify(crypto.scrypt);
+async function verifica(codice, hash) {
+  if (!hashFormat.test(hash)) return false;
+  const [salt, x] = hash.split(":");
+  return eq(await scrypt(codice, salt, 32), Buffer.from(x, "hex"));
+}
 
 app.get("/health", (req, res) => res.json({ ok: true }));
 
 app.post("/api/login", async (req, res) => {
-  if (limit("login:" + ip(req), 10, 15 * 60e3)) return res.status(429).json({ errore: "troppi tentativi, riprova tra 15 minuti" });
-  if (!PASS) return res.status(503).json({ errore: "password non impostata" });
-  if (req.body?.email !== undefined) {
-    // un solo modo di entrare per tutti: mail e password. Amministratore e Gabriel hanno la loro mail fissa.
-    const mail = String(req.body.email).trim().toLowerCase(), pw = String(req.body.codice || "");
-    if (mail === ADMIN_EMAIL) {
-      if (!okCodice(pw, ADMIN_HASH)) return res.status(401).json({ errore: "mail o password sbagliata" });
-      console.log("accesso amministratore");
-      return res.json({ token: token(ADMIN) });
-    }
-    if (mail === GABRIEL_EMAIL && okCodice(pw, GABRIEL_HASH)) return res.json({ token: token(OWNER) });
-    // mail del genitore + 4 numeri: con la stessa mail possono esserci piu figli, ognuno con i suoi numeri
+  const deny = () => res.status(401).json({ errore: "mail o password sbagliata" });
+  const throttle = () => res.set("Retry-After", "900").status(429).json({ errore: "troppi tentativi, riprova tra 15 minuti" });
+  if (limit("login:" + ip(req), 10, 15 * 60e3)) return throttle();
+  const mail = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const pw = req.body?.codice;
+  if (!emailFormat.test(mail) || mail.length > 120 || typeof pw !== "string" || !pw.length || pw.length > 256) return deny();
+  const account = "account:" + crypto.createHmac("sha256", SESSION_SECRET).update(mail).digest("hex");
+  if (limit(account, 5, 15 * 60e3)) return throttle();
+  const grant = (u, hash) => {
+    hits.delete(account);
+    return res.json({ token: token(u, hash) });
+  };
+  try {
+    if (mail === ADMIN_EMAIL) return await verifica(pw, ADMIN_HASH) ? grant(ADMIN, ADMIN_HASH) : deny();
+    if (mail === GABRIEL_EMAIL) return await verifica(pw, GABRIEL_HASH) ? grant(OWNER, GABRIEL_HASH) : deny();
+    // Una mail di famiglia può essere condivisa da più iscritti.
     const r = await pool.query("select id, codice, stato from utenti where email = $1", [mail]);
-    const u = r.rows.find(x => okCodice(String(req.body.codice || ""), x.codice));
-    if (!u) return res.status(401).json({ errore: "mail o password sbagliata" });
-    if (u.stato === "attesa") return res.status(403).json({ errore: "iscrizione in attesa: deve ancora essere approvata" });
-    if (u.stato !== "attivo") return res.status(403).json({ errore: "accesso non attivo" });
-    return res.json({ token: token(u.id) });
-  }
-  if (req.body?.admin !== undefined) {
-    if (!okCodice(String(req.body.admin || ""), ADMIN_HASH)) return res.status(401).json({ errore: "password sbagliata" });
-    console.log("accesso amministratore");
-    return res.json({ token: token(ADMIN) });
-  }
-  if (req.body?.nome !== undefined) {
-    const id = slug(req.body.nome), r = await pool.query("select codice, stato from utenti where id = $1", [id]);
-    if (!r.rowCount || !okCodice(String(req.body.codice || ""), r.rows[0].codice)) return res.status(401).json({ errore: "nome o codice sbagliato" });
-    if (r.rows[0].stato === "attesa") return res.status(403).json({ errore: "iscrizione in attesa: deve ancora essere approvata" });
-    if (r.rows[0].stato !== "attivo") return res.status(403).json({ errore: "accesso non attivo" });
-    return res.json({ token: token(id) });
-  }
-  const a = crypto.createHash("sha256").update(String(req.body?.password || "")).digest();
-  const b = crypto.createHash("sha256").update(PASS).digest();
-  if (!crypto.timingSafeEqual(a, b)) return res.status(401).json({ errore: "password sbagliata" });
-  res.json({ token: token() });
+    if (!r.rowCount) await verifica(pw, ADMIN_HASH);
+    for (const u of r.rows) {
+      if (u.id === OWNER || u.id === ADMIN || !await verifica(pw,u.codice)) continue;
+      if (u.stato === "attesa") return res.status(403).json({ errore: "iscrizione in attesa: deve ancora essere approvata" });
+      if (u.stato !== "attivo") return res.status(403).json({ errore: "accesso non attivo" });
+      return grant(u.id, u.codice);
+    }
+    return deny();
+  } catch { res.status(503).json({ errore: "accesso temporaneamente non disponibile" }); }
 });
 
 // iscrizione di un amico: resta in attesa finche Gabriel non la approva
@@ -220,7 +241,7 @@ app.post("/api/iscrizione", async (req, res) => {
   const nome = String(req.body?.nome || "").trim().slice(0, 30), id = slug(nome), codice = String(req.body?.codice || ""), email = String(req.body?.email || "").trim().toLowerCase().slice(0, 120);
   if (!id || id === OWNER || id === ADMIN || nome.length < 2) return res.status(400).json({ errore: "nome non valido" });
   if (!/^\d{4}$/.test(codice)) return res.status(400).json({ errore: "il codice deve essere di 4 cifre" });
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email === ADMIN_EMAIL) return res.status(400).json({ errore: "mail non valida" });
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email === ADMIN_EMAIL || email === GABRIEL_EMAIL) return res.status(400).json({ errore: "mail non valida" });
   if (req.body?.consenso !== true) return res.status(400).json({ errore: "serve il consenso del genitore" });
   const stessi = await pool.query("select codice from utenti where email = $1", [email]);
   if (stessi.rows.some(x => okCodice(codice, x.codice))) return res.status(409).json({ errore: "con questa mail c'e gia un account con questi numeri: scegline altri" });
@@ -428,7 +449,7 @@ app.get("/api/stato", auth, async (req, res) => {
 });
 
 // vista pubblica delle raccolte, senza nomi: solo le iniziali (Gabriel = G.B.). Decisione di Cristian del 13/12/2026.
-const chiavePub = id => sign("pub|" + id).slice(0, 12);
+const chiavePub = id => crypto.createHmac("sha256", PUBLIC_SALT).update("pub|" + id).digest("base64url").slice(0, 12);
 function sigla(nome) { return String(nome).trim().split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase() + ".").join(""); }
 async function elencoPub() {
   const u = await pool.query("select id, nome from utenti where stato = 'attivo' order by creato");
@@ -569,10 +590,11 @@ app.get("/api/setinfo", async (req, res) => {
 });
 // immagine di una carta che nel catalogo non ce l'ha: si cerca su TCGdex nella sua lingua, poi in inglese, giapponese e italiano.
 // Il risultato (anche "nessuna") resta salvato, cosi TCGdex si interroga una volta sola per carta.
+const daRitentare = new Date();
 app.get("/api/immagine/:id", auth, async (req, res) => {
   const id = String(req.params.id).slice(0, 80);
   if (!/^[A-Za-z0-9.\-]+$/.test(id)) return res.status(400).json({ errore: "id non valido" });
-  const gia = await pool.query("select im from immagini where id = $1", [id]);
+  const gia = await pool.query("select im from immagini where id = $1 and (im is not null or creato >= $2)", [id, daRitentare]);
   if (gia.rowCount) return res.json({ im: gia.rows[0].im });
   const m = /^(ja|ko|zh-tw|zh-cn|fr|de|es|pt)\.(.+)$/.exec(id), lang = m ? m[1] : "it", tid = m ? m[2] : id;
   let im = null;
@@ -596,7 +618,7 @@ app.get("/api/immagine/:id", auth, async (req, res) => {
     }
   }
   if (!im) console.log("immagine mancante", id);
-  await pool.query("insert into immagini (id, im) values ($1, $2) on conflict (id) do nothing", [id, im]);
+  await pool.query("insert into immagini (id, im) values ($1, $2) on conflict (id) do update set im=excluded.im, creato=now() where immagini.im is null", [id, im]);
   res.json({ im });
 });
 // prezzo di mercato di una carta, solo per curiosita: media delle fonti che lo hanno.
@@ -769,5 +791,20 @@ async function rinnova() {
     console.log("rinnovo varianti finito");
   } catch (err) { console.error("rinnova", err.message); }
 }
-init().then(() => { app.listen(PORT, () => console.log("carte-gabriel api su porta " + PORT)); setTimeout(rinnova, 5000); })
-  .catch(err => { console.error("avvio", err.message); process.exit(1); });
+// Il processo web esegue soltanto letture alla partenza. Operazioni di manutenzione esplicite.
+async function avvia() {
+  const operazione = process.argv[2];
+  if (operazione) {
+    if (operazione === "--schema") await schema();
+    else if (operazione === "--importa") await importa();
+    else if (operazione === "--rinnova") await rinnova();
+    else throw new Error("operazione non riconosciuta");
+    await pool.end();
+    return;
+  }
+  await pool.query("select id, stato, email, codice from utenti limit 0");
+  const server = app.listen(PORT, process.env.CARTE_BIND || "0.0.0.0", () => {
+    console.log("carte-gabriel api su porta " + server.address().port);
+  });
+}
+avvia().catch(() => { console.error("Avvio o manutenzione non riusciti"); process.exit(1); });
