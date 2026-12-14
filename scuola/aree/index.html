@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missione aree</title>
+<meta name="claude:search" content="Lezione interattiva di geometria per la seconda media sulle aree di rettangolo, quadrato e parallelogramma. Si studia la teoria a schede, si fanno i problemi passo passo con aiuti, si ripassano quadrati e cubi con un quiz e si chiude con lo zaino da preparare. Stile a missione, nero, bianco e rosa.">
+<link rel="canonical" href="https://bedinburgh.net/scuola/aree/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0e12);--ink:light-dark(#141217,#f4f2f6);--soft:light-dark(#f3f1f5,#1c1a21);--line:light-dark(#dcd8e0,#2e2b35);--pink:#ff2e88;--pinkt:light-dark(#d1005f,#ff5ca3);--dark:#141217;--ok:light-dark(#0a7d4f,#3ddc97);--mut:light-dark(#5d5866,#a9a3b3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(28px,5vw,42px)}h3{font-size:22px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+section{padding:48px 0;border-top:1px solid var(--line)}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:700}
+button.p{background:var(--pink);border-color:var(--pink);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+input,select{min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.mut{color:var(--mut)}.ok{color:var(--ok);font-weight:700}.no{color:var(--pinkt);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--dark);color:#fff;padding:36px 0 40px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center}
+.hero h1{font-size:clamp(38px,7vw,58px)}
+.hero h1 b{color:var(--pink)}
+.hero p{color:#d9d4df;margin:.3em 0}
+.tri{animation:slide 4s ease-in-out infinite alternate}
+@keyframes slide{0%,20%{transform:translateX(0)}80%,100%{transform:translateX(220px)}}
+.miss{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px}
+.miss li{display:flex;gap:10px;align-items:center;background:#1f1c25;border-radius:12px;padding:8px 12px}
+.miss li span.d{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid var(--pink);display:grid;place-items:center;font-size:14px}
+.miss li.done span.d{background:var(--pink)}
+.miss a{color:#fff}
+.bar{height:10px;background:#2c2833;border-radius:9px;margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pink);width:0;transition:width .4s}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="hero"><div class="wrap">
+<div>
+<p style="font-weight:700;color:var(--pink)"><a href="/scuola/" style="color:#fff">Scuola</a> · Geometria · per martedì 15 dicembre</p>
+<h1>Missione <b>aree</b></h1>
+<p>Rettangolo, quadrato e parallelogramma: studi la teoria, fai i tre problemi e ripassi. Nessun cronometro. Un passo alla volta.</p>
+<ul class="miss" id="miss"></ul>
+<div class="bar"><i id="barra"></i></div>
+<p class="mut" id="barTxt" style="color:#bdb6c6;font-size:15px;margin-top:6px"></p>
+</div>
+<figure style="margin:0">
+<svg viewBox="0 0 360 210" width="100%" role="img" aria-label="Un parallelogramma: il triangolo a sinistra si sposta a destra e diventa un rettangolo con la stessa base e la stessa altezza">
+<rect x="100" y="40" width="220" height="120" fill="none" stroke="#5a5463" stroke-dasharray="5 5"/>
+<polygon points="100,160 260,160 320,40 100,40" fill="#ff2e88"/>
+<polygon class="tri" points="40,160 100,160 100,40" fill="#ffb3d3"/>
+<line x1="100" y1="40" x2="100" y2="160" stroke="#fff" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="108" y="105" fill="#fff" font-size="16" font-weight="700">h</text>
+<text x="165" y="186" fill="#fff" font-size="16" font-weight="700">b (base)</text>
+<text x="40" y="24" fill="#d9d4df" font-size="13">Taglio il triangolo, lo sposto: è un rettangolo!</text>
+</svg>
+<figcaption style="color:#bdb6c6;font-size:15px">Per questo l'area del parallelogramma è base × altezza, proprio come il rettangolo (libro, pagina G10).</figcaption>
+</figure>
+</div></header>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:18px}
+.card{background:var(--soft);border-radius:18px;padding:20px}
+.card .pg{font-size:14px;color:var(--pinkt);font-weight:700}
+.f{font-family:Outfit,sans-serif;font-size:24px;font-weight:800;margin:.3em 0}
+.check{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.check .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.check input{width:120px}
+.fb{min-height:1.5em;margin-top:6px}
+</style>
+<section id="teoria"><div class="wrap">
+<h2>1. La teoria in 6 schede</h2>
+<p class="mut">Sono le pagine G2, G3, G6, G8, G10 e G24 del libro Etabeta Geometria 2. Leggi una scheda, poi rispondi alla domandina sotto. Se sbagli non succede niente: riprovi.</p>
+<div class="cards" id="schede"></div>
+<p style="margin-top:18px"><button class="p" data-done="teoria">Ho finito la teoria ✓</button></p>
+</div></section>
+
+<style>
+.conv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.conv input{width:140px}
+.scala{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px;text-align:center;font-weight:700;font-size:15px}
+.scala div{background:var(--soft);border-radius:8px;padding:8px 2px}
+.scala div.on{background:var(--pink);color:#fff}
+#convOut{font-size:18px;margin-top:8px}
+</style>
+<section id="equivalenze"><div class="wrap">
+<h2>2. La scala dei metri quadrati</h2>
+<p>Con le aree, ogni gradino vale <b>× 100</b> (scendendo) oppure <b>: 100</b> (salendo). Cioè la virgola si sposta di <b>due posti</b> per ogni gradino. Prova la macchinetta: scrivi un numero e scegli le unità.</p>
+<div class="conv">
+<input id="cv" inputmode="decimal" value="3" aria-label="Numero">
+<select id="cf" aria-label="Da"></select>
+<span>→</span>
+<select id="ct" aria-label="A"></select>
+</div>
+<div class="scala" id="scala"></div>
+<p id="convOut"></p>
+<p class="mut">Trucco: 1 m² = 100 dm² = 10.000 cm². In un quadrato di 1 m per 1 m ci stanno 100 quadratini da 1 dm.</p>
+</div></section>
+
+<style>
+.prob{background:var(--soft);border-radius:18px;padding:20px;margin-top:18px}
+.prob h3 span{color:var(--pinkt)}
+.step{border-left:4px solid var(--line);padding:6px 0 6px 14px;margin:14px 0}
+.step.ok{border-color:var(--ok)}
+.step .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.step input{width:140px}
+.opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.hint{background:var(--bg);border-radius:10px;padding:8px 12px;margin-top:8px;display:none}
+.quad{background:var(--bg);border:2px dashed var(--pink);border-radius:14px;padding:14px;margin-top:14px;display:none}
+.quad p{margin:.2em 0}
+.metodo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-top:12px}
+.metodo div{background:var(--dark);color:#fff;border-radius:12px;padding:10px}
+.metodo b{color:var(--pink);display:block}
+</style>
+<section id="compiti"><div class="wrap">
+<h2>3. I compiti, passo passo</h2>
+<p>La prof ha detto: <b>pagina 44, numeri 138, 152 e 153</b>. Attento: il 138 è a pagina G44, il 152 e il 153 sono sulla pagina dopo, la G45.</p>
+<p>Sul quaderno scrivi ogni problema sempre così:</p>
+<div class="metodo">
+<div><b>1 Dati</b>quello che sai</div>
+<div><b>2 Richiesto</b>quello che cerchi</div>
+<div><b>3 Formula</b>prima la scrivi</div>
+<div><b>4 Calcolo</b>poi metti i numeri</div>
+<div><b>5 Risposta</b>con l'unità di misura</div>
+</div>
+<p class="mut" style="margin-top:10px">Prima la formula, poi i numeri: lo dice la prof, così non confondi la base con l'altezza.</p>
+<div id="problemi"></div>
+</div></section>
+
+<style>
+.flash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.big{font-family:Outfit,sans-serif;font-size:clamp(40px,9vw,64px);font-weight:800;margin:6px 0}
+.tab{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:6px;margin-top:12px;font-size:15px}
+.tab div{background:var(--soft);border-radius:8px;padding:6px 8px}
+@media(max-width:700px){.flash{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="ripasso"><div class="wrap">
+<h2>4. Ripasso: quadrati e cubi</h2>
+<p>Servono per la radice quadrata (lato del quadrato) e per l'interrogazione di aritmetica: <b>quadrati da 1 a 15, cubi da 1 a 5</b>.</p>
+<div class="flash">
+<div class="card">
+<p class="mut" style="margin:0">Quanto fa?</p>
+<p class="big" id="fq"></p>
+<div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+<input id="fa" inputmode="numeric" aria-label="Risposta" style="width:130px">
+<button class="p" id="fc">Controlla</button>
+<button id="fn">Un'altra</button>
+</div>
+<p class="fb" id="ff"></p>
+<p class="mut" id="fs"></p>
+</div>
+<div class="card">
+<p style="margin:0;font-weight:700">Tabella da guardare se ti blocchi</p>
+<div class="tab" id="tab"></div>
+</div>
+</div>
+</div></section>
+
+<style>
+.qz{display:grid;gap:14px;margin-top:16px}
+.qz .card p{margin:0 0 8px;font-weight:700}
+</style>
+<section id="quiz"><div class="wrap">
+<h2>5. Prova finale: sei pronto?</h2>
+<p class="mut">Otto domande sulle cose che la prof ha corretto nella verifica: area o perimetro, equivalenze, altezza giusta.</p>
+<div class="qz" id="qz"></div>
+<p id="qzTot" style="font-size:20px;font-weight:700"></p>
+</div></section>
+
+<style>
+.zaino{list-style:none;padding:0;display:grid;gap:8px;margin-top:14px}
+.zaino label{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 14px;min-height:48px;cursor:pointer}
+.zaino input{width:22px;height:22px;min-height:0;accent-color:var(--pink)}
+.papa{background:var(--dark);color:#fff;border-radius:18px;padding:20px;margin-top:24px}
+.papa b{color:var(--pink)}
+</style>
+<section id="zaino"><div class="wrap">
+<h2>6. Lo zaino per domani</h2>
+<ul class="zaino" id="zl"></ul>
+<div class="papa">
+<p style="margin:0">Tempo giusto: circa 40 minuti. Teoria 10, scala dei m² 5, problemi 15, ripasso e prova 10. Se ti blocchi su un calcolo, apri prima l'aiuto: con calma ci arrivi.</p>
+</div>
+<p style="margin-top:18px"><a href="/scuola/" style="color:var(--pinkt);font-weight:700">← Torna alla scuola di Bedinburgh</a></p>
+</div></section>
+
+<script>
+{
+const KEY='missione-aree-2026-12-15';
+let st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const num=s=>{s=String(s).replace(/\s/g,'');if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'');return parseFloat(s.replace(',','.'))};
+const near=(a,b)=>Math.abs(a-b)<1e-6*Math.max(1,Math.abs(b));
+const fmt=n=>(Math.round(n*1e6)/1e6).toLocaleString('it-IT',{maximumFractionDigits:6});
+
+/* missione */
+const M=[['teoria','Studia la teoria (6 schede)'],['equivalenze','Prova la scala dei m²'],['compiti','Fai i problemi 138, 152 e 153'],['ripasso','10 risposte giuste su quadrati e cubi'],['quiz','Prova finale'],['zaino','Prepara lo zaino']];
+const drawM=()=>{
+ const n=M.filter(m=>st[m[0]]).length;
+ document.getElementById('miss').innerHTML=M.map(m=>`<li class="${st[m[0]]?'done':''}"><span class="d">${st[m[0]]?'✓':''}</span><a href="#${m[0]}">${m[1]}</a></li>`).join('');
+ document.getElementById('barra').style.width=(n/M.length*100)+'%';
+ document.getElementById('barTxt').textContent=n===M.length?'Missione compiuta. Sei pronto per domani!':`${n} di ${M.length} fatti`;
+};
+const done=k=>{st[k]=true;save();drawM()};
+document.querySelectorAll('[data-done]').forEach(b=>b.addEventListener('click',()=>{done(b.dataset.done);b.textContent='Fatto ✓'}));
+
+/* schede teoria */
+const S=[
+{pg:'Pagina G2',t:'Area e perimetro',x:'Il <b>perimetro</b> è la lunghezza del contorno (si misura in cm, m...). L\'<b>area</b> è quanto spazio occupa la figura dentro (si misura in cm², m²...). L\'unità base dell\'area è il <b>metro quadrato</b>, cioè un quadrato di lato 1 m.',q:'Devo comprare la moquette per il pavimento: mi serve l\'area o il perimetro?',o:['L\'area','Il perimetro'],a:0,s:'Giusto: copro una superficie, quindi area.'},
+{pg:'Pagina G3',t:'Figure equivalenti',x:'Due figure sono <b>equivalenti</b> se hanno la <b>stessa area</b>, anche con forme diverse. Se posso tagliare una figura e ricomporre i pezzi nell\'altra, sono <b>equiscomponibili</b>, quindi equivalenti. Due figure <b>congruenti</b> (identiche) sono sempre equivalenti; due equivalenti non sono per forza congruenti.',q:'Un quadrato e un rettangolo con la stessa area sono...',o:['Congruenti','Equivalenti','Né l\'una né l\'altra'],a:1,s:'Sì: stessa area, forma diversa.'},
+{pg:'Pagina G6',t:'Rettangolo',f:'A = b × h',x:'Base per altezza. Le formule inverse: <b>b = A : h</b> e <b>h = A : b</b>. Ogni lato può fare da base, quello accanto è l\'altezza.',q:'Rettangolo di area 360 m² e base 24 m. Quanto è l\'altezza? (in m)',n:15,s:'Esatto: 360 : 24 = 15 m.'},
+{pg:'Pagina G8',t:'Quadrato',f:'A = l × l = l²',x:'Il quadrato è un rettangolo con base uguale all\'altezza. Al contrario: <b>l = √A</b> (radice quadrata). Se hai il perimetro: lato = perimetro : 4.',q:'Quadrato con perimetro 24 cm. Quanto è l\'area? (in cm²)',n:36,s:'Bravo: lato 24 : 4 = 6 cm, area 6 × 6 = 36 cm². Era nella verifica!'},
+{pg:'Pagina G10',t:'Parallelogramma',f:'A = b × h',x:'Come il rettangolo (guarda il disegno in alto). Attenzione: <b>h è l\'altezza relativa a quella base</b>, cioè il segmento dritto a 90° che cade sulla base, non il lato storto. Inverse: <b>b = A : h</b>, <b>h = A : b</b>.',q:'Parallelogramma con base 32 cm e altezza 18 cm. Area? (in cm²)',n:576,s:'Perfetto: 32 × 18 = 576 cm², come nella correzione in classe.'},
+{pg:'Pagina G24',t:'La mappa: tutto in un colpo',x:'<b>Rettangolo</b>: A = b × h.<br><b>Quadrato</b>: A = l², l = √A.<br><b>Parallelogramma</b>: A = b × h relativa.<br>Formula inversa: <b>divido l\'area</b> per la misura che conosco.',q:'Conosco l\'area e la base. Per trovare l\'altezza...',o:['moltiplico','divido l\'area per la base','sommo'],a:1,s:'Sì: h = A : b. È il trucco di tutti e tre i compiti.'}
+];
+document.getElementById('schede').innerHTML=S.map((s,i)=>`<article class="card"><p class="pg">${s.pg}</p><h3>${s.t}</h3>${s.f?`<p class="f">${s.f}</p>`:''}<p>${s.x}</p><div class="check"><p style="margin:0 0 6px;font-weight:700">Prova tu: ${s.q}</p>${s.o?`<div class="row">${s.o.map((o,j)=>`<button data-s="${i}" data-o="${j}">${o}</button>`).join('')}</div>`:`<div class="row"><input id="si${i}" inputmode="decimal" aria-label="Risposta"><button class="p" data-s="${i}">Controlla</button></div>`}<p class="fb" id="sf${i}"></p></div></article>`).join('');
+document.getElementById('schede').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-s]');if(!b)return;const i=+b.dataset.s,s=S[i],out=document.getElementById('sf'+i);
+ const right=s.o?+b.dataset.o===s.a:near(num(document.getElementById('si'+i).value),s.n);
+ out.className='fb '+(right?'ok':'no');out.textContent=right?s.s:'Non ancora. Rileggi la scheda e riprova con calma.';
+});
+
+/* equivalenze */
+const U=['km²','hm²','dam²','m²','dm²','cm²','mm²'];
+const cf=document.getElementById('cf'),ct=document.getElementById('ct');
+cf.innerHTML=ct.innerHTML=U.map((u,i)=>`<option value="${i}">${u}</option>`).join('');cf.value=3;ct.value=5;
+const conv=(e)=>{
+ const v=num(document.getElementById('cv').value),a=+cf.value,b=+ct.value,d=b-a;
+ document.getElementById('scala').innerHTML=U.map((u,i)=>`<div class="${i===a||i===b?'on':''}">${u}</div>`).join('');
+ const o=document.getElementById('convOut');
+ if(isNaN(v)){o.textContent='Scrivi un numero.';return}
+ const r=v*Math.pow(100,d),g=Math.abs(d);
+ o.innerHTML=d===0?'Stessa unità.':`${fmt(v)} ${U[a]} = <b>${fmt(r)} ${U[b]}</b><br><span class="mut">${g} ${g===1?'gradino':'gradini'} ${d>0?'in giù: × 100':'in su: : 100'} ${g>1?g+' volte':''}, la virgola si sposta di ${g*2} posti ${d>0?'a destra':'a sinistra'}.</span>`;
+ if(e&&!st.equivalenze&&d!==0){done('equivalenze')}
+};
+['input','change'].forEach(ev=>{document.getElementById('cv').addEventListener(ev,conv);cf.addEventListener(ev,conv);ct.addEventListener(ev,conv)});
+conv();
+
+/* problemi */
+const P=[
+{id:'138a',pg:'G44',t:'138, prima figura',x:'Un parallelogramma ha area <b>5,04 km²</b> e base <b>2,8 km</b>. Trova l\'altezza h.',st:[
+ {q:'Quale formula usi?',o:['h = A × b','h = A : b','h = b : A'],a:1,h:'Conosci l\'area e la base. Se A = b × h, per trovare h dividi l\'area per la base.'},
+ {q:'Calcola h = 5,04 : 2,8. Quanti km?',n:1.8,h:'Sposta la virgola di un posto in tutti e due: 50,4 : 28. Prova la verifica: 2,8 × 1,8 fa 5,04?'}],
+ sol:['Dati: A = 5,04 km², b = 2,8 km','Richiesto: h','Formula: h = A : b','Calcolo: h = 5,04 : 2,8 = 1,8 km','Risposta: l\'altezza è 1,8 km']},
+{id:'138b',pg:'G44',t:'138, seconda figura',x:'Un parallelogramma ha area <b>6,4 cm²</b>. L\'altezza tratteggiata in alto misura <b>3,2 cm</b>. Trova la base b relativa a quell\'altezza.',st:[
+ {q:'Quale formula usi?',o:['b = A : h','b = A × h','b = h : A'],a:0,h:'Conosci area e altezza: dividi l\'area per l\'altezza.'},
+ {q:'Calcola b = 6,4 : 3,2. Quanti cm?',n:2,h:'64 : 32 fa...? È lo stesso di 6,4 : 3,2.'}],
+ sol:['Dati: A = 6,4 cm², h = 3,2 cm','Richiesto: b','Formula: b = A : h','Calcolo: b = 6,4 : 3,2 = 2 cm','Risposta: la base è 2 cm']},
+{id:'152',pg:'G45',t:'152, la piscina',x:'Pasquale ha un giardino a forma di parallelogramma con base <b>30 m</b> e altezza <b>20 m</b>. Ci mette una piscina rettangolare di <b>10 m × 5 m</b>. Quanto prato gli rimane?',st:[
+ {q:'Area del giardino (parallelogramma) = 30 × 20. Quanti m²?',n:600,h:'Parallelogramma: base × altezza.'},
+ {q:'Area della piscina (rettangolo) = 10 × 5. Quanti m²?',n:50,h:'Rettangolo: base × altezza.'},
+ {q:'Prato che resta = giardino − piscina. Quanti m²?',n:550,h:'È come il cartoncino della verifica: area grande meno area tolta.'}],
+ sol:['Dati: giardino b = 30 m, h = 20 m; piscina 10 m × 5 m','Richiesto: area del prato','A giardino = 30 × 20 = 600 m²','A piscina = 10 × 5 = 50 m²','A prato = 600 − 50 = 550 m²','Risposta: rimangono 550 m² di prato']},
+{id:'153',pg:'G45',t:'153, parallelogramma e quadrato',x:'Un parallelogramma è <b>equivalente</b> a un quadrato con perimetro <b>264 cm</b>. Calcola l\'altezza relativa al lato del parallelogramma che misura <b>33 cm</b>.',st:[
+ {q:'Lato del quadrato = 264 : 4. Quanti cm?',n:66,h:'Il quadrato ha 4 lati uguali.'},
+ {q:'Area del quadrato = 66 × 66. Quanti cm²?',n:4356,h:'66 × 66 = 66 × 60 + 66 × 6 = 3960 + 396.'},
+ {q:'Equivalente vuol dire...',o:['stessa forma','stessa area','stesso perimetro'],a:1,h:'Guarda la scheda di pagina G3.'},
+ {q:'Altezza = 4356 : 33. Quanti cm?',n:132,h:'h = A : b. Verifica: 33 × 132 fa 4356?'}],
+ sol:['Dati: quadrato p = 264 cm; parallelogramma equivalente, b = 33 cm','Richiesto: h relativa a b','Lato del quadrato = 264 : 4 = 66 cm','A quadrato = 66² = 4356 cm²','A parallelogramma = 4356 cm² (sono equivalenti)','h = A : b = 4356 : 33 = 132 cm','Risposta: l\'altezza è 132 cm']}
+];
+st.pr=st.pr||{};
+const drawP=()=>{
+ document.getElementById('problemi').innerHTML=P.map((p,i)=>{
+  const k=st.pr[p.id]||0;
+  return `<article class="prob"><h3><span>${p.id.replace(/[ab]$/,'')}</span> · ${p.t} <small class="mut">(pagina ${p.pg})</small></h3><p>${p.x}</p>`+
+  p.st.map((s,j)=>j>k?'':`<div class="step ${j<k?'ok':''}"><b>Passo ${j+1}.</b> ${s.q}${j<k?` <span class="ok">✓</span>`:(s.o?`<div class="opts">${s.o.map((o,m)=>`<button data-p="${i}" data-o="${m}">${o}</button>`).join('')}</div>`:`<div class="row"><input id="pi${i}" inputmode="decimal" aria-label="Risposta"><button class="p" data-p="${i}">Controlla</button></div>`)+`<div class="row"><button data-h="${i}">Un aiuto</button></div><div class="hint" id="ph${i}">${s.h}</div><p class="fb" id="pf${i}"></p>`}</div>`).join('')+
+  `<div class="quad" style="display:${k>=p.st.length?'block':'none'}"><p style="font-weight:700;color:var(--pinkt)">Fatto! Ora copialo sul quaderno così:</p>${p.sol.map(l=>`<p>${l}</p>`).join('')}</div></article>`}).join('');
+ if(P.every(p=>(st.pr[p.id]||0)>=p.st.length)&&!st.compiti)done('compiti');
+};
+document.getElementById('problemi').addEventListener('click',e=>{
+ const h=e.target.closest('[data-h]');if(h){document.getElementById('ph'+h.dataset.h).style.display='block';return}
+ const b=e.target.closest('[data-p]');if(!b)return;
+ const i=+b.dataset.p,p=P[i],k=st.pr[p.id]||0,s=p.st[k];
+ const right=s.o?+b.dataset.o===s.a:near(num(document.getElementById('pi'+i).value),s.n);
+ if(right){st.pr[p.id]=k+1;save();drawP();const f=document.getElementById('pf'+i);}
+ else{const f=document.getElementById('pf'+i);f.className='fb no';f.textContent='Quasi. Apri l\'aiuto e riprova, con calma.'}
+});
+document.getElementById('problemi').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.target.nextElementSibling?.click()}});
+drawP();
+
+/* flash quadrati e cubi */
+const F=[];for(let n=1;n<=15;n++)F.push({q:`${n}²`,a:n*n});for(let n=1;n<=5;n++)F.push({q:`${n}³`,a:n**3});
+document.getElementById('tab').innerHTML=F.map(f=>`<div>${f.q} = <b>${f.a}</b></div>`).join('');
+let cur,giuste=st.giuste||0;
+const nuova=()=>{let c;do{c=F[Math.floor(Math.random()*F.length)]}while(c===cur&&F.length>1);cur=c;document.getElementById('fq').textContent=cur.q;document.getElementById('fa').value='';document.getElementById('ff').textContent='';document.getElementById('fs').textContent=`Risposte giuste: ${giuste} (obiettivo 10)`};
+const ctrl=()=>{const v=num(document.getElementById('fa').value),f=document.getElementById('ff');
+ if(v===cur.a){giuste++;st.giuste=giuste;save();f.className='fb ok';f.textContent='Giusto!';if(giuste>=10&&!st.ripasso)done('ripasso');setTimeout(nuova,700)}
+ else{f.className='fb no';f.textContent=cur.q.endsWith('³')?`Ricorda: ${cur.q.slice(0,-1)} × ${cur.q.slice(0,-1)} × ${cur.q.slice(0,-1)}`:`Ricorda: ${cur.q.slice(0,-1)} × ${cur.q.slice(0,-1)}`}};
+document.getElementById('fc').addEventListener('click',ctrl);document.getElementById('fn').addEventListener('click',nuova);
+document.getElementById('fa').addEventListener('keydown',e=>{if(e.key==='Enter')ctrl()});
+nuova();
+
+/* quiz */
+const Q=[
+{q:'Il perimetro di una figura è...',o:['la misura della superficie','la lunghezza del contorno'],a:1},
+{q:'1 m² quanti dm² sono?',o:['10','100','1000'],a:1},
+{q:'3 m² quanti cm² sono?',o:['300','3000','30.000'],a:2},
+{q:'Due figure equivalenti hanno sempre...',o:['la stessa forma','la stessa area','lo stesso perimetro'],a:1},
+{q:'Quadrato con area 144 cm². Il lato è...',o:['12 cm','36 cm','72 cm'],a:0},
+{q:'Nel parallelogramma, l\'altezza è...',o:['il lato obliquo','il segmento perpendicolare alla base','metà della base'],a:1},
+{q:'Parallelogramma: area 576 cm², base 24 cm. L\'altezza relativa è...',o:['24 cm','18 cm','32 cm'],a:0},
+{q:'Cartoncino: quadrato grande di perimetro 24 cm, ritagli un quadrato di area 12 cm². Resta...',o:['24 cm²','12 cm²','36 cm²'],a:0}
+];
+st.qz=st.qz||{};
+const drawQ=()=>{
+ document.getElementById('qz').innerHTML=Q.map((q,i)=>`<div class="card"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>`<button data-q="${i}" data-o="${j}" ${st.qz[i]!==undefined?'disabled':''} style="${st.qz[i]===j?(j===q.a?'border-color:var(--ok);color:var(--ok)':'border-color:var(--pinkt);color:var(--pinkt)'):(st.qz[i]!==undefined&&j===q.a?'border-color:var(--ok)':'')}">${o}</button>`).join('')}</div></div>`).join('');
+ const n=Object.keys(st.qz).length,g=Q.filter((q,i)=>st.qz[i]===q.a).length;
+ document.getElementById('qzTot').innerHTML=n<Q.length?'':`${g} su ${Q.length}. ${g>=6?'Pronto per domani!':'Rileggi le schede che hai sbagliato e rifai.'} <button id="qzR">Rifai il quiz</button>`;
+ if(n===Q.length&&!st.quiz)done('quiz');
+ document.getElementById('qzR')?.addEventListener('click',()=>{st.qz={};save();drawQ()});
+};
+document.getElementById('qz').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;st.qz[b.dataset.q]=+b.dataset.o;save();drawQ()});
+drawQ();
+
+/* zaino */
+const Z=['Problemi 138, 152 e 153 fatti sul quaderno con dati, formula e risposta','Correzione della verifica sulle aree sul quaderno (solo gli esercizi sbagliati)','Libro di geometria','Quaderno di geometria','Tavole numeriche','Righello, squadra, matita e gomma bianca','Diario'];
+st.z=st.z||{};
+const drawZ=()=>{document.getElementById('zl').innerHTML=Z.map((z,i)=>`<li><label><input type="checkbox" data-z="${i}" ${st.z[i]?'checked':''}>${z}</label></li>`).join('')};
+document.getElementById('zl').addEventListener('change',e=>{const c=e.target.closest('[data-z]');if(!c)return;st.z[c.dataset.z]=c.checked;save();if(Z.every((z,i)=>st.z[i])&&!st.zaino)done('zaino')});
+drawZ();
+drawM();
+}
+</script>
+</body>
+</html>

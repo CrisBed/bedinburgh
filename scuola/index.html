@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scuola di Bedinburgh</title>
+<meta name="claude:search" content="Sezione scuola del sito Bedinburgh: una pagina a fumetto che raccoglie gli allenamenti di studio di seconda media, la lezione interattiva sulle aree e l'allenatore di tabelline, quadrati e cubi. Si sceglie una scheda e si parte.">
+<meta name="description" content="La scuola di Bedinburgh: lezioni interattive e allenatori per la seconda media. Aree di rettangolo, quadrato e parallelogramma, tabelline, quadrati e cubi.">
+<link rel="canonical" href="https://bedinburgh.net/scuola/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--giallo:#FFD700;--rosa:#FF69B4;--azzurro:#00D4FF;--verde:#2ECC71;--scuro:#1a1a2e;--bianco:#FFFDF7;--bordo:4px solid #222;--ombra:6px 6px 0 #222}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--giallo);color:#222;font:18px/1.55 "Comic Neue",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Bangers,Impact,sans-serif;letter-spacing:.02em;line-height:1.05;margin:0}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--scuro);color:var(--bianco);padding:14px 18px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.top a{font-family:Bangers,sans-serif;font-size:26px;text-decoration:none;color:var(--giallo)}
+.top nav a{font-family:"Comic Neue",sans-serif;font-size:17px;font-weight:700;color:var(--bianco);margin-left:14px}
+.hero{max-width:1100px;margin:0 auto;padding:40px 18px 20px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.hero h1{font-size:clamp(48px,10vw,88px);color:var(--scuro);text-shadow:4px 4px 0 var(--rosa)}
+.hero p{font-size:20px;max-width:34em}
+.lav{background:var(--bianco);border:var(--bordo);box-shadow:var(--ombra);border-radius:16px;padding:18px;transform:rotate(-2deg)}
+.lav svg{display:block;width:100%}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="top"><a href="/">BEDINBURGH</a><nav><a href="/">Home</a><a href="/carte/">Carte</a></nav></div>
+<header class="hero">
+<div>
+<h1>La scuola di Bedinburgh</h1>
+<p>Qui Gabriel si allena per la seconda media. Lezioni da fare con calma, problemi passo passo e quiz senza ansia. Anche qui si fanno cavolate, ma solo dopo i compiti.</p>
+</div>
+<div class="lav" aria-hidden="true">
+<svg viewBox="0 0 300 170"><rect x="10" y="10" width="280" height="150" rx="10" fill="#1f4f3a" stroke="#222" stroke-width="4"/>
+<text x="30" y="55" fill="#fff" font-family="Comic Neue,sans-serif" font-size="22" font-weight="700">A = b × h</text>
+<text x="30" y="90" fill="#FFD700" font-family="Comic Neue,sans-serif" font-size="22" font-weight="700">7² = 49   3³ = 27</text>
+<polygon points="190,140 250,140 275,100 215,100" fill="none" stroke="#FF69B4" stroke-width="4"/>
+<text x="30" y="135" fill="#00D4FF" font-family="Comic Neue,sans-serif" font-size="20" font-weight="700">1 m² = 100 dm²</text></svg>
+</div>
+</header>
+
+<style>
+.lista{max-width:1100px;margin:0 auto;padding:10px 18px 50px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px}
+.sch{background:var(--bianco);border:var(--bordo);box-shadow:var(--ombra);border-radius:18px;padding:22px;text-decoration:none;display:flex;flex-direction:column;gap:8px;transition:transform .15s}
+.sch:hover,.sch:focus-visible{transform:translate(-3px,-3px);outline:none}
+.sch .tag{align-self:flex-start;background:var(--scuro);color:var(--giallo);font-weight:700;border-radius:999px;padding:2px 12px;font-size:15px}
+.sch h2{font-size:38px}
+.sch .vai{margin-top:auto;align-self:flex-start;background:var(--rosa);border:3px solid #222;border-radius:12px;padding:8px 16px;font-family:Bangers,sans-serif;font-size:22px;box-shadow:3px 3px 0 #222}
+.sch.az{background:#e8fbff}.sch.ve{background:#eafbf1}
+</style>
+<main class="lista">
+<a class="sch" href="/scuola/aree/">
+<span class="tag">Geometria · nuova</span>
+<h2>Missione aree</h2>
+<p>Area e perimetro, metri quadrati, rettangolo, quadrato e parallelogramma. Teoria in 6 schede, problemi 138, 152 e 153 passo passo, prova finale e zaino per domani.</p>
+<span class="vai">Parti!</span>
+</a>
+<a class="sch az" href="/allenatore/">
+<span class="tag">Aritmetica</span>
+<h2>Allenatore potenze e tabelline</h2>
+<p>Tabelline, quadrati e cubi come in un'interrogazione: domande a tempo, gli errori tornano più spesso finché non li sai a memoria.</p>
+<span class="vai">Allenati!</span>
+</a>
+</main>
+
+<style>
+.piede{background:var(--scuro);color:var(--bianco);text-align:center;padding:20px 18px;font-size:16px}
+.piede a{color:var(--giallo)}
+</style>
+<footer class="piede"><a href="/">Torna a Bedinburgh</a>, la Capitale Mondiale delle Cavolate.</footer>
+</body>
+</html>
