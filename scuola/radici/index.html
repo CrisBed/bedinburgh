@@ -160,7 +160,7 @@ function arr(){var x=TAV[Math.floor(Math.random()*TAV.length)],l=LIV[Math.floor(
  function f(r,kk){return (r/Math.pow(10,kk)).toFixed(kk).replace(".",",")}
  var g=f(Math.round(iv/p),k),tronca=f(Math.floor(iv/p),k),su=f(Math.ceil(iv/p),k),altro=k<3?f(Math.round(iv/(p/10)),k+1):f(iv,4);
  $("arr-q").textContent="√"+x[0]+" = "+x[1];$("arr-p").textContent="Arrotonda "+l[0]+".";$("arr-e").textContent="";
- var lista=[g,tronca,su,altro].filter(function(q,i,a){return a.indexOf(q)===i});
+ var lista=[g,tronca,su,altro,f(Math.round(iv/p)+1,k),f(Math.max(0,Math.round(iv/p)-1),k)].filter(function(q,i,a){return a.indexOf(q)===i}).slice(0,4);
  opz("arr-o",mischia(lista).map(function(q){return [q,q===g]}),function(ok){
   if(ok){$("arr-e").className="esito ok";$("arr-e").textContent="Giusto: "+g+".";Scintille.aggiungi(5,"arrotondamento");setTimeout(arr,1400)}
   else{$("arr-e").className="esito no";$("arr-e").textContent="Guarda la cifra subito dopo il taglio: se è 5 o più si aggiunge uno. Riprova."}
