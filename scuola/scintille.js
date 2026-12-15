@@ -3,7 +3,7 @@
    servono solo a vedere l'impegno; i premi veri li decidono papà e mamma.
    Salvate nel browser del dispositivo (localStorage), con try/catch. */
 (function () {
-  var KEY = "bedin-scintille-v1";
+  var KEY = "bedin-scintille-v2";
   var CORREDO = [
     [100, "Ciotola"], [250, "Amaca"], [450, "Tunnel"], [700, "Pallina con sonaglio"],
     [1000, "Cuccia"], [1400, "Guinzaglio con pettorina"], [1900, "Castello a piani"], [2500, "Kit avventura completo"]

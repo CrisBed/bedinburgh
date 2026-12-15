@@ -176,7 +176,7 @@ $("terz-giro").onclick=function(){var tutte=parole.map(function(p,i){return i}).
 function prepara(){daMettere=nascoste.slice().sort(function(a,b){return a-b});var box=$("terz-p");box.innerHTML="";
  mischia(daMettere.map(function(i){return i})).forEach(function(i){var b=document.createElement("button");b.textContent=parole[i];
   b.onclick=function(){var giusta=daMettere[0];if(parole[i]===parole[giusta]){nascoste.splice(nascoste.indexOf(giusta),1);daMettere.shift();b.remove();mostra();
-    if(!daMettere.length){$("terz-e").className="esito ok";$("terz-e").textContent="Terzina ricostruita!";Scintille.aggiungi(8,"terzina");var n=0;try{n=Number(localStorage.getItem("bedin-terzine")||0)+1;localStorage.setItem("bedin-terzine",String(n))}catch(e){}if(n>=12)Scintille.medaglia("terzine")}}
+    if(!daMettere.length){$("terz-e").className="esito ok";$("terz-e").textContent="Terzina ricostruita!";Scintille.aggiungi(8,"terzina");var n=0;try{n=Number(localStorage.getItem("bedin-terzine-v2")||0)+1;localStorage.setItem("bedin-terzine-v2",String(n))}catch(e){}if(n>=12)Scintille.medaglia("terzine")}}
    else{$("terz-e").className="esito no";$("terz-e").textContent="Quella viene dopo: qual è la prima parola che manca?"}};box.appendChild(b)})}
 $("terz-reset").onclick=function(){terz(ti)};
 terz(0);

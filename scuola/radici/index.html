@@ -130,7 +130,7 @@ function seconda(){disegnaLinea(true);var lo=ta*ta,hi=(ta+1)*(ta+1),vic=(tn-lo)<
  $("tana-p").textContent="A quale è più vicina? Distanze: "+tn+" − "+lo+" = "+(tn-lo)+", "+hi+" − "+tn+" = "+(hi-tn)+".";
  opz("tana-o",[[String(ta),vic===ta],[String(ta+1),vic===ta+1]],function(ok){
   if(ok){$("tana-e").className="esito ok";$("tana-e").textContent="Tana trovata! √"+tn+" è circa "+vic+".";Scintille.aggiungi(10,"tana trovata");
-   var n=0;try{n=Number(localStorage.getItem("bedin-tane")||0)+1;localStorage.setItem("bedin-tane",String(n))}catch(e){}if(n>=10)Scintille.medaglia("stima");setTimeout(tana,1800)}
+   var n=0;try{n=Number(localStorage.getItem("bedin-tane-v2")||0)+1;localStorage.setItem("bedin-tane-v2",String(n))}catch(e){}if(n>=10)Scintille.medaglia("stima");setTimeout(tana,1800)}
   else{$("tana-e").className="esito no";$("tana-e").textContent="Vince la distanza più piccola: riprova."}
  })}
 function disegnaLinea(mostra){var lo=ta*ta,hi=(ta+1)*(ta+1),x=40+(tn-lo)/(hi-lo)*520;
