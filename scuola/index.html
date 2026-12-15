@@ -11,6 +11,7 @@ if (location.protocol === "http:" && /^(www\.)?bedinburgh\.net$/.test(location.h
 <title>Scuola di Bedinburgh</title>
 <meta name="robots" content="noindex">
 <script src="/scuola/accesso.js"></script>
+<script src="/scuola/scintille.js"></script>
 
 <meta name="claude:search" content="Sezione scuola del sito Bedinburgh: una pagina a fumetto che raccoglie gli allenamenti di studio di seconda media, la lezione interattiva sulle aree e l'allenatore di tabelline, quadrati e cubi. Si sceglie una scheda e si parte.">
 <meta name="description" content="La scuola di Bedinburgh: lezioni interattive e allenatori per la seconda media. Aree di rettangolo, quadrato e parallelogramma, tabelline, quadrati e cubi.">
@@ -54,6 +55,33 @@ a{color:inherit}
 </header>
 
 <style>
+.oggi{max-width:1100px;margin:0 auto;padding:0 18px 10px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+.oggi .box{background:var(--bianco);border:var(--bordo);box-shadow:var(--ombra);border-radius:18px;padding:18px 22px}
+.oggi h2{font-size:36px;color:var(--scuro)}
+.oggi ol{margin:8px 0 0;padding-left:1.3em}.oggi li{margin:6px 0}
+.oggi .quando{font-weight:700;color:#c4005a}
+@media(max-width:760px){.oggi{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="oggi" aria-label="Oggi a scuola">
+<div class="box">
+<h2>Oggi a scuola, martedì 15/12</h2>
+<p>Hai fatto radici quadrate e tavole, area dei triangoli, presentazioni su Portogallo, Andorra e Belgio, Dante con i video su Inferno e Purgatorio, The Happy Prince fino alla fine.</p>
+<h2>Cosa fare, passo passo</h2>
+<ol>
+<li><span class="quando">Stasera:</span> ripassa il moto per la verifica di scienze di domani (Missione moto).</li>
+<li><span class="quando">Per giovedì 17/12:</span> tecnologia, processi produttivi: la prof interroga.</li>
+<li><span class="quando">Per venerdì 18/12:</span> esercizi di matematica (controlla sul diario i numeri delle pagine 47, 68 e 71) e porta la cartellina di disegno.</li>
+<li><span class="quando">Per martedì 22/12:</span> le radici fino a 20 a memoria: 10 minuti al giorno di BMX delle radici.</li>
+<li><span class="quando">Dante:</span> impara le terzine con la Terzina fantasma, una al giorno. La data della verifica la sa papà giovedì.</li>
+</ol>
+</div>
+<div>
+<div id="scintille"></div>
+<p class="nota" style="margin-top:12px">Ogni gioco finito ti dà Scintille: si riempie il Corredo del furetto e arrivano le medaglie. Gli errori non tolgono niente.</p>
+</div>
+</section>
+
+<style>
 .lista{max-width:1100px;margin:0 auto;padding:10px 18px 50px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px}
 .sch{background:var(--bianco);border:var(--bordo);box-shadow:var(--ombra);border-radius:18px;padding:22px;text-decoration:none;display:flex;flex-direction:column;gap:8px;transition:transform .15s}
 .sch:hover,.sch:focus-visible{transform:translate(-3px,-3px);outline:none}
@@ -73,8 +101,20 @@ a{color:inherit}
 </style>
 <section class="sez"><h2>Materie di scuola</h2></section>
 <main class="lista">
+<a class="sch" href="/scuola/radici/">
+<span class="tag">Aritmetica · nuova</span>
+<h2>Missione radici</h2>
+<p>Radici dei quadrati perfetti fino a 20, stima tra due quadrati e arrotondamenti. BMX delle radici, Tana del furetto, Memory, Arrotonda al volo.</p>
+<span class="vai">Parti!</span>
+</a>
+<a class="sch ro" href="/scuola/dante/">
+<span class="tag">Letteratura · nuova</span>
+<h2>Missione Dante</h2>
+<p>Per la verifica e le terzine: Tribunale del contrappasso, Scendi all'Inferno, Vero o falso, Terzina fantasma.</p>
+<span class="vai">Parti!</span>
+</a>
 <a class="sch" href="/scuola/moto/">
-<span class="tag">Fisica · nuova</span>
+<span class="tag">Fisica · verifica 16/12</span>
 <h2>Missione moto</h2>
 <p>Velocità media, km/h e m/s passo passo, accelerazione. Il banco del moto con la BMX, esercizi a blocchi con indizi e prova generale facoltativa.</p>
 <span class="vai">Parti!</span>
