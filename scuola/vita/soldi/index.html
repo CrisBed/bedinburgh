@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<script>
+if (location.protocol === "http:" && /^(www\.)?bedinburgh\.net$/.test(location.hostname)) {
+  location.replace("https://bedinburgh.net" + location.pathname + location.search + location.hash);
+}
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missione soldi · Oltre la scuola</title>
+<meta name="robots" content="noindex">
+<script src="/scuola/accesso.js"></script>
+<script src="/scuola/scintille.js"></script>
+<meta name="claude:search" content="Missione soldi, Oltre la scuola, Scuola di Bedinburgh: il resto, gli sconti in percentuale, il prezzo al chilo, risparmiare per un obiettivo e quanto costa davvero un abbonamento. Prima si studiano 5 schede, poi esercizi con Scintille doppie.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/scuola/scuola.css">
+<style>
+.domanda{font:400 clamp(22px,5vw,36px)/1.2 Bangers,Impact,sans-serif;text-align:center;margin:12px 0}
+.opz{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;justify-content:center}
+.opz button{font-size:19px}
+.scheda{border:3px solid #222;border-radius:14px;padding:12px 16px;margin:12px 0;background:#fff}
+.scheda h4{margin:0 0 6px;font:400 26px Bangers,Impact,sans-serif;letter-spacing:.02em}
+.scheda.capita{background:#eafbf1}
+.scheda .es{background:#fffbe0;border-left:5px solid #FFD700;padding:6px 10px;margin:8px 0}
+.chiuso{opacity:.45;pointer-events:none}
+.stato{font-weight:700}
+</style>
+</head>
+<body>
+<div class="top"><a href="/scuola/">SCUOLA</a><nav><a href="/scuola/">Tutte le missioni</a><a href="/scuola/scintille/">Gabbia del furetto</a></nav></div>
+<div class="wrap">
+<header class="hero">
+<p class="kicker">Oltre la scuola · cose che servono nella vita · Scintille doppie</p>
+<h1>Missione <span>soldi</span></h1>
+<p>Come si fanno i conti veri: al negozio, coi saldi, al supermercato e per la gabbia del furetto. Prima studi e capisci le 5 schede, poi si aprono gli esercizi. Qui ogni risposta giusta nuova vale 10 Scintille.</p>
+</header>
+<div id="scintille"></div>
+
+<section class="blocco">
+<h3>Passo 1: studia e capisci</h3>
+<p class="mut">Leggi ogni scheda, prova l'esempio a mente, poi premi "Ho capito". Quando le hai capite tutte, si aprono gli esercizi.</p>
+<div id="schede"></div>
+<p class="stato" id="stato-schede" aria-live="polite"></p>
+</section>
+
+<section class="blocco chiuso" id="esercizi" aria-disabled="true">
+<h3>Passo 2: esercizi</h3>
+<p class="mut">I numeri cambiano ogni volta. Giusta la prima volta: +10. Errore: -2, e ti spiego come si fa.</p>
+<div class="domanda" id="q"></div>
+<div class="opz" id="o"></div>
+<p class="esito" id="e" aria-live="polite"></p>
+</section>
+</div>
+<footer class="piede"><a href="/scuola/">Torna alla Scuola di Bedinburgh</a></footer>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function mischia(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function r(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function eur(x){return x.toFixed(2).replace(".",",")+" €"}
+
+var SCHEDE=[
+ ["Il resto","Quando paghi con una banconota più grande del prezzo, il resto è: soldi dati meno prezzo. Conta sempre il resto prima di andare via.","Compri un panino da 3,50 € e paghi con 10 €. Resto: 10 − 3,50 = 6,50 €."],
+ ["Lo sconto in percentuale","Sconto del 20% vuol dire: ogni 100 € ne togli 20. Calcolo: prezzo × sconto ÷ 100, poi lo togli dal prezzo. Trucco: il 10% è il prezzo diviso 10.","Scarpe da 60 € con il 25% di sconto: 60 × 25 ÷ 100 = 15. Paghi 60 − 15 = 45 €."],
+ ["Il prezzo al chilo","Per sapere quale confezione conviene, non guardare il prezzo ma il prezzo al chilo (o al litro): prezzo ÷ peso in kg. Vince il numero più basso.","Pasta da 500 g a 1,20 € costa 1,20 ÷ 0,5 = 2,40 € al kg. Pasta da 1 kg a 2,10 €: conviene quella da 1 kg."],
+ ["Risparmiare per un obiettivo","Per arrivare a una cifra metti da parte ogni settimana la stessa somma. Settimane che servono = obiettivo ÷ risparmio a settimana, arrotondato per eccesso.","Gabbia da 256 €, metti da parte 20 € a settimana: 256 ÷ 20 = 12,8, quindi servono 13 settimane."],
+ ["Quanto costa davvero un abbonamento","Un costo piccolo che si ripete diventa grande. Al mese × 12 = all'anno. Prima di dire sì a un abbonamento, fai il conto dell'anno.","Un gioco da 4,99 € al mese costa 4,99 × 12 = 59,88 € all'anno."]
+];
+var KEY="bedin-vita-soldi-schede",capite={};
+try{capite=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+function salvaCapite(){try{localStorage.setItem(KEY,JSON.stringify(capite))}catch(e){}}
+function disegnaSchede(){var box=$("schede");box.innerHTML="";var n=0;
+ SCHEDE.forEach(function(s,i){var d=document.createElement("div");d.className="scheda"+(capite[i]?" capita":"");
+  var h=document.createElement("h4");h.textContent=(i+1)+". "+s[0];d.appendChild(h);
+  var p=document.createElement("p");p.textContent=s[1];d.appendChild(p);
+  var es=document.createElement("div");es.className="es";es.textContent="Esempio: "+s[2];d.appendChild(es);
+  var b=document.createElement("button");b.textContent=capite[i]?"Capita":"Ho capito";b.disabled=!!capite[i];
+  b.onclick=function(){capite[i]=1;salvaCapite();disegnaSchede()};d.appendChild(b);
+  if(capite[i])n++;box.appendChild(d)});
+ var tutte=n===SCHEDE.length;$("stato-schede").textContent=tutte?"Tutte capite: gli esercizi sono aperti.":"Schede capite: "+n+" su "+SCHEDE.length+".";
+ var ex=$("esercizi");ex.classList.toggle("chiuso",!tutte);ex.setAttribute("aria-disabled",String(!tutte));
+ if(tutte&&!att)prossima()}
+
+/* generatori: [testo, risposta giusta, sbagliate, spiegazione, chiave] */
+var GEN=[
+ function(){var p=r(5,95)*10+[0,50,90][r(0,2)];p=p/100;var t=[5,10,20,50].filter(function(x){return x>p})[0];var g=t-p;
+  return ["Paghi "+eur(p)+" con "+t+" €. Quanto resto ti danno?",eur(g),[eur(g+1),eur(g-0.5>0?g-0.5:g+2),eur(t-Math.floor(p))],"Resto = "+t+" − "+eur(p)+" = "+eur(g)+".","resto|"+p+"|"+t]},
+ function(){var p=r(2,20)*10,s=[10,20,25,30,50][r(0,4)],sc=p*s/100,g=p-sc;
+  return ["Una felpa costa "+p+" €, con il "+s+"% di sconto. Quanto paghi?",eur(g),[eur(sc),eur(p-s),eur(g+5)],"Sconto: "+p+" × "+s+" ÷ 100 = "+eur(sc)+". Paghi "+p+" − "+eur(sc)+" = "+eur(g)+".","sconto|"+p+"|"+s]},
+ function(){var a=r(80,180)/100,b=+(a*2*(r(80,115)/100)).toFixed(2);if(Math.abs(b-a*2)<0.03)b=+(b+0.1).toFixed(2);var kgA=a*2,kgB=b;var g=kgA<kgB?"Quella da 500 g":"Quella da 1 kg";
+  return ["Pasta da 500 g a "+eur(a)+" oppure da 1 kg a "+eur(b)+". Quale conviene?",g,[g==="Quella da 500 g"?"Quella da 1 kg":"Quella da 500 g","Costano uguale"],"Al chilo: 500 g costa "+eur(a)+" × 2 = "+eur(kgA)+", 1 kg costa "+eur(kgB)+". Conviene il prezzo al kg più basso.","kg|"+a+"|"+b]},
+ function(){var o=[120,180,256,300,340][r(0,4)],w=[10,15,20,25,30][r(0,4)],g=Math.ceil(o/w);
+  return ["Vuoi mettere da parte "+o+" € risparmiando "+w+" € a settimana. Quante settimane servono?",g+" settimane",[(g-1)+" settimane",(g+2)+" settimane",Math.floor(o/w/4)+" settimane"],o+" ÷ "+w+" = "+(o/w).toFixed(1).replace(".",",")+", arrotondi per eccesso: "+g+" settimane.","risparmio|"+o+"|"+w]},
+ function(){var m=[2.99,3.99,4.99,7.99,9.99,12.99][r(0,5)],g=m*12;
+  return ["Un abbonamento costa "+eur(m)+" al mese. Quanto costa in un anno?",eur(g),[eur(m*10),eur(g+12),eur(m*52)],eur(m)+" × 12 mesi = "+eur(g)+".","abbonamento|"+m]}
+];
+var att=null,coda=[];
+function prossima(){if(!coda.length)coda=mischia([0,1,2,3,4,0,1,2,3,4]);att=GEN[coda.shift()]();
+ $("q").textContent=att[0];$("e").textContent="";var o=$("o");o.innerHTML="";
+ var ops=[att[1]].concat(att[2]).filter(function(v,i,a){return a.indexOf(v)===i}).slice(0,4);
+ mischia(ops).forEach(function(v){var b=document.createElement("button");b.textContent=v;b.onclick=function(){
+  if(v===att[1]){$("e").className="esito ok";$("e").textContent="Giusto! "+att[3];Scintille.aggiungi(10,"Missione soldi","vita|soldi|"+att[4]);setTimeout(prossima,2200)}
+  else{Scintille.togli(2,"Missione soldi");$("e").className="esito no";$("e").textContent="No. "+att[3]+" Ne arriva un'altra simile.";coda.unshift(GEN.indexOf(GEN.filter(function(){return true})[0])===-1?0:coda[0]||0);setTimeout(prossima,3600)}
+ };o.appendChild(b)})}
+disegnaSchede();
+})();
+</script>
+</body>
+</html>

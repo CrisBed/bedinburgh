@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<script>
+if (location.protocol === "http:" && /^(www\.)?bedinburgh\.net$/.test(location.hostname)) {
+  location.replace("https://bedinburgh.net" + location.pathname + location.search + location.hash);
+}
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missione furetto · Oltre la scuola</title>
+<meta name="robots" content="noindex">
+<script src="/scuola/accesso.js"></script>
+<script src="/scuola/scintille.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/scuola/scuola.css">
+<style>
+.schede{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.scheda{background:#fff;border:3px solid #222;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.scheda h4{font:400 26px Bangers,Impact,sans-serif;letter-spacing:.02em;margin:0}
+.scheda p{margin:0}
+.scheda.letta{background:#eafbf1}
+.scheda button{align-self:flex-start;margin-top:auto}
+.scheda.letta button{background:#2ECC71;color:#fff}
+.chiuso{opacity:.45;pointer-events:none}
+.domanda{font:400 clamp(22px,5vw,36px)/1.15 Bangers,Impact,sans-serif;text-align:center;margin:12px 0}
+.opz{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;justify-content:center}
+.opz button{font-size:18px}
+.barra{height:14px;border:2px solid #222;border-radius:999px;overflow:hidden;background:#fff;margin-top:10px}
+.barra div{height:100%;background:var(--verde);width:0;transition:width .3s}
+.fonti{font-size:15px;color:#555}
+</style>
+</head>
+<body>
+<div class="top"><a href="/scuola/">SCUOLA</a><nav><a href="/scuola/">Tutte le missioni</a><a href="/scuola/scintille/">Gabbia del furetto</a></nav></div>
+<div class="wrap">
+<header class="hero">
+<p class="kicker">Oltre la scuola · vita vera · extra bonus</p>
+<h1>Missione <span>furetto</span></h1>
+<p>Il furetto arriva a febbraio se mantieni il patto. Qui impari a curarlo davvero, prima che arrivi. Leggi le 8 schede e premi Ho capito su ognuna. Poi si apre la prova: ogni risposta giusta nuova vale +10 Scintille e se la finisci prendi +30 di extra bonus.</p>
+</header>
+<div id="scintille"></div>
+
+<section class="blocco">
+<h3>1. Studia le schede</h3>
+<p class="mut" id="contoSchede">Schede capite: 0 su 8</p>
+<div class="schede" id="schede"></div>
+</section>
+
+<section class="blocco chiuso" id="prova" aria-disabled="true">
+<h3>2. La prova del padrone di furetto</h3>
+<p class="mut" id="statoProva">Si apre quando hai capito tutte le schede. Quando sbagli ti spiego e la domanda torna dopo.</p>
+<div class="domanda" id="q"></div>
+<div class="opz" id="o"></div>
+<p class="esito" id="e" aria-live="polite"></p>
+<div class="barra"><div id="bar"></div></div>
+<p><button class="s" id="nuova">Ricomincia la prova</button></p>
+</section>
+
+<p class="fonti">Notizie controllate il 16/12/2026 su schede di uffici veterinari svizzeri (USAV e Canton Ticino), sul manuale veterinario MSD e su siti italiani di cura degli animali. Per la salute del furetto decide sempre il veterinario.</p>
+</div>
+<footer class="piede"><a href="/scuola/">Torna alla Scuola di Bedinburgh</a></footer>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function mischia(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var SCHEDE=[
+ ["Che animale è","Il furetto è un carnivoro stretto, parente della donnola. Vive in media 6-8 anni, a volte fino a 10. Non è un roditore come il criceto: con conigli, criceti e uccellini non va tenuto, perché li vede come prede."],
+ ["Cosa mangia","Solo cibo per furetti, ricco di proteine animali. Niente cibo nostro, niente dolci. Digerisce in circa 3 ore, quindi fa tanti piccoli pasti: la ciotola e l'acqua fresca devono esserci sempre."],
+ ["Quanto dorme","Può dormire fino a 18 ore al giorno, a sonno profondo. Se dorme tanto non è malato: è normale. Quando è sveglio vuole giocare a tutta."],
+ ["Fuori dalla gabbia","Ha bisogno di almeno 3-4 ore al giorno fuori dalla gabbia, a giocare con te. Da solo troppo a lungo si intristisce. La gabbia grande è la sua casa, non la sua prigione."],
+ ["Il caldo è pericoloso","Il furetto quasi non suda, quindi soffre il caldo molto più di noi. Sta bene tra 18 e 24 gradi. D'estate: mai al sole, mai in macchina chiusa, stanza fresca e acqua sempre."],
+ ["Casa a prova di furetto","Si infila in ogni buco: dietro la lavatrice, il frigo, il divano, nei tubi. Mastica gomma e piccoli oggetti, che possono bloccargli la pancia. Prima di farlo uscire controlla la stanza e chiudi i buchi."],
+ ["Veterinario e vaccino","Va vaccinato contro il cimurro, una malattia che può ucciderlo e che può prendere anche dai cani. Ci vuole un veterinario che conosca gli animali esotici. Se sta male non si cura da soli: si va dal veterinario."],
+ ["Pulizia e odore","La lettiera va nell'angolo della gabbia e si pulisce ogni giorno. Il furetto ha un odore suo: non si lava spesso, i bagni troppo frequenti seccano la pelle. Si tiene pulita la gabbia, non si lava sempre lui."]
+];
+var Q=[
+ ["Il furetto è...",["un carnivoro stretto","un roditore come il criceto","un erbivoro"],"È un carnivoro stretto, parente della donnola."],
+ ["Quanto vive in media un furetto?",["6-8 anni, a volte fino a 10","2 anni","20 anni"],"Di solito 6-8 anni, con buone cure fino a 10."],
+ ["Cosa gli dai da mangiare?",["cibo per furetti con proteine animali","gli avanzi della cena","frutta e biscotti"],"Cibo specifico per furetti, ricco di proteine animali."],
+ ["Perché fa tanti piccoli pasti?",["digerisce in circa 3 ore","è sempre goloso","mangia solo di notte"],"Il cibo passa nella pancia in circa 3 ore."],
+ ["Il furetto dorme 17 ore oggi. Cosa vuol dire?",["è normale, dorme fino a 18 ore","è sicuramente malato","si annoia"],"Fino a 18 ore di sonno è normale."],
+ ["Quante ore al giorno deve stare fuori dalla gabbia?",["almeno 3-4","nessuna","10 minuti"],"Almeno 3-4 ore al giorno di gioco libero."],
+ ["A che temperatura sta bene?",["tra 18 e 24 gradi","sopra i 30 gradi","sotto zero"],"Tra 18 e 24 gradi: il caldo è pericoloso."],
+ ["Perché il caldo è pericoloso per lui?",["quasi non suda","ha poco pelo","beve troppo"],"Non può raffreddarsi sudando come noi."],
+ ["Prima di farlo uscire nella stanza cosa fai?",["controllo e chiudo i buchi e tolgo gli oggetti piccoli","niente, si arrangia","lo lascio in bagno da solo"],"Si infila ovunque e mastica tutto: la stanza va messa in sicurezza."],
+ ["Contro quale malattia va vaccinato?",["il cimurro","il raffreddore","la varicella"],"Il cimurro, che può prendere anche dai cani."],
+ ["Il furetto sta male. Cosa fai?",["lo porto dal veterinario","gli do una medicina mia","aspetto una settimana"],"Mai cure fai da te: si va dal veterinario."],
+ ["Ogni quanto si pulisce la lettiera?",["ogni giorno","una volta al mese","mai"],"Ogni giorno, così la gabbia resta pulita."],
+ ["Puoi tenerlo insieme a un criceto?",["no, lo vede come una preda","sì, diventano amici","sì, se hanno la stessa gabbia"],"Il furetto è un predatore: criceti e conigli no."],
+ ["Per l'odore cosa è meglio fare?",["tenere pulita la gabbia, pochi bagni","lavarlo ogni giorno","usare il profumo"],"I bagni frequenti seccano la pelle: si pulisce la gabbia."]
+];
+var KEY="bedin-vita-furetto-schede";
+var lette={};try{lette=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+function salva(){try{localStorage.setItem(KEY,JSON.stringify(lette))}catch(e){}}
+function quante(){return SCHEDE.filter(function(s,i){return lette[i]}).length}
+function disegnaSchede(){
+ var box=$("schede");box.innerHTML="";
+ SCHEDE.forEach(function(s,i){
+  var d=document.createElement("div");d.className="scheda"+(lette[i]?" letta":"");
+  var h=document.createElement("h4");h.textContent=(i+1)+". "+s[0];
+  var p=document.createElement("p");p.textContent=s[1];
+  var b=document.createElement("button");b.textContent=lette[i]?"Capito!":"Ho capito";
+  b.onclick=function(){lette[i]=1;salva();disegnaSchede()};
+  d.appendChild(h);d.appendChild(p);d.appendChild(b);box.appendChild(d)});
+ $("contoSchede").textContent="Schede capite: "+quante()+" su "+SCHEDE.length;
+ var aperta=quante()===SCHEDE.length,pr=$("prova");
+ pr.classList.toggle("chiuso",!aperta);pr.setAttribute("aria-disabled",String(!aperta));
+ if(aperta&&!avviata){avviata=true;$("statoProva").textContent="14 domande. Ogni risposta giusta nuova vale +10 Scintille. Quando sbagli ti spiego e la domanda torna dopo.";parti()}
+}
+var coda=[],att,giuste=0,avviata=false;
+function parti(){coda=mischia(Q.slice());giuste=0;prossima()}
+function prossima(){$("bar").style.width=(giuste/Q.length*100)+"%";
+ if(!coda.length){$("q").textContent="Prova finita: sei pronto per il furetto!";$("o").innerHTML="";$("e").className="esito ok";$("e").textContent="Hai risposto a tutte le domande.";Scintille.bonusVita("furetto","Missione furetto finita");return}
+ att=coda.shift();$("q").textContent=att[0];$("e").textContent="";var o=$("o");o.innerHTML="";
+ mischia(att[1].slice()).forEach(function(r){var b=document.createElement("button");b.textContent=r;b.onclick=function(){
+  if(r===att[1][0]){giuste++;$("e").className="esito ok";$("e").textContent="Giusto! "+att[2];Scintille.aggiungiVita("furetto","vita-furetto|"+att[0]);setTimeout(prossima,1300)}
+  else{Scintille.togli(2,"furetto");$("e").className="esito no";$("e").textContent="No. "+att[2]+" Torna fra poco.";coda.splice(Math.min(3,coda.length),0,att);setTimeout(prossima,2600)}
+ };o.appendChild(b)});
+}
+$("nuova").onclick=function(){if(avviata)parti()};
+disegnaSchede();
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 /* Scintille della Scuola di Bedinburgh (v3, 16/12/2026).
    Regole volute da papà:
    1. Un esercizio giusto dà Scintille solo la prima volta. Se lo rifai giusto prendi 0.
-   2. Ogni risposta giusta nuova vale 5 Scintille, ogni errore ne toglie 2 (mai sotto zero), in tutti i giochi.
+   2. Ogni risposta giusta nuova vale 5 Scintille (10 nelle missioni Oltre la scuola), ogni errore ne toglie 2 (mai sotto zero), in tutti i giochi.
    3. Le Scintille stanno sul server (stesso accesso delle Carte): non spariscono più dall'iPad.
       Nel browser resta solo una copia di appoggio, per quando manca la connessione.
    4. Le Scintille si confrontano col prezzo vero di ogni pezzo della gabbia del furetto: 1 euro = 10 Scintille.
@@ -12,7 +12,9 @@
   var EURO = 10; // Scintille per ogni euro
   var GIUSTA = 5, ERRORE = 2;
   // Bonus, deciso il 16/12/2026: serie di 10 risposte giuste nuove senza errori +20; Scintilla d'oro a sorpresa, circa 1 volta su 15, +10.
-  var SERIE = 10, BONUS_SERIE = 20, ORO = 15, BONUS_ORO = 10; // deciso da papà il 16/12/2026: +5 per ogni risposta giusta nuova, -2 per ogni errore, in tutti i giochi
+  var SERIE = 10, BONUS_SERIE = 20, ORO = 15, BONUS_ORO = 10;
+  // Extra bonus Oltre la scuola (lezioni di vita vera), deciso il 16/12/2026: risposte che valgono il doppio e +30 quando finisce la lezione.
+  var GIUSTA_VITA = 10, BONUS_VITA = 30; // deciso da papà il 16/12/2026: +5 per ogni risposta giusta nuova, -2 per ogni errore, in tutti i giochi
   // Prezzi indicativi trovati online il 16/12/2026: si ricontrollano prima di comprare.
   var CORREDO = [
     { id: "lettiera", nome: "Lettiera ad angolo", euro: 3.99, dove: "Trixie, zooplus" },
@@ -90,8 +92,10 @@
     CORREDO: CORREDO, EURO: EURO, MEDAGLIE: MEDAGLIE,
     dati: leggi,
     /* chiave: nome unico dell'esercizio. Se è già stato fatto giusto, 0 Scintille. */
-    aggiungi: function (n, perche, chiave) {
-      n = GIUSTA;
+    aggiungi: function (n, perche, chiave, vita) {
+      n = vita ? GIUSTA_VITA : GIUSTA;
+      // Oltre la scuola (cose che servono nella vita): Scintille doppie, deciso il 16/12/2026
+      if (chiave && chiave.indexOf("vita|") === 0) n = GIUSTA * 2;
       var d = leggi();
       if (chiave) {
         if (d.fatti[chiave]) { toast("Già fatto giusto: questa volta 0 Scintille", "#9ee6ff"); return false; }
@@ -107,6 +111,15 @@
       CORREDO.forEach(function (c) { if (prima < c.costo && d.tot >= c.costo) msg = "Si accende: " + c.nome + "!"; });
       toast(msg); S.disegna();
       return true;
+    },
+    /* Oltre la scuola: risposta giusta nuova a +10 */
+    aggiungiVita: function (perche, chiave) { return S.aggiungi(0, perche, chiave, true); },
+    /* Oltre la scuola: lezione finita, +30 una volta sola */
+    bonusVita: function (chiave, perche) {
+      var d = leggi(), k = "bonus-vita|" + chiave;
+      if (d.fatti[k]) return false;
+      d.fatti[k] = 1; d.tot += BONUS_VITA; annota(d, BONUS_VITA, "extra bonus vita: " + perche); scrivi(d);
+      toast("EXTRA BONUS VITA! +" + BONUS_VITA + " Scintille, " + perche); S.disegna(); return true;
     },
     /* errore: toglie n Scintille, mai sotto zero */
     togli: function (n, perche) {
