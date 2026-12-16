@@ -10,7 +10,9 @@
   var API = "https://api-production-d018e720.up.railway.app";
   var KEY = "bedin-scintille-v3", VECCHIA = "bedin-scintille-v2", TOKEN = "carte-token";
   var EURO = 10; // Scintille per ogni euro
-  var GIUSTA = 5, ERRORE = 2; // deciso da papà il 16/12/2026: +5 per ogni risposta giusta nuova, -2 per ogni errore, in tutti i giochi
+  var GIUSTA = 5, ERRORE = 2;
+  // Bonus, deciso il 16/12/2026: serie di 10 risposte giuste nuove senza errori +20; Scintilla d'oro a sorpresa, circa 1 volta su 15, +10.
+  var SERIE = 10, BONUS_SERIE = 20, ORO = 15, BONUS_ORO = 10; // deciso da papà il 16/12/2026: +5 per ogni risposta giusta nuova, -2 per ogni errore, in tutti i giochi
   // Prezzi indicativi trovati online il 16/12/2026: si ricontrollano prima di comprare.
   var CORREDO = [
     { id: "lettiera", nome: "Lettiera ad angolo", euro: 3.99, dove: "Trixie, zooplus" },
@@ -30,7 +32,7 @@
     newton: "Allievo di Newton", fune: "Re del Tiro alla fune", verbi: "Maestro dei Verbi", jazz: "Linea del Jazz", rock: "Enciclopedia del Rock", alimenti: "Chef della Tecnologia"
   };
 
-  function vuoto() { return { tot: 0, fatti: {}, record: {}, medaglie: [], storia: [], ver: 0 }; }
+  function vuoto() { return { tot: 0, fatti: {}, record: {}, medaglie: [], storia: [], ver: 0, serie: 0 }; }
   function sistema(d) {
     var v = vuoto();
     if (!d || typeof d !== "object") return v;
@@ -40,6 +42,7 @@
     v.medaglie = Array.isArray(d.medaglie) ? d.medaglie : [];
     v.storia = Array.isArray(d.storia) ? d.storia.slice(0, 40) : [];
     v.ver = Number(d.ver) || 0;
+    v.serie = Number(d.serie) || 0;
     return v;
   }
   function leggi() {
@@ -95,8 +98,12 @@
         d.fatti[chiave] = 1;
       }
       var prima = d.tot;
-      d.tot += n; annota(d, n, perche); scrivi(d);
+      d.tot += n; annota(d, n, perche);
       var msg = "+" + n + " Scintille" + (perche ? ", " + perche : "");
+      d.serie = (d.serie || 0) + 1;
+      if (d.serie >= SERIE) { d.serie = 0; d.tot += BONUS_SERIE; annota(d, BONUS_SERIE, "bonus serie: " + SERIE + " giuste senza errori"); msg = "BONUS SERIE! " + SERIE + " giuste di fila: +" + BONUS_SERIE + " Scintille"; }
+      else if (Math.random() < 1 / ORO) { d.tot += BONUS_ORO; annota(d, BONUS_ORO, "Scintilla d'oro"); msg = "SCINTILLA D'ORO! +" + BONUS_ORO + " Scintille in regalo"; }
+      scrivi(d);
       CORREDO.forEach(function (c) { if (prima < c.costo && d.tot >= c.costo) msg = "Si accende: " + c.nome + "!"; });
       toast(msg); S.disegna();
       return true;
@@ -105,6 +112,7 @@
     togli: function (n, perche) {
       n = ERRORE;
       var d = leggi(), via = Math.min(n, d.tot);
+      d.serie = 0;
       d.tot -= via; annota(d, -via, perche ? "errore: " + perche : "errore"); scrivi(d);
       toast("Errore: -" + via + " Scintille" + (perche ? ", " + perche : ""), "#ff9ec4"); S.disegna();
     },
