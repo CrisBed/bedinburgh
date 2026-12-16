@@ -1,7 +1,7 @@
 /* Scintille della Scuola di Bedinburgh (v3, 16/12/2026).
    Regole volute da papà:
    1. Un esercizio giusto dà Scintille solo la prima volta. Se lo rifai giusto prendi 0.
-   2. Ogni errore toglie Scintille, quanto vale la domanda (mai sotto zero).
+   2. Ogni risposta giusta nuova vale 2 Scintille, ogni errore ne toglie 2 (mai sotto zero), in tutti i giochi.
    3. Le Scintille stanno sul server (stesso accesso delle Carte): non spariscono più dall'iPad.
       Nel browser resta solo una copia di appoggio, per quando manca la connessione.
    4. Le Scintille si confrontano col prezzo vero di ogni pezzo della gabbia del furetto: 1 euro = 10 Scintille.
@@ -10,6 +10,7 @@
   var API = "https://api-production-d018e720.up.railway.app";
   var KEY = "bedin-scintille-v3", VECCHIA = "bedin-scintille-v2", TOKEN = "carte-token";
   var EURO = 10; // Scintille per ogni euro
+  var PUNTI = 2;  // deciso da papà il 16/12/2026: 2 Scintille per ogni risposta giusta nuova, 2 tolte per ogni errore, in tutti i giochi
   // Prezzi indicativi trovati online il 16/12/2026: si ricontrollano prima di comprare.
   var CORREDO = [
     { id: "lettiera", nome: "Lettiera ad angolo", euro: 3.99, dove: "Trixie, zooplus" },
@@ -87,6 +88,7 @@
     dati: leggi,
     /* chiave: nome unico dell'esercizio. Se è già stato fatto giusto, 0 Scintille. */
     aggiungi: function (n, perche, chiave) {
+      n = PUNTI;
       var d = leggi();
       if (chiave) {
         if (d.fatti[chiave]) { toast("Già fatto giusto: questa volta 0 Scintille", "#9ee6ff"); return false; }
@@ -101,6 +103,7 @@
     },
     /* errore: toglie n Scintille, mai sotto zero */
     togli: function (n, perche) {
+      n = PUNTI;
       var d = leggi(), via = Math.min(n, d.tot);
       d.tot -= via; annota(d, -via, perche ? "errore: " + perche : "errore"); scrivi(d);
       toast("Errore: -" + via + " Scintille" + (perche ? ", " + perche : ""), "#ff9ec4"); S.disegna();
@@ -144,7 +147,7 @@
           '<div style="margin-top:4px">Pezzi accesi: ' + accesi + ' su ' + CORREDO.length + '</div>' +
           (d.medaglie.length ? '<div style="margin-top:4px">Medaglie: ' + d.medaglie.map(function (m) { return MEDAGLIE[m] || m; }).join(", ") + '</div>' : "") +
           '<a href="/scuola/scintille/" style="display:inline-block;margin-top:8px;background:#FFD700;border:3px solid #222;border-radius:12px;padding:6px 14px;font:400 20px Bangers,Impact,sans-serif;text-decoration:none;box-shadow:3px 3px 0 #222">Guarda la gabbia del furetto</a>' +
-          '<div><small style="color:#555">Giusto la prima volta: Scintille. Rifatto giusto: 0. Sbagliato: si tolgono.' + (sincronizzato ? "" : " Salvataggio sul server in attesa.") + '</small></div></div>';
+          '<div><small style="color:#555">Giusto la prima volta: +2. Rifatto giusto: 0. Sbagliato: -2.' + (sincronizzato ? "" : " Salvataggio sul server in attesa.") + '</small></div></div>';
       }
       if (typeof S.dopoDisegno === "function") S.dopoDisegno(leggi());
     }
