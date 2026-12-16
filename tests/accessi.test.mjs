@@ -103,16 +103,17 @@ test('API con PostgreSQL effimero isolato', {timeout: 30000}, async t => {
     await req('/api/me',401,{token:admin+'x'});
   });
   await t.test('Scintille salvate sul server, solo famiglia, vince la versione più nuova', async () => {
-    assert.equal((await req('/api/scintille',200,{token:owner})).dati,null);
+    const zero = (await req('/api/scintille',200,{token:owner})).dati;
+    assert.equal(zero.tot,0); assert.ok(zero.ver > 1e12);
     await req('/api/scintille',401,{});
     await req('/api/scintille',403,{token:friend});
     await req('/api/scintille',400,{token:owner,method:'PUT',body:{dati:{tot:-5,ver:1}}});
-    const d = {tot:42,ver:3,fatti:{'verbi|go':1},record:{},medaglie:[],storia:[]};
+    const d = {tot:42,ver:zero.ver+3,fatti:{'verbi|go':1},record:{},medaglie:[],storia:[]};
     assert.equal((await req('/api/scintille',200,{token:owner,method:'PUT',body:{dati:d}})).ok,true);
     assert.equal((await req('/api/scintille',200,{token:admin})).dati.tot,42);
-    const vecchia = await req('/api/scintille',200,{token:admin,method:'PUT',body:{dati:{...d,tot:1,ver:2}}});
+    const vecchia = await req('/api/scintille',200,{token:admin,method:'PUT',body:{dati:{...d,tot:1,ver:zero.ver+2}}});
     assert.equal(vecchia.ok,false); assert.equal(vecchia.dati.tot,42);
-    assert.equal((await req('/api/scintille',200,{token:admin,method:'PUT',body:{dati:{...d,tot:40,ver:4}}})).dati.tot,40);
+    assert.equal((await req('/api/scintille',200,{token:admin,method:'PUT',body:{dati:{...d,tot:40,ver:zero.ver+4}}})).dati.tot,40);
   });
   await t.test('Accessi obsoleti chiusi e CORS ristretto', async () => {
     for (const body of [{admin:a},{password:env.APP_PASSWORD},{nome:'amico',codice:f}]) await req('/api/login',401,{body});

@@ -49,9 +49,19 @@ async function schema() {
 
 // Scintille della Scuola: una riga sola, di Gabriel. Tabella nuova e separata, non tocca le Carte.
 let scintillePronte = false;
+const AZZERAMENTO = "2026-12-16T21:00:00+01:00";
 async function tabellaScintille() {
   if (scintillePronte) return;
   await pool.query(`create table if not exists scintille (owner text primary key, dati jsonb not null, aggiornato timestamptz not null default now())`);
+  // Azzeramento chiesto da papà: una volta sola per ogni data qui sotto. Tiene medaglie e record.
+  // La versione alta fa vincere il conteggio azzerato su ogni copia rimasta nei browser.
+  const ver = Date.parse(AZZERAMENTO);
+  await pool.query(
+    `insert into scintille (owner, dati) values ($1, $2)
+     on conflict (owner) do update set dati = scintille.dati || $3::jsonb, aggiornato = now()
+     where scintille.dati->>'azzerato' is distinct from $4`,
+    [OWNER, { tot: 0, fatti: {}, record: {}, medaglie: [], storia: [], ver, azzerato: AZZERAMENTO },
+     { tot: 0, fatti: {}, storia: [], ver, azzerato: AZZERAMENTO }, AZZERAMENTO]);
   scintillePronte = true;
 }
 
