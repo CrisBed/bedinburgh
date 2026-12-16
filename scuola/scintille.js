@@ -10,7 +10,8 @@
   ];
   var MEDAGLIE = {
     radici: "Domatore di Radici", stima: "Cacciatore di Tane", dante: "Guida di Dante",
-    contrappasso: "Giudice del Contrappasso", terzine: "Voce delle Terzine", serie: "Serie di fuoco"
+    contrappasso: "Giudice del Contrappasso", terzine: "Voce delle Terzine", serie: "Serie di fuoco",
+    newton: "Allievo di Newton", fune: "Re del Tiro alla fune", verbi: "Maestro dei Verbi"
   };
   function leggi() { try { return JSON.parse(localStorage.getItem(KEY)) || { tot: 0, record: {}, medaglie: [] }; } catch (e) { return { tot: 0, record: {}, medaglie: [] }; } }
   function scrivi(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }

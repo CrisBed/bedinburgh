@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<script>
+if (location.protocol === "http:" && /^(www\.)?bedinburgh\.net$/.test(location.hostname)) {
+  location.replace("https://bedinburgh.net" + location.pathname + location.search + location.hash);
+}
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missione verbi irregolari</title>
+<meta name="robots" content="noindex">
+<script src="/scuola/accesso.js"></script>
+<script src="/scuola/scintille.js"></script>
+<meta name="claude:search" content="Missione verbi irregolari della Scuola di Bedinburgh: gioco di inglese per il test di venerdì 18/12 sui verbi irregolari, past simple a scelta multipla per famiglie di suono, gli errori tornano finché non si sanno.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/scuola/scuola.css">
+<style>
+.domanda{font:400 clamp(48px,12vw,90px)/1 Bangers,Impact,sans-serif;text-align:center;margin:10px 0}
+.opz{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;justify-content:center}
+.opz button{font-size:24px;min-width:140px}
+.fam{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.fam button[aria-pressed=true]{background:var(--rosa);color:#fff}
+.barra{height:14px;border:2px solid #222;border-radius:999px;overflow:hidden;background:#fff;margin-top:8px}
+.barra div{height:100%;background:var(--verde);width:0;transition:width .3s}
+</style>
+</head>
+<body>
+<div class="top"><a href="/scuola/">SCUOLA</a><nav><a href="/scuola/">Tutte le missioni</a><a href="/">Bedinburgh</a></nav></div>
+<div class="wrap">
+<header class="hero">
+<p class="kicker">Inglese · test venerdì 18/12</p>
+<h1>Missione <span>verbi</span></h1>
+<p>Il test è sui verbi irregolari <b>segnati sul libro a pag. 201</b>: controlla lì quali sono. Qui li alleni per famiglie di suono, base e <b>past simple</b>. Dillo ad alta voce a ritmo: <i>buy, bought, bought</i>.</p>
+</header>
+<div id="scintille"></div>
+<section class="blocco">
+<h3>Scegli la famiglia</h3>
+<div class="fam" id="fam" role="group" aria-label="Famiglie di verbi"></div>
+<div class="domanda" id="q" aria-live="polite"></div>
+<p class="mut" style="text-align:center" id="sotto">Qual è il past simple?</p>
+<div class="opz" id="o"></div>
+<p class="esito" id="e" aria-live="polite"></p>
+<div class="barra"><div id="bar"></div></div>
+<p class="mut" id="cont"></p>
+</section>
+</div>
+<footer class="piede"><a href="/scuola/">Torna alla Scuola di Bedinburgh</a></footer>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function mischia(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var F=[
+ ["Tutte uguali",[["cut","cut"],["put","put"],["let","let"],["hit","hit"],["set","set"],["cost","cost"],["hurt","hurt"],["shut","shut"],["read","read"]]],
+ ["-ought / -aught",[["buy","bought"],["bring","brought"],["think","thought"],["fight","fought"],["catch","caught"],["teach","taught"]]],
+ ["Finiscono in -t",[["send","sent"],["spend","spent"],["build","built"],["lend","lent"],["keep","kept"],["sleep","slept"],["feel","felt"],["leave","left"],["meet","met"],["lose","lost"]]],
+ ["Passato = participio",[["have","had"],["make","made"],["say","said"],["pay","paid"],["sell","sold"],["tell","told"],["find","found"],["get","got"],["sit","sat"],["stand","stood"],["understand","understood"],["win","won"],["hear","heard"],["hold","held"]]],
+ ["-ew / -own",[["know","knew"],["grow","grew"],["throw","threw"],["blow","blew"],["fly","flew"],["draw","drew"]]],
+ ["i - a - u",[["begin","began"],["drink","drank"],["sing","sang"],["swim","swam"],["ring","rang"]]],
+ ["Participio in -en",[["eat","ate"],["give","gave"],["take","took"],["write","wrote"],["ride","rode"],["drive","drove"],["speak","spoke"],["break","broke"],["choose","chose"],["forget","forgot"],["wake","woke"],["fall","fell"],["see","saw"],["hide","hid"],["steal","stole"]]],
+ ["Come, become, run",[["come","came"],["become","became"],["run","ran"]]],
+ ["I matti",[["be","was / were"],["go","went"],["do","did"],["wear","wore"]]]];
+var TUTTI=[];F.forEach(function(f){TUTTI=TUTTI.concat(f[1])});
+var scelta=-1,coda=[],att,giuste=0,tot=0;
+function finto(b){var s=[b+"ed"];if(/e$/.test(b))s=[b+"d"];return s[0]}
+var fb=$("fam");
+[["Tutti",-1]].concat(F.map(function(f,i){return [f[0],i]})).forEach(function(x){var b=document.createElement("button");b.textContent=x[0];b.setAttribute("aria-pressed",String(x[1]===-1));b.onclick=function(){scelta=x[1];fb.querySelectorAll("button").forEach(function(y){y.setAttribute("aria-pressed",String(y===b))});parti()};fb.appendChild(b)});
+function parti(){var l=scelta<0?TUTTI:F[scelta][1];coda=mischia(l.slice());if(scelta<0)coda=coda.slice(0,20);tot=coda.length;giuste=0;prossima()}
+function prossima(){
+ $("bar").style.width=(tot?giuste/tot*100:0)+"%";$("cont").textContent=giuste+" su "+tot;
+ if(!coda.length){$("q").textContent="Finito!";$("o").innerHTML="";$("e").className="esito ok";$("e").textContent="Bravo, li hai fatti tutti. Prova un'altra famiglia.";Scintille.aggiungi(scelta<0?30:15,"verbi irregolari");if(scelta<0)Scintille.medaglia("verbi");return}
+ att=coda.shift();$("q").textContent=att[0];$("e").textContent="";
+ var alt=mischia(TUTTI.filter(function(v){return v[1]!==att[1]})).slice(0,2).map(function(v){return v[1]});
+ var ops=[att[1],finto(att[0])].concat(alt).filter(function(v,i,a){return a.indexOf(v)===i}).slice(0,4);
+ var o=$("o");o.innerHTML="";mischia(ops).forEach(function(v){var b=document.createElement("button");b.textContent=v;b.onclick=function(){
+  if(v===att[1]){giuste++;$("e").className="esito ok";$("e").textContent="Giusto: "+att[0]+", "+att[1]+".";Scintille.aggiungi(2,"verbo");setTimeout(prossima,900)}
+  else{$("e").className="esito no";$("e").textContent="No: "+att[0]+" fa "+att[1]+" (irregolare, niente -ed). Torna fra poco.";coda.splice(Math.min(3,coda.length),0,att);setTimeout(prossima,2200)}
+ };o.appendChild(b)});
+}
+parti();
+})();
+</script>
+</body>
+</html>
