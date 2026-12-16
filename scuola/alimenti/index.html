@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<script>
+if (location.protocol === "http:" && /^(www\.)?bedinburgh\.net$/.test(location.hostname)) {
+  location.replace("https://bedinburgh.net" + location.pathname + location.search + location.hash);
+}
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missione alimenti</title>
+<meta name="robots" content="noindex">
+<script src="/scuola/accesso.js"></script>
+<script src="/scuola/scintille.js"></script>
+<meta name="claude:search" content="Missione alimenti della Scuola di Bedinburgh: quiz di tecnologia per l'interrogazione di giovedì 17/12 sui processi produttivi: DOP e IGP, trasformazioni, farine, pane, pasta, latte, pastorizzazione, UHT, yogurt e burro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/scuola/scuola.css">
+<style>
+.domanda{font:400 clamp(24px,5.5vw,40px)/1.15 Bangers,Impact,sans-serif;text-align:center;margin:12px 0}
+.opz{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;justify-content:center}
+.opz button{font-size:19px}
+.barra{height:14px;border:2px solid #222;border-radius:999px;overflow:hidden;background:#fff;margin-top:10px}
+.barra div{height:100%;background:var(--verde);width:0;transition:width .3s}
+.ripasso li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="top"><a href="/scuola/">SCUOLA</a><nav><a href="/scuola/">Tutte le missioni</a><a href="/">Bedinburgh</a></nav></div>
+<div class="wrap">
+<header class="hero">
+<p class="kicker">Tecnologia · interrogazione giovedì 17/12 · processi produttivi</p>
+<h1>Missione <span>alimenti</span></h1>
+<p>Dalla lezione del 10/12 con la prof Tolu: DOP e IGP, farine, pane, pasta, latte e derivati. Rispondi come se fossi interrogato.</p>
+</header>
+<div id="scintille"></div>
+<details class="blocco"><summary><b>Ripasso in 8 righe</b></summary>
+<ol class="ripasso">
+<li>DOP: tutte le fasi di produzione nel territorio d'origine. IGP: almeno una fase in quel territorio.</li>
+<li>Industrie alimentari: estrattive, fermentative, conserviere (sott'olio, sott'aceto, surgelati).</li>
+<li>La farina è un semilavorato della prima trasformazione. Semola di grano duro per la pasta, farina di grano tenero per dolci e pane.</li>
+<li>Setacciatura: 00 la più raffinata e povera, poi 0, 1, 2; l'integrale è la meno setacciata, con più fibre.</li>
+<li>Pane: farina, lievito, acqua e sale; lievita a circa 30 °C, cuoce tra 180 e 275 °C, poi raffreddamento e confezionamento.</li>
+<li>Pasta: impasto, trafilatura, taglio, essiccatura (per la secca), confezionamento.</li>
+<li>Latte: lattosio è lo zucchero, caseina la proteina che coagula nel formaggio. Scrematura con la centrifuga separa la panna.</li>
+<li>Pastorizzazione 75-85 °C (latte fresco, frigo, pochi giorni). UHT 140 °C per pochi secondi (fuori frigo finché chiuso). Yogurt: fermenti lattici, lattosio in acido lattico. Burro: circa 80% di grasso.</li>
+</ol></details>
+<section class="blocco">
+<h3>Interrogazione a raffica</h3>
+<p class="mut">20 domande. Quando sbagli ti spiego e la domanda torna dopo.</p>
+<div class="domanda" id="q"></div>
+<div class="opz" id="o"></div>
+<p class="esito" id="e" aria-live="polite"></p>
+<div class="barra"><div id="bar"></div></div>
+<p><button class="s" id="nuova">Ricomincia</button></p>
+</section>
+</div>
+<footer class="piede"><a href="/scuola/">Torna alla Scuola di Bedinburgh</a></footer>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function mischia(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var D=[
+ ["DOP vuol dire che...",["tutte le fasi si fanno nel territorio d'origine","almeno una fase si fa nel territorio","il prodotto è biologico"],"Nella DOP tutte le fasi sono nel territorio d'origine."],
+ ["IGP vuol dire che...",["almeno una fase si fa nel territorio d'origine","tutte le fasi si fanno nel territorio","è fatto in Italia"],"Nella IGP basta almeno una fase nel territorio."],
+ ["La farina è un prodotto della...",["prima trasformazione","seconda trasformazione","terza trasformazione"],"È un semilavorato della prima trasformazione."],
+ ["Per la pasta si usa...",["la semola di grano duro","la farina di grano tenero","la farina di mais"],"Pasta con semola di grano duro."],
+ ["La farina più raffinata e povera è la...",["00","integrale","tipo 2"],"La 00 è la più setacciata."],
+ ["La farina con più fibre è...",["l'integrale","la 00","la 0"],"L'integrale è la meno setacciata."],
+ ["Gli ingredienti del pane sono...",["farina, lievito, acqua e sale","farina, uova e zucchero","farina, latte e burro"],"Farina, lievito, acqua e sale."],
+ ["Il pane lievita a circa...",["30 °C","100 °C","5 °C"],"Circa 30 gradi."],
+ ["Il pane cuoce tra...",["180 e 275 °C","50 e 80 °C","300 e 400 °C"],"Tra 180 e 275 gradi."],
+ ["La fase in cui la pasta passa dalle trafile e prende la forma è la...",["trafilatura","scrematura","pastorizzazione"],"Trafilatura."],
+ ["La pasta secca, prima di essere confezionata, passa per...",["l'essiccatura","la fermentazione","la scrematura"],"Essiccatura."],
+ ["Il lattosio è...",["lo zucchero del latte","la proteina del latte","il grasso del latte"],"Lattosio = zucchero."],
+ ["La caseina è...",["la proteina che coagula nel formaggio","lo zucchero del latte","un fermento"],"Caseina = proteina."],
+ ["La scrematura separa la panna con...",["la centrifuga","il forno","il sale"],"Centrifugazione."],
+ ["La pastorizzazione scalda il latte a...",["75-85 °C","140 °C","100 °C"],"75-85 gradi, senza arrivare a 100."],
+ ["Il latte UHT è scaldato a...",["140 °C per pochi secondi","75 °C per un'ora","30 °C"],"140 gradi per pochi secondi."],
+ ["Il latte UHT chiuso si tiene...",["fuori dal frigo","sempre in frigo","in freezer"],"Chiuso fuori frigo, aperto in frigo."],
+ ["Nello yogurt i fermenti lattici trasformano il lattosio in...",["acido lattico","caseina","burro"],"Acido lattico."],
+ ["Il burro ha circa...",["80% di grasso","20% di grasso","50% di zucchero"],"Circa 80%."],
+ ["Sott'olio, sott'aceto e surgelati sono lavori delle industrie...",["conserviere","estrattive","fermentative"],"Conserviere."]];
+var coda=[],att,giuste=0;
+function parti(){coda=mischia(D.slice());giuste=0;prossima()}
+function prossima(){$("bar").style.width=(giuste/D.length*100)+"%";
+ if(!coda.length){$("q").textContent="Interrogazione finita!";$("o").innerHTML="";$("e").className="esito ok";$("e").textContent="Le hai fatte tutte. Domani sei pronto.";Scintille.aggiungi(30,"interrogazione di tecnologia");Scintille.medaglia("alimenti");return}
+ att=coda.shift();$("q").textContent=att[0];$("e").textContent="";var o=$("o");o.innerHTML="";
+ mischia(att[1].slice()).forEach(function(r){var b=document.createElement("button");b.textContent=r;b.onclick=function(){
+  if(r===att[1][0]){giuste++;$("e").className="esito ok";$("e").textContent="Giusto! "+att[2];Scintille.aggiungi(2,"tecnologia");setTimeout(prossima,1300)}
+  else{$("e").className="esito no";$("e").textContent="No. "+att[2]+" Torna fra poco.";coda.splice(Math.min(3,coda.length),0,att);setTimeout(prossima,2600)}
+ };o.appendChild(b)});
+}
+$("nuova").onclick=parti;parti();
+})();
+</script>
+</body>
+</html>
