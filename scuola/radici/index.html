@@ -109,12 +109,12 @@ document.addEventListener("keydown",function(e){if(!$("g-bmx").classList.contain
 function bici(){$("bici").setAttribute("transform","translate("+(14+salti*35)+",0)")}
 $("bmx-via").onclick=function(){coda=mischia(Array.from({length:20},function(_,i){return i+1}));salti=0;giuste=0;errori=0;serie=0;bici();prossima()};
 function prossima(){
- if(salti>=15){attivo=false;clearInterval(timer);$("bmx-q").textContent="Traguardo!";$("bmx-e").className="esito ok";$("bmx-e").textContent=giuste+" giuste, "+errori+" da ripassare.";Scintille.aggiungi(30,"BMX completata");if(errori===0)Scintille.medaglia("radici");Scintille.record("bmx",giuste-errori);$("bmx-via").textContent="Rigioca";return}
+ if(salti>=15){attivo=false;clearInterval(timer);$("bmx-q").textContent="Traguardo!";$("bmx-e").className="esito ok";$("bmx-e").textContent=giuste+" giuste, "+errori+" da ripassare.";Scintille.aggiungi(30,"BMX completata","bmx-fine");if(errori===0)Scintille.medaglia("radici");Scintille.record("bmx",giuste-errori);$("bmx-via").textContent="Rigioca";return}
  attuale=coda.shift();coda.push(attuale);$("bmx-q").textContent="√"+(attuale*attuale);$("bmx-r").value="";attivo=true;inizio=Date.now();
  clearInterval(timer);timer=setInterval(function(){var r=1-(Date.now()-inizio)/8000;$("tempo").style.width=Math.max(0,r*100)+"%";if(r<=0)sbagliata("Tempo scaduto")},100);
 }
-function verifica(){if(Number($("bmx-r").value)===attuale){attivo=false;clearInterval(timer);salti++;giuste++;serie++;bici();coda.pop();$("bmx-e").className="esito ok";$("bmx-e").textContent="Giusto: "+attuale+" × "+attuale+" = "+(attuale*attuale);if(serie===10)Scintille.medaglia("serie");setTimeout(prossima,700)}else sbagliata("No")}
-function sbagliata(perche){attivo=false;clearInterval(timer);errori++;serie=0;$("bmx-e").className="esito no";$("bmx-e").textContent=perche+": √"+(attuale*attuale)+" = "+attuale+", perché "+attuale+" × "+attuale+" = "+(attuale*attuale)+". Torna fra poco.";coda.splice(Math.min(2,coda.length),0,attuale);setTimeout(prossima,2200)}
+function verifica(){if(Number($("bmx-r").value)===attuale){attivo=false;clearInterval(timer);salti++;giuste++;serie++;bici();coda.pop();$("bmx-e").className="esito ok";$("bmx-e").textContent="Giusto: "+attuale+" × "+attuale+" = "+(attuale*attuale);Scintille.aggiungi(2,"radice di "+(attuale*attuale),"radice|"+attuale);if(serie===10)Scintille.medaglia("serie");setTimeout(prossima,700)}else sbagliata("No")}
+function sbagliata(perche){attivo=false;clearInterval(timer);errori++;Scintille.togli(2,"radice");serie=0;$("bmx-e").className="esito no";$("bmx-e").textContent=perche+": √"+(attuale*attuale)+" = "+attuale+", perché "+attuale+" × "+attuale+" = "+(attuale*attuale)+". Torna fra poco.";coda.splice(Math.min(2,coda.length),0,attuale);setTimeout(prossima,2200)}
 
 /* Tana del furetto */
 var tn,ta;
@@ -123,15 +123,15 @@ function tana(){
  $("tana-q").textContent="√"+tn;$("tana-e").textContent="";disegnaLinea(false);$("tana-p").textContent="Tra quali due numeri interi sta la radice?";
  opz("tana-o",mischia([[a-1,a],[a,a+1],[a+1,a+2]]).map(function(s){return [s[0]+" e "+s[1],s[0]===a]}),function(ok){
   if(ok){$("tana-e").className="esito ok";$("tana-e").textContent="Sì: "+a+"² = "+lo+" e "+(a+1)+"² = "+hi+", e "+tn+" sta in mezzo.";seconda()}
-  else{$("tana-e").className="esito no";$("tana-e").textContent="Guarda i quadrati: "+a+"² = "+lo+" e "+(a+1)+"² = "+hi+". "+tn+" sta tra loro."}
+  else{Scintille.togli(2,"tana");$("tana-e").className="esito no";$("tana-e").textContent="Guarda i quadrati: "+a+"² = "+lo+" e "+(a+1)+"² = "+hi+". "+tn+" sta tra loro."}
  });
 }
 function seconda(){disegnaLinea(true);var lo=ta*ta,hi=(ta+1)*(ta+1),vic=(tn-lo)<=(hi-tn)?ta:ta+1;
  $("tana-p").textContent="A quale è più vicina? Distanze: "+tn+" − "+lo+" = "+(tn-lo)+", "+hi+" − "+tn+" = "+(hi-tn)+".";
  opz("tana-o",[[String(ta),vic===ta],[String(ta+1),vic===ta+1]],function(ok){
-  if(ok){$("tana-e").className="esito ok";$("tana-e").textContent="Tana trovata! √"+tn+" è circa "+vic+".";Scintille.aggiungi(10,"tana trovata");
+  if(ok){$("tana-e").className="esito ok";$("tana-e").textContent="Tana trovata! √"+tn+" è circa "+vic+".";Scintille.aggiungi(10,"tana trovata","tana|"+tn);
    var n=0;try{n=Number(localStorage.getItem("bedin-tane-v2")||0)+1;localStorage.setItem("bedin-tane-v2",String(n))}catch(e){}if(n>=10)Scintille.medaglia("stima");setTimeout(tana,1800)}
-  else{$("tana-e").className="esito no";$("tana-e").textContent="Vince la distanza più piccola: riprova."}
+  else{Scintille.togli(2,"tana");$("tana-e").className="esito no";$("tana-e").textContent="Vince la distanza più piccola: riprova."}
  })}
 function disegnaLinea(mostra){var lo=ta*ta,hi=(ta+1)*(ta+1),x=40+(tn-lo)/(hi-lo)*520;
  $("tana-l").innerHTML='<line x1="40" y1="50" x2="560" y2="50" stroke="#222" stroke-width="4"/><line x1="40" y1="40" x2="40" y2="60" stroke="#222" stroke-width="4"/><line x1="560" y1="40" x2="560" y2="60" stroke="#222" stroke-width="4"/>'+
@@ -147,7 +147,7 @@ function memory(){
  carte.forEach(function(x){var b=document.createElement("button");b.className="carta";b.textContent=x.t;b.setAttribute("aria-label","Carta coperta");b.dataset.k=x.k;
   b.onclick=function(){if(blocco||b.classList.contains("su")||b.classList.contains("fatta"))return;b.classList.add("su");b.setAttribute("aria-label",x.t);aperte.push(b);
    if(aperte.length===2){mosse++;$("mem-m").textContent="Mosse: "+mosse;var a=aperte[0],z=aperte[1];
-    if(a.dataset.k===z.dataset.k){a.classList.add("fatta");z.classList.add("fatta");aperte=[];fatte++;if(fatte===6){Scintille.aggiungi(Math.max(10,40-(mosse-6)*3),"memory in "+mosse+" mosse");Scintille.record("memory-radici",100-mosse)}}
+    if(a.dataset.k===z.dataset.k){a.classList.add("fatta");z.classList.add("fatta");aperte=[];fatte++;if(fatte===6){Scintille.aggiungi(Math.max(10,40-(mosse-6)*3),"memory in "+mosse+" mosse","memory-radici");Scintille.record("memory-radici",100-mosse)}}
     else{blocco=true;setTimeout(function(){[a,z].forEach(function(q){q.classList.remove("su");q.setAttribute("aria-label","Carta coperta")});aperte=[];blocco=false},1100)}}
   };box.appendChild(b)});
 }
@@ -162,8 +162,8 @@ function arr(){var x=TAV[Math.floor(Math.random()*TAV.length)],l=LIV[Math.floor(
  $("arr-q").textContent="√"+x[0]+" = "+x[1];$("arr-p").textContent="Arrotonda "+l[0]+".";$("arr-e").textContent="";
  var lista=[g,tronca,su,altro,f(Math.round(iv/p)+1,k),f(Math.max(0,Math.round(iv/p)-1),k)].filter(function(q,i,a){return a.indexOf(q)===i}).slice(0,4);
  opz("arr-o",mischia(lista).map(function(q){return [q,q===g]}),function(ok){
-  if(ok){$("arr-e").className="esito ok";$("arr-e").textContent="Giusto: "+g+".";Scintille.aggiungi(5,"arrotondamento");setTimeout(arr,1400)}
-  else{$("arr-e").className="esito no";$("arr-e").textContent="Guarda la cifra subito dopo il taglio: se è 5 o più si aggiunge uno. Riprova."}
+  if(ok){$("arr-e").className="esito ok";$("arr-e").textContent="Giusto: "+g+".";Scintille.aggiungi(5,"arrotondamento","arr|"+$("arr-q").textContent+"|"+$("arr-p").textContent);setTimeout(arr,1400)}
+  else{Scintille.togli(5,"arrotondamento");$("arr-e").className="esito no";$("arr-e").textContent="Guarda la cifra subito dopo il taglio: se è 5 o più si aggiunge uno. Riprova."}
  })}
 })();
 </script>

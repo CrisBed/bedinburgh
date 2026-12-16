@@ -112,8 +112,8 @@ var pos=0,sbagli=0;
 function linea(){pos=0;sbagli=0;$("li-fila").innerHTML="";$("li-e").textContent="";
  opz("li-o",mischia(ORD.slice()).map(function(g){return [g,g]}),function(g,b){
   if(g===ORD[pos]){var s=document.createElement("span");s.textContent=(pos+1)+". "+g;$("li-fila").appendChild(s);b.remove();pos++;$("li-e").className="esito ok";$("li-e").textContent="Giusto!";
-   if(pos===ORD.length){$("li-e").textContent="Linea del tempo completa"+(sbagli?" con "+sbagli+" errori. Rifalla per farla perfetta.":" senza errori!");Scintille.aggiungi(sbagli?15:30,"linea del tempo del jazz");if(!sbagli)Scintille.medaglia("jazz")}}
-  else{sbagli++;$("li-e").className="esito no";$("li-e").textContent="No: prima viene "+ORD[pos]+"."}
+   if(pos===ORD.length){$("li-e").textContent="Linea del tempo completa"+(sbagli?" con "+sbagli+" errori. Rifalla per farla perfetta.":" senza errori!");Scintille.aggiungi(sbagli?15:30,"linea del tempo del jazz",sbagli?"linea-jazz":"linea-jazz-perfetta");if(!sbagli)Scintille.medaglia("jazz")}}
+  else{sbagli++;Scintille.togli(1,"linea del tempo");$("li-e").className="esito no";$("li-e").textContent="No: prima viene "+ORD[pos]+"."}
  })}
 $("li-nuova").onclick=linea;
 
@@ -124,8 +124,8 @@ var cc=[],att,ok3=0;
 function chi(){if(!cc.length)cc=mischia(CHI.slice());att=cc.shift();$("chi-q").textContent=att[0];$("chi-e").textContent="";
  var alt=mischia(GEN.filter(function(g){return g!==att[1]})).slice(0,3);
  opz("chi-o",mischia([att[1]].concat(alt)).map(function(g){return [g,g===att[1]]}),function(ok){
-  if(ok){$("chi-e").className="esito ok";$("chi-e").textContent="Giusto: "+att[0]+", "+att[1]+".";Scintille.aggiungi(3,"chi suona cosa");ok3++;if(ok3===18)Scintille.medaglia("rock");setTimeout(chi,1300)}
-  else{$("chi-e").className="esito no";$("chi-e").textContent="No: "+att[0]+" è "+att[1]+". Torna fra poco.";cc.splice(Math.min(3,cc.length),0,att);setTimeout(chi,2400)}
+  if(ok){$("chi-e").className="esito ok";$("chi-e").textContent="Giusto: "+att[0]+", "+att[1]+".";Scintille.aggiungi(3,"chi suona cosa","chi|"+att[0]);ok3++;if(ok3===18)Scintille.medaglia("rock");setTimeout(chi,1300)}
+  else{Scintille.togli(3,"chi suona cosa");$("chi-e").className="esito no";$("chi-e").textContent="No: "+att[0]+" è "+att[1]+". Torna fra poco.";cc.splice(Math.min(3,cc.length),0,att);setTimeout(chi,2400)}
  })}
 
 /* Memory */
@@ -137,7 +137,7 @@ function memory(){var sc=mischia(COPPIE.slice()).slice(0,6),carte=[];
  carte.forEach(function(x){var b=document.createElement("button");b.className="carta";b.textContent=x.t;b.setAttribute("aria-label","Carta coperta");b.dataset.k=x.k;
   b.onclick=function(){if(blocco||b.classList.contains("su")||b.classList.contains("fatta"))return;b.classList.add("su");b.setAttribute("aria-label",x.t);aperte.push(b);
    if(aperte.length===2){mosse++;$("mem-m").textContent="Mosse: "+mosse;var a=aperte[0],z=aperte[1];
-    if(a.dataset.k===z.dataset.k){a.classList.add("fatta");z.classList.add("fatta");aperte=[];fatte++;if(fatte===6){Scintille.aggiungi(Math.max(10,40-(mosse-6)*3),"memory dei generi in "+mosse+" mosse");Scintille.record("memory-musica",100-mosse)}}
+    if(a.dataset.k===z.dataset.k){a.classList.add("fatta");z.classList.add("fatta");aperte=[];fatte++;if(fatte===6){Scintille.aggiungi(Math.max(10,40-(mosse-6)*3),"memory dei generi in "+mosse+" mosse","memory-musica");Scintille.record("memory-musica",100-mosse)}}
     else{blocco=true;setTimeout(function(){[a,z].forEach(function(q){q.classList.remove("su");q.setAttribute("aria-label","Carta coperta")});aperte=[];blocco=false},1400)}}
   };box.appendChild(b)});
 }
@@ -162,9 +162,9 @@ var VF=[
  ["I Pink Floyd sono un gruppo di hard rock.",false,"Sono progressive (underground); hard rock sono Led Zeppelin e Deep Purple."],
  ["L'hard rock usa chitarre amplificate, spesso distorte.",true,"Sì, dagli anni Settanta."]];
 var cv=[],fv,gvf=0;
-function vf(){if(!cv.length){cv=mischia(VF.slice());if(gvf>=16){Scintille.aggiungi(20,"vero o falso di musica completo");gvf=0}}fv=cv.shift();$("vf-q").textContent=fv[0];$("vf-e").textContent=""}
-function risp(r){if(!fv)return;if(r===fv[1]){$("vf-e").className="esito ok";$("vf-e").textContent="Giusto! "+fv[2];gvf++;Scintille.aggiungi(2,"vero o falso");fv=null;setTimeout(vf,1500)}
- else{$("vf-e").className="esito no";$("vf-e").textContent="No. "+fv[2]+" Torna fra poco.";cv.splice(Math.min(3,cv.length),0,fv);fv=null;setTimeout(vf,3000)}}
+function vf(){if(!cv.length){cv=mischia(VF.slice());if(gvf>=16){Scintille.aggiungi(20,"vero o falso di musica completo","vf-musica-completo");gvf=0}}fv=cv.shift();$("vf-q").textContent=fv[0];$("vf-e").textContent=""}
+function risp(r){if(!fv)return;if(r===fv[1]){$("vf-e").className="esito ok";$("vf-e").textContent="Giusto! "+fv[2];gvf++;Scintille.aggiungi(2,"vero o falso","vf-musica|"+VF.indexOf(fv));fv=null;setTimeout(vf,1500)}
+ else{Scintille.togli(2,"vero o falso");$("vf-e").className="esito no";$("vf-e").textContent="No. "+fv[2]+" Torna fra poco.";cv.splice(Math.min(3,cv.length),0,fv);fv=null;setTimeout(vf,3000)}}
 $("vf-v").onclick=function(){risp(true)};$("vf-f").onclick=function(){risp(false)};
 
 linea();

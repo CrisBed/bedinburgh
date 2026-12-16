@@ -17,7 +17,7 @@
   document.head.appendChild(st);
 
   function tok() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  function apri() { root.classList.remove("chiuso"); var p = document.getElementById("porta"); if (p) p.remove(); }
+  function apri() { root.classList.remove("chiuso"); var p = document.getElementById("porta"); if (p) { p.remove(); if (window.Scintille) window.Scintille.sincronizza(); } }
   function me(t) {
     return fetch(API + "/api/me", { headers: { Authorization: "Bearer " + t } })
       .then(function (r) { return r.ok ? r.json() : null; })

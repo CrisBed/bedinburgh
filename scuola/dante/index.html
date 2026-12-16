@@ -123,7 +123,7 @@ function trib(){var c=[];PENE.forEach(function(p,i){c.push({k:i,t:p[0]});c.push(
   b.onclick=function(){if(bl||b.classList.contains("su")||b.classList.contains("fatta"))return;b.classList.add("su");b.setAttribute("aria-label",x.t);ap.push(b);
    if(ap.length===2){mo++;$("trib-m").textContent="Mosse: "+mo;var a=ap[0],z=ap[1];
     if(a.dataset.k===z.dataset.k){a.classList.add("fatta");z.classList.add("fatta");ap=[];ok++;$("trib-e").textContent=PENE[a.dataset.k][2];
-     if(ok===6){Scintille.aggiungi(Math.max(10,40-(mo-6)*3),"udienza chiusa in "+mo+" mosse");Scintille.medaglia("contrappasso")}}
+     if(ok===6){Scintille.aggiungi(Math.max(10,40-(mo-6)*3),"udienza chiusa in "+mo+" mosse","tribunale-contrappasso");Scintille.medaglia("contrappasso")}}
     else{bl=true;setTimeout(function(){[a,z].forEach(function(q){q.classList.remove("su");q.setAttribute("aria-label","Carta coperta")});ap=[];bl=false},1300)}}
   };box.appendChild(b)})}
 $("trib-nuova").onclick=trib;trib();
@@ -134,8 +134,8 @@ var liv=0;
 function scala(){liv=0;$("scala-f").innerHTML="";$("scala-e").textContent="";bottoni()}
 function bottoni(){var o=$("scala-o");o.innerHTML="";mischia(CERCHI.slice()).forEach(function(n){if(CERCHI.indexOf(n)<liv)return;var b=document.createElement("button");b.textContent=n;
  b.onclick=function(){if(CERCHI.indexOf(n)===liv){var li=document.createElement("li");li.textContent=(liv+1)+". "+n;$("scala-f").appendChild(li);liv++;$("scala-e").className="esito ok";$("scala-e").textContent="Giù al cerchio "+liv+".";
-   if(liv===9){$("scala-e").textContent="Sei arrivato da Lucifero, al centro della Terra. Da qui si risale verso il Purgatorio.";Scintille.aggiungi(25,"Inferno completo");o.innerHTML="";return}bottoni()}
-  else{$("scala-e").className="esito no";$("scala-e").textContent="Non ancora: quello sta più "+(CERCHI.indexOf(n)>liv?"in basso":"in alto")+". Chi viene al cerchio "+(liv+1)+"?"}};o.appendChild(b)})}
+   if(liv===9){$("scala-e").textContent="Sei arrivato da Lucifero, al centro della Terra. Da qui si risale verso il Purgatorio.";Scintille.aggiungi(25,"Inferno completo","inferno-completo");o.innerHTML="";return}bottoni()}
+  else{Scintille.togli(1,"cerchio sbagliato");$("scala-e").className="esito no";$("scala-e").textContent="Non ancora: quello sta più "+(CERCHI.indexOf(n)>liv?"in basso":"in alto")+". Chi viene al cerchio "+(liv+1)+"?"}};o.appendChild(b)})}
 
 /* Vero o falso */
 var VF=[
@@ -156,7 +156,7 @@ var VF=[
 var vq=[],vc=null,giusteVF=0;
 function vf(){if(!vq.length){vq=mischia(VF.slice());giusteVF=0}vc=vq.pop();$("vf-q").textContent=vc[0];$("vf-e").textContent=""}
 function rispondi(x){if(!vc)return;var g=x===vc[1];$("vf-e").className="esito "+(g?"ok":"no");$("vf-e").textContent=(g?"Giusto! ":"Sbagliato. ")+vc[2];
- if(g){giusteVF++;Scintille.aggiungi(3,"vero o falso")}else vq.unshift(vc);vc=null;if(!vq.length&&g){Scintille.medaglia("dante");$("vf-e").textContent+=" Hai finito tutte le domande!"}else setTimeout(vf,1800)}
+ if(g){giusteVF++;Scintille.aggiungi(3,"vero o falso","vf-dante|"+vc[0])}else{Scintille.togli(3,"vero o falso");vq.unshift(vc)}vc=null;if(!vq.length&&g){Scintille.medaglia("dante");$("vf-e").textContent+=" Hai finito tutte le domande!"}else setTimeout(vf,1800)}
 $("vf-v").onclick=function(){rispondi(true)};$("vf-f").onclick=function(){rispondi(false)};
 
 /* Terzina fantasma: testi della Commedia, di pubblico dominio */
@@ -176,8 +176,8 @@ $("terz-giro").onclick=function(){var tutte=parole.map(function(p,i){return i}).
 function prepara(){daMettere=nascoste.slice().sort(function(a,b){return a-b});var box=$("terz-p");box.innerHTML="";
  mischia(daMettere.map(function(i){return i})).forEach(function(i){var b=document.createElement("button");b.textContent=parole[i];
   b.onclick=function(){var giusta=daMettere[0];if(parole[i]===parole[giusta]){nascoste.splice(nascoste.indexOf(giusta),1);daMettere.shift();b.remove();mostra();
-    if(!daMettere.length){$("terz-e").className="esito ok";$("terz-e").textContent="Terzina ricostruita!";Scintille.aggiungi(8,"terzina");var n=0;try{n=Number(localStorage.getItem("bedin-terzine-v2")||0)+1;localStorage.setItem("bedin-terzine-v2",String(n))}catch(e){}if(n>=12)Scintille.medaglia("terzine")}}
-   else{$("terz-e").className="esito no";$("terz-e").textContent="Quella viene dopo: qual è la prima parola che manca?"}};box.appendChild(b)})}
+    if(!daMettere.length){$("terz-e").className="esito ok";$("terz-e").textContent="Terzina ricostruita!";Scintille.aggiungi(8,"terzina","terzina|"+ti+"|"+livello);var n=0;try{n=Number(localStorage.getItem("bedin-terzine-v2")||0)+1;localStorage.setItem("bedin-terzine-v2",String(n))}catch(e){}if(n>=12)Scintille.medaglia("terzine")}}
+   else{Scintille.togli(1,"parola fuori posto");$("terz-e").className="esito no";$("terz-e").textContent="Quella viene dopo: qual è la prima parola che manca?"}};box.appendChild(b)})}
 $("terz-reset").onclick=function(){terz(ti)};
 terz(0);
 })();

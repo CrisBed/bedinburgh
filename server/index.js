@@ -44,6 +44,15 @@ async function schema() {
   await pool.query(`create table if not exists suggerimenti (id text primary key, da text not null, testo text not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists richieste (id text primary key, email text not null, creato timestamptz not null default now())`);
   await pool.query(`create table if not exists importazioni (nome text primary key, esito jsonb, creato timestamptz default now())`);
+  await tabellaScintille();
+}
+
+// Scintille della Scuola: una riga sola, di Gabriel. Tabella nuova e separata, non tocca le Carte.
+let scintillePronte = false;
+async function tabellaScintille() {
+  if (scintillePronte) return;
+  await pool.query(`create table if not exists scintille (owner text primary key, dati jsonb not null, aggiornato timestamptz not null default now())`);
+  scintillePronte = true;
 }
 
 // importazioni una tantum dai file seed-*.json: ogni file gira una volta sola.
@@ -252,6 +261,35 @@ app.post("/api/iscrizione", async (req, res) => {
 });
 
 app.get("/api/me", auth, (req, res) => res.json({ u: req.u, nome: req.admin ? "Amministratore" : req.owner ? "Gabriel" : req.utente.nome, admin: req.admin, owner: req.owner, scansioni: req.utente ? req.utente.scansioni : null, limite: req.utente ? FREE_SCANS : null }));
+
+// Scintille della Scuola: Gabriel e papà vedono e salvano lo stesso conteggio. Vince la versione più nuova.
+function soloFamiglia(req, res, next) { if (!req.admin && !req.owner) return res.status(403).json({ errore: "solo per Gabriel e papà" }); next(); }
+app.get("/api/scintille", auth, soloFamiglia, async (req, res) => {
+  try {
+    await tabellaScintille();
+    const r = await pool.query("select dati from scintille where owner = $1", [OWNER]);
+    res.json({ dati: r.rowCount ? r.rows[0].dati : null });
+  } catch { res.status(503).json({ errore: "scintille non disponibili" }); }
+});
+app.put("/api/scintille", auth, soloFamiglia, async (req, res) => {
+  const d = req.body?.dati;
+  if (!d || typeof d !== "object" || Array.isArray(d)) return res.status(400).json({ errore: "dati non validi" });
+  const ver = Number(d.ver), tot = Number(d.tot);
+  if (!Number.isInteger(ver) || ver < 0 || !Number.isFinite(tot) || tot < 0 || tot > 1e7) return res.status(400).json({ errore: "dati non validi" });
+  if (JSON.stringify(d).length > 200000) return res.status(413).json({ errore: "troppi dati" });
+  try {
+    await tabellaScintille();
+    // si scrive solo se la versione è più nuova di quella salvata; altrimenti si rimanda indietro quella del server
+    const r = await pool.query(
+      `insert into scintille (owner, dati) values ($1, $2)
+       on conflict (owner) do update set dati = excluded.dati, aggiornato = now()
+       where (scintille.dati->>'ver')::bigint < (excluded.dati->>'ver')::bigint
+       returning dati`, [OWNER, d]);
+    if (r.rowCount) return res.json({ ok: true, dati: r.rows[0].dati });
+    const c = await pool.query("select dati from scintille where owner = $1", [OWNER]);
+    res.json({ ok: false, dati: c.rows[0]?.dati || null });
+  } catch { res.status(503).json({ errore: "scintille non disponibili" }); }
+});
 
 app.get("/api/admin/utenti", auth, admin, async (req, res) => {
   const r = await pool.query("select id, nome, email, stato, scansioni, creato from utenti order by creato desc");

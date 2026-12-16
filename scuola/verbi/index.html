@@ -69,13 +69,13 @@ var fb=$("fam");
 function parti(){var l=scelta<0?TUTTI:F[scelta][1];coda=mischia(l.slice());if(scelta<0)coda=coda.slice(0,20);tot=coda.length;giuste=0;prossima()}
 function prossima(){
  $("bar").style.width=(tot?giuste/tot*100:0)+"%";$("cont").textContent=giuste+" su "+tot;
- if(!coda.length){$("q").textContent="Finito!";$("o").innerHTML="";$("e").className="esito ok";$("e").textContent="Bravo, li hai fatti tutti. Prova un'altra famiglia.";Scintille.aggiungi(scelta<0?30:15,"verbi irregolari");if(scelta<0)Scintille.medaglia("verbi");return}
+ if(!coda.length){$("q").textContent="Finito!";$("o").innerHTML="";$("e").className="esito ok";$("e").textContent="Bravo, li hai fatti tutti. Prova un'altra famiglia.";Scintille.aggiungi(scelta<0?30:15,"verbi irregolari","verbi|fine|"+scelta);if(scelta<0)Scintille.medaglia("verbi");return}
  att=coda.shift();$("q").textContent=att[0];$("e").textContent="";
  var alt=mischia(TUTTI.filter(function(v){return v[1]!==att[1]})).slice(0,2).map(function(v){return v[1]});
  var ops=[att[1],finto(att[0])].concat(alt).filter(function(v,i,a){return a.indexOf(v)===i}).slice(0,4);
  var o=$("o");o.innerHTML="";mischia(ops).forEach(function(v){var b=document.createElement("button");b.textContent=v;b.onclick=function(){
-  if(v===att[1]){giuste++;$("e").className="esito ok";$("e").textContent="Giusto: "+att[0]+", "+att[1]+".";Scintille.aggiungi(2,"verbo");setTimeout(prossima,900)}
-  else{$("e").className="esito no";$("e").textContent="No: "+att[0]+" fa "+att[1]+" (irregolare, niente -ed). Torna fra poco.";coda.splice(Math.min(3,coda.length),0,att);setTimeout(prossima,2200)}
+  if(v===att[1]){giuste++;$("e").className="esito ok";$("e").textContent="Giusto: "+att[0]+", "+att[1]+".";Scintille.aggiungi(2,"verbo","verbi|"+att[0]);setTimeout(prossima,900)}
+  else{Scintille.togli(2,"verbo");$("e").className="esito no";$("e").textContent="No: "+att[0]+" fa "+att[1]+" (irregolare, niente -ed). Torna fra poco.";coda.splice(Math.min(3,coda.length),0,att);setTimeout(prossima,2200)}
  };o.appendChild(b)});
 }
 parti();

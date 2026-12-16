@@ -115,15 +115,15 @@ function fune(){
  $("fune-q").textContent=(stesso?"Tirano dalla stessa parte":"Tirano in versi opposti")+": quanto vale la risultante?";
  opz("fune-o",mischia([ris,F1+F2,Math.abs(F1-F2),Math.max(F1,F2)].filter(function(v,i,a){return a.indexOf(v)===i}).slice(0,4)).map(function(v){return [v+" N",v===ris]}),function(ok){
   if(ok){$("fune-e").className="esito ok";$("fune-e").textContent="Giusto: "+(stesso?F1+" + "+F2:Math.max(F1,F2)+" − "+Math.min(F1,F2))+" = "+ris+" N.";if(stesso){vinta()}else{seconda()}}
-  else{$("fune-e").className="esito no";$("fune-e").textContent=stesso?"Stessa parte: le forze si sommano. Riprova.":"Versi opposti: si fa la differenza, la più grande meno la più piccola. Riprova."}
+  else{Scintille.togli(2,"tiro alla fune");$("fune-e").className="esito no";$("fune-e").textContent=stesso?"Stessa parte: le forze si sommano. Riprova.":"Versi opposti: si fa la differenza, la più grande meno la più piccola. Riprova."}
  });
 }
 function seconda(){$("fune-q").textContent="Da che parte va la corda?";
  opz("fune-o",[["Verso Gabriel",F1>F2],["Verso Lorenzo",F2>F1]],function(ok){
   if(ok){$("fune-e").className="esito ok";$("fune-e").textContent="Sì: vince la forza più grande, "+Math.max(F1,F2)+" N.";vinta()}
-  else{$("fune-e").className="esito no";$("fune-e").textContent="La risultante ha il verso della forza più grande. Riprova."}
+  else{Scintille.togli(2,"tiro alla fune");$("fune-e").className="esito no";$("fune-e").textContent="La risultante ha il verso della forza più grande. Riprova."}
  })}
-function vinta(){vinte++;Scintille.aggiungi(5,"tiro alla fune");if(vinte===10)Scintille.medaglia("fune");setTimeout(fune,1600)}
+function vinta(){vinte++;Scintille.aggiungi(5,"tiro alla fune","fune|"+F1+"|"+F2+"|"+stesso);if(vinte===10)Scintille.medaglia("fune");setTimeout(fune,1600)}
 
 /* Quale principio? */
 var P=["Primo principio (inerzia)","Secondo principio","Terzo principio (azione e reazione)"];
@@ -141,9 +141,9 @@ var SIT=[
 var cp=[],sc;
 function princ(){if(!cp.length)cp=mischia(SIT.slice());sc=cp.shift();$("pr-q").textContent=sc[0];$("pr-e").textContent="";
  opz("pr-o",P.map(function(p,i){return [p,i===sc[1]]}),function(ok){
-  if(ok){$("pr-e").className="esito ok";$("pr-e").textContent="Giusto! "+sc[2];Scintille.aggiungi(5,"principio di Newton");
+  if(ok){$("pr-e").className="esito ok";$("pr-e").textContent="Giusto! "+sc[2];Scintille.aggiungi(5,"principio di Newton","newton|"+SIT.indexOf(sc));
    var n=0;try{n=Number(localStorage.getItem("bedin-princ")||0)+1;localStorage.setItem("bedin-princ",String(n))}catch(e){}if(n>=15)Scintille.medaglia("newton");setTimeout(princ,1800)}
-  else{$("pr-e").className="esito no";$("pr-e").textContent="No: "+P[sc[1]]+". "+sc[2]+" Torna fra poco.";cp.splice(Math.min(2,cp.length),0,sc);setTimeout(princ,3200)}
+  else{Scintille.togli(5,"principio di Newton");$("pr-e").className="esito no";$("pr-e").textContent="No: "+P[sc[1]]+". "+sc[2]+" Torna fra poco.";cp.splice(Math.min(2,cp.length),0,sc);setTimeout(princ,3200)}
  })}
 
 /* Memory */
@@ -155,7 +155,7 @@ function memory(){var sc=mischia(COPPIE.slice()).slice(0,6),carte=[];
  carte.forEach(function(x){var b=document.createElement("button");b.className="carta";b.textContent=x.t;b.setAttribute("aria-label","Carta coperta");b.dataset.k=x.k;
   b.onclick=function(){if(blocco||b.classList.contains("su")||b.classList.contains("fatta"))return;b.classList.add("su");b.setAttribute("aria-label",x.t);aperte.push(b);
    if(aperte.length===2){mosse++;$("mem-m").textContent="Mosse: "+mosse;var a=aperte[0],z=aperte[1];
-    if(a.dataset.k===z.dataset.k){a.classList.add("fatta");z.classList.add("fatta");aperte=[];fatte++;if(fatte===6){Scintille.aggiungi(Math.max(10,40-(mosse-6)*3),"memory delle forze in "+mosse+" mosse");Scintille.record("memory-forze",100-mosse)}}
+    if(a.dataset.k===z.dataset.k){a.classList.add("fatta");z.classList.add("fatta");aperte=[];fatte++;if(fatte===6){Scintille.aggiungi(Math.max(10,40-(mosse-6)*3),"memory delle forze in "+mosse+" mosse","memory-forze");Scintille.record("memory-forze",100-mosse)}}
     else{blocco=true;setTimeout(function(){[a,z].forEach(function(q){q.classList.remove("su");q.setAttribute("aria-label","Carta coperta")});aperte=[];blocco=false},1400)}}
   };box.appendChild(b)});
 }
@@ -176,9 +176,9 @@ var VF=[
  ["A parità di forza, un corpo con più massa accelera di più.",false,"Accelera di meno: è il secondo principio."],
  ["I cuscinetti servono ad aumentare l'attrito.",false,"Servono a ridurlo."]];
 var cv=[],fv,giusteVF=0;
-function vf(){if(!cv.length){cv=mischia(VF.slice());if(giusteVF>=12){Scintille.aggiungi(20,"vero o falso completo");giusteVF=0}}fv=cv.shift();$("vf-q").textContent=fv[0];$("vf-e").textContent=""}
-function risp(r){if(!fv)return;if(r===fv[1]){$("vf-e").className="esito ok";$("vf-e").textContent="Giusto! "+fv[2];giusteVF++;Scintille.aggiungi(2,"vero o falso");fv=null;setTimeout(vf,1500)}
- else{$("vf-e").className="esito no";$("vf-e").textContent="No. "+fv[2]+" Torna fra poco.";cv.splice(Math.min(3,cv.length),0,fv);fv=null;setTimeout(vf,3000)}}
+function vf(){if(!cv.length){cv=mischia(VF.slice());if(giusteVF>=12){Scintille.aggiungi(20,"vero o falso completo","vf-forze-completo");giusteVF=0}}fv=cv.shift();$("vf-q").textContent=fv[0];$("vf-e").textContent=""}
+function risp(r){if(!fv)return;if(r===fv[1]){$("vf-e").className="esito ok";$("vf-e").textContent="Giusto! "+fv[2];giusteVF++;Scintille.aggiungi(2,"vero o falso","vf-forze|"+VF.indexOf(fv));fv=null;setTimeout(vf,1500)}
+ else{Scintille.togli(2,"vero o falso");$("vf-e").className="esito no";$("vf-e").textContent="No. "+fv[2]+" Torna fra poco.";cv.splice(Math.min(3,cv.length),0,fv);fv=null;setTimeout(vf,3000)}}
 $("vf-v").onclick=function(){risp(true)};$("vf-f").onclick=function(){risp(false)};
 
 fune();

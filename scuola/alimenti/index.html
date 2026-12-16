@@ -84,11 +84,11 @@ var D=[
 var coda=[],att,giuste=0;
 function parti(){coda=mischia(D.slice());giuste=0;prossima()}
 function prossima(){$("bar").style.width=(giuste/D.length*100)+"%";
- if(!coda.length){$("q").textContent="Interrogazione finita!";$("o").innerHTML="";$("e").className="esito ok";$("e").textContent="Le hai fatte tutte. Domani sei pronto.";Scintille.aggiungi(30,"interrogazione di tecnologia");Scintille.medaglia("alimenti");return}
+ if(!coda.length){$("q").textContent="Interrogazione finita!";$("o").innerHTML="";$("e").className="esito ok";$("e").textContent="Le hai fatte tutte. Domani sei pronto.";Scintille.aggiungi(30,"interrogazione di tecnologia","alimenti-fine");Scintille.medaglia("alimenti");return}
  att=coda.shift();$("q").textContent=att[0];$("e").textContent="";var o=$("o");o.innerHTML="";
  mischia(att[1].slice()).forEach(function(r){var b=document.createElement("button");b.textContent=r;b.onclick=function(){
-  if(r===att[1][0]){giuste++;$("e").className="esito ok";$("e").textContent="Giusto! "+att[2];Scintille.aggiungi(2,"tecnologia");setTimeout(prossima,1300)}
-  else{$("e").className="esito no";$("e").textContent="No. "+att[2]+" Torna fra poco.";coda.splice(Math.min(3,coda.length),0,att);setTimeout(prossima,2600)}
+  if(r===att[1][0]){giuste++;$("e").className="esito ok";$("e").textContent="Giusto! "+att[2];Scintille.aggiungi(2,"tecnologia","alimenti|"+att[0]);setTimeout(prossima,1300)}
+  else{Scintille.togli(2,"tecnologia");$("e").className="esito no";$("e").textContent="No. "+att[2]+" Torna fra poco.";coda.splice(Math.min(3,coda.length),0,att);setTimeout(prossima,2600)}
  };o.appendChild(b)});
 }
 $("nuova").onclick=parti;parti();
