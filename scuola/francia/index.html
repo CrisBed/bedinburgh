@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<script>
+if (location.protocol === "http:" && /^(www\.)?bedinburgh\.net$/.test(location.hostname)) {
+  location.replace("https://bedinburgh.net" + location.pathname + location.search + location.hash);
+}
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missione Francia</title>
+<meta name="robots" content="noindex">
+<script src="/scuola/accesso.js"></script>
+<script src="/scuola/scintille.js"></script>
+<meta name="claude:search" content="Missione Francia della Scuola di Bedinburgh: quiz di geografia sulla Francia dalle presentazioni del 17/12: Stato, rilievi, fiumi, coste, città, economia e turismo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/scuola/scuola.css">
+<style>
+.domanda{font:400 clamp(24px,5.5vw,40px)/1.15 Bangers,Impact,sans-serif;text-align:center;margin:12px 0}
+.opz{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;justify-content:center}
+.opz button{font-size:19px}
+.barra{height:14px;border:2px solid #222;border-radius:999px;overflow:hidden;background:#fff;margin-top:10px}
+.barra div{height:100%;background:var(--verde);width:0;transition:width .3s}
+.ripasso li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="top"><a href="/scuola/">SCUOLA</a><nav><a href="/scuola/">Tutte le missioni</a><a href="/">Bedinburgh</a></nav></div>
+<div class="wrap">
+<header class="hero">
+<p class="kicker">Geografia · nuova del 17/12 · la Francia</p>
+<h1>Missione <span>Francia</span></h1>
+<p>Dalle presentazioni di giovedì 17/12 con il prof Sabato: Stato, montagne, fiumi, città, economia e turismo. Con le correzioni giuste dove in classe c'era qualche errore.</p>
+</header>
+<div id="scintille"></div>
+<details class="blocco"><summary><b>Ripasso in 8 righe</b></summary>
+<ol class="ripasso">
+<li>Capitale Parigi. Repubblica semipresidenziale, 13 regioni.</li>
+<li>Montagne: Alpi verso l'Italia, Pirenei verso la Spagna, Massiccio Centrale nel mezzo, Vosgi e Giura a est.</li>
+<li>Fiumi: Senna (Parigi), Loira (castelli), Garonna, Rodano.</li>
+<li>Coste: frastagliate con falesie al nord e in Bretagna, basse e sabbiose a ovest; clima mediterraneo al sud, montano sulle Alpi.</li>
+<li>Città: Parigi, Lione, Marsiglia, Tolosa (città rosa), Strasburgo (Parlamento europeo).</li>
+<li>Economia: tanto terziario, energia dal nucleare, auto Peugeot, Renault e Citroën, vini, formaggi, ostriche.</li>
+<li>Turismo: Torre Eiffel (Esposizione universale di Parigi, 1889), Versailles, Castelli della Loira, Mont Saint-Michel, Costa Azzurra, grotte di Lascaux, Notre-Dame.</li>
+<li>Diritto d'asilo dal 1793; periferie delle grandi città: banlieue.</li>
+</ol></details>
+<section class="blocco">
+<h3>Interrogazione a raffica</h3>
+<p class="mut">21 domande. Quando sbagli ti spiego e la domanda torna dopo.</p>
+<div class="domanda" id="q"></div>
+<div class="opz" id="o"></div>
+<p class="esito" id="e" aria-live="polite"></p>
+<div class="barra"><div id="bar"></div></div>
+<p><button class="s" id="nuova">Ricomincia</button></p>
+</section>
+</div>
+<footer class="piede"><a href="/scuola/">Torna alla Scuola di Bedinburgh</a></footer>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function mischia(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var D=[
+ ["La capitale della Francia è...",["Parigi","Lione","Marsiglia"],"Parigi, la città più grande e la capitale."],
+ ["La Francia è una repubblica...",["semipresidenziale","monarchica","federale come la Germania"],"Repubblica semipresidenziale: il presidente conta molto."],
+ ["Le regioni della Francia continentale sono...",["13","20","5"],"Dal 2016 sono 13."],
+ ["Le montagne al confine con l'Italia sono...",["le Alpi","i Pirenei","i Vosgi"],"Le Alpi. Il Monte Bianco è lì."],
+ ["Le montagne al confine con la Spagna sono...",["i Pirenei","le Alpi","il Giura"],"I Pirenei."],
+ ["Al centro della Francia c'è...",["il Massiccio Centrale","il Giura","la Pianura Padana"],"Il Massiccio Centrale."],
+ ["Il fiume che attraversa Parigi è...",["la Senna","la Loira","il Rodano"],"La Senna."],
+ ["Il fiume più lungo della Francia, famoso per i castelli, è...",["la Loira","la Senna","la Garonna"],"La Loira, con i Castelli della Loira."],
+ ["Il fiume che scende verso il Mediterraneo passando per Lione è...",["il Rodano","la Senna","la Garonna"],"Il Rodano."],
+ ["Al sud, sulla costa, il clima è...",["mediterraneo","polare","desertico"],"Mediterraneo, come da noi al mare."],
+ ["La costa della Bretagna e del nord è...",["frastagliata, con le falesie","bassa e sabbiosa","tutta di ghiaccio"],"Frastagliata, con le falesie a picco sul mare."],
+ ["La città chiamata città rosa è...",["Tolosa","Strasburgo","Nizza"],"Tolosa, per i mattoni rosati."],
+ ["A Strasburgo c'è una sede del...",["Parlamento europeo","Louvre","Mont Saint-Michel"],"Del Parlamento europeo."],
+ ["La Torre Eiffel è stata costruita per...",["l'Esposizione universale di Parigi del 1889","una mostra a New York","le Olimpiadi"],"Per l'Esposizione universale di Parigi, nel 1889. A New York c'è la Statua della Libertà, che è un regalo francese."],
+ ["La cattedrale bruciata nel 2019 e riaperta nel 2024 è...",["Notre-Dame","il Sacro Cuore","Versailles"],"Notre-Dame di Parigi."],
+ ["Nelle grotte di Lascaux ci sono...",["pitture rupestri di circa 17.000 anni fa","castelli medievali","miniere d'oro"],"Pitture rupestri, scoperte nel 1940 da alcuni ragazzi."],
+ ["Gran parte dell'energia francese viene da...",["centrali nucleari","pannelli solari","carbone"],"Dalle centrali nucleari: la Francia ne vende anche all'Italia."],
+ ["Peugeot, Renault e Citroën sono marche di...",["automobili","vestiti","formaggi"],"Automobili francesi."],
+ ["La maggior parte dei francesi lavora nel settore...",["terziario, cioè i servizi","primario, cioè l'agricoltura","secondario, cioè le fabbriche"],"Terziario: servizi, commercio, turismo."],
+ ["Il diritto d'asilo in Francia è stato riconosciuto nel...",["1793","1945","2000"],"Nel 1793, ai tempi della Rivoluzione."],
+ ["Le periferie delle grandi città francesi si chiamano...",["banlieue","boulevard","bistrot"],"Banlieue."]];
+var coda=[],att,giuste=0;
+function parti(){coda=mischia(D.slice());giuste=0;prossima()}
+function prossima(){$("bar").style.width=(giuste/D.length*100)+"%";
+ if(!coda.length){$("q").textContent="Interrogazione finita!";$("o").innerHTML="";$("e").className="esito ok";$("e").textContent="Le hai fatte tutte. La Francia è tua.";Scintille.aggiungi(30,"missione Francia","francia-fine");Scintille.medaglia("francia");return}
+ att=coda.shift();$("q").textContent=att[0];$("e").textContent="";var o=$("o");o.innerHTML="";
+ mischia(att[1].slice()).forEach(function(r){var b=document.createElement("button");b.textContent=r;b.onclick=function(){
+  if(r===att[1][0]){giuste++;$("e").className="esito ok";$("e").textContent="Giusto! "+att[2];Scintille.aggiungi(2,"geografia","francia|"+att[0]);setTimeout(prossima,1300)}
+  else{Scintille.togli(2,"geografia");$("e").className="esito no";$("e").textContent="No. "+att[2]+" Torna fra poco.";coda.splice(Math.min(3,coda.length),0,att);setTimeout(prossima,2600)}
+ };o.appendChild(b)});
+}
+$("nuova").onclick=parti;parti();
+})();
+</script>
+</body>
+</html>
