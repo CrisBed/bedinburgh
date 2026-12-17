@@ -61,3 +61,47 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", avvia); else avvia();
 })();
+
+/* Tasto Aggiorna (come nelle Carte) e aggiornamento automatico della Scuola.
+   Il tasto riscarica pagina, script e stili senza la copia vecchia del telefono.
+   Quando si pubblica una modifica alla Scuola, cambiare VER qui e in /scuola/versione.txt. */
+(function () {
+  var VER = "2026-12-17a";
+  function rinfresca() {
+    var urls = [location.pathname];
+    document.querySelectorAll("script[src],link[rel=stylesheet]").forEach(function (el) {
+      var u = el.getAttribute("src") || el.getAttribute("href");
+      if (u && u.indexOf("http") !== 0) urls.push(u);
+    });
+    var tutti = urls.map(function (u) { return fetch(u, { cache: "reload" }).catch(function () {}); });
+    var fine = function () { location.replace(location.pathname + "?v=" + Date.now() + location.hash); };
+    Promise.all(tutti).then(fine, fine);
+    setTimeout(fine, 4000);
+  }
+  function nuova() {
+    fetch("/scuola/versione.txt?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (v) {
+        v = v.trim();
+        if (v && v !== VER && location.search.indexOf("v=" + v) < 0) rinfresca();
+      }).catch(function () {});
+  }
+  function tasto() {
+    if (document.getElementById("aggScuola")) return;
+    var st = document.createElement("style");
+    st.textContent = "#aggScuola{position:fixed;right:12px;bottom:12px;z-index:50;min-height:40px;padding:0 14px;" +
+      "font:400 18px Bangers,Impact,sans-serif;letter-spacing:.03em;background:#FFD700;color:#222;border:3px solid #222;" +
+      "border-radius:50px;box-shadow:3px 3px 0 #222;cursor:pointer}#aggScuola:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #222}" +
+      "@media print{#aggScuola{display:none}}";
+    document.head.appendChild(st);
+    var b = document.createElement("button");
+    b.id = "aggScuola"; b.type = "button"; b.innerHTML = "&#x21bb; Aggiorna";
+    b.setAttribute("aria-label", "Aggiorna la Scuola all'ultima versione");
+    b.addEventListener("click", function () { b.textContent = "Aggiorno..."; b.disabled = true; rinfresca(); });
+    document.body.appendChild(b);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tasto); else tasto();
+  nuova();
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") nuova(); });
+  setInterval(nuova, 600000);
+})();
