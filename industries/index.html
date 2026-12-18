@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Gabriel Industries · Bedinburgh</title>
+<script src="accesso.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Manrope:wght@400;500;700&display=swap">
+<style>
+/* Layout: lookbook nero come la tavola Gabriel Industries. Logo vero, foto vere della collezione, testo in maiuscoletto spaziato, rosa solo dove c'è sul capo. */
+:root{
+  --bg:#0b0b0c; --bg2:#141416; --line:#232326; --fg:#f1f1ef; --mute:#9b9b9f; --pink:#f3b3c8; --chrome:#c9c9ce;
+  --display:"Montserrat","Futura","Helvetica Neue",Arial,sans-serif;
+  --body:"Manrope","Helvetica Neue",Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{margin:0;text-wrap:balance;font-family:var(--display);font-weight:500;text-transform:uppercase}
+.cap{font-family:var(--display);font-size:.64rem;letter-spacing:.34em;text-transform:uppercase;color:var(--mute);font-weight:500}
+img{max-width:100%;display:block}
+
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:rgba(11,11,12,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px}
+.brand{font-family:var(--display);font-size:.74rem;letter-spacing:.34em;text-transform:uppercase;text-decoration:none;color:var(--fg);font-weight:600}
+nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0}
+nav li a{font-family:var(--display);font-size:.62rem;letter-spacing:.28em;text-transform:uppercase;text-decoration:none;color:var(--mute)}
+nav li a:hover,nav li a:focus-visible{color:var(--fg);outline:none}
+@media(max-width:640px){nav ul{display:none}}
+
+.hero{position:relative;border-bottom:1px solid var(--line);background:#0b0b0c url(img/board.jpg) center/cover no-repeat}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,11,12,.97) 0%,rgba(11,11,12,.9) 45%,rgba(11,11,12,.55) 100%)}
+.hero .wrap{position:relative;display:grid;grid-template-columns:auto 1fr;gap:48px;align-items:center;padding-block:64px}
+.hero img.logo{width:clamp(180px,26vw,300px);border:1px solid var(--line)}
+.hero h1{font-size:clamp(1.5rem,4.6vw,3rem);letter-spacing:.3em;line-height:1.2;font-weight:600}
+.hero h1 small{display:block;font-size:.5em;letter-spacing:.56em;font-weight:400;color:var(--chrome);margin-top:.4em}
+.rule{width:56px;height:1px;background:var(--chrome);margin:26px 0}
+.tag{font-family:var(--display);font-size:clamp(.7rem,1.3vw,.86rem);letter-spacing:.34em;text-transform:uppercase;line-height:2.1;color:var(--mute);margin:0}
+.tag b{font-weight:500;color:var(--fg)}
+.cta{display:inline-block;margin-top:34px;padding:14px 24px;border:1px solid var(--chrome);text-decoration:none;color:var(--fg);font-family:var(--display);font-size:.64rem;letter-spacing:.32em;text-transform:uppercase;transition:background .2s,color .2s}
+.cta:hover,.cta:focus-visible{background:var(--fg);color:var(--bg);outline:none}
+@media(max-width:800px){.hero .wrap{grid-template-columns:1fr;gap:28px;padding-block:44px}.hero img.logo{width:min(60%,220px)}}
+
+.strip{border-bottom:1px solid var(--line);background:var(--bg2)}
+.strip .wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding-block:44px}
+.strip div{border-left:1px solid var(--line);padding-left:18px;min-width:0}
+.strip h3{font-size:.74rem;letter-spacing:.3em;line-height:1.9;margin-bottom:8px}
+.strip p{margin:0;color:var(--mute);font-size:.94rem;max-width:36ch}
+@media(max-width:800px){.strip .wrap{grid-template-columns:1fr;gap:22px}}
+
+section.coll .wrap{padding-block:64px}
+.head{display:flex;align-items:end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.head h2{font-size:clamp(1rem,2.8vw,1.6rem);letter-spacing:.3em}
+.head p{margin:0;color:var(--mute);max-width:48ch}
+.cat{margin-top:40px}
+.cat h3{font-size:.66rem;letter-spacing:.34em;color:var(--mute);display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.cat h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.card{background:var(--bg2);border:1px solid var(--line);min-width:0;transition:border-color .2s}
+.card:hover{border-color:var(--chrome)}
+.card .ph{aspect-ratio:4/3;max-width:100%;overflow:hidden;background:#1a1a1d;border-bottom:1px solid var(--line)}
+.card .ph img{width:100%;height:100%;object-fit:cover;object-position:center}
+.card .txt{padding:14px 16px 16px}
+.card h4{font-size:.66rem;letter-spacing:.3em;font-weight:600;margin-bottom:5px}
+.card p{margin:0;font-family:var(--display);font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);line-height:1.9}
+.card p.pk{color:var(--pink)}
+
+.logosec{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.logosec .wrap{display:grid;grid-template-columns:auto 1fr;gap:48px;align-items:center;padding-block:64px}
+.logosec img{width:clamp(200px,28vw,340px);border:1px solid var(--line)}
+.logosec h2{font-size:clamp(.95rem,2.4vw,1.4rem);letter-spacing:.3em;margin-bottom:16px}
+.logosec p{color:var(--mute);max-width:54ch;margin:0 0 12px}
+.logosec ul{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.logosec li{display:flex;gap:14px;align-items:baseline;font-size:.95rem}
+.logosec li span{font-family:var(--display);font-size:.58rem;letter-spacing:.24em;text-transform:uppercase;color:var(--pink);white-space:nowrap;font-weight:600}
+@media(max-width:800px){.logosec .wrap{grid-template-columns:1fr}}
+
+.contact .wrap{padding-block:64px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.contact h2{font-size:clamp(.95rem,2.4vw,1.4rem);letter-spacing:.3em;line-height:1.7;margin-bottom:14px}
+.contact p{color:var(--mute);max-width:46ch;margin:0}
+.soon{display:grid;gap:10px}
+.soon div{border:1px solid var(--line);padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.soon b{font-family:var(--display);font-size:.64rem;letter-spacing:.3em;text-transform:uppercase;font-weight:600}
+.soon span{font-family:var(--display);font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;color:var(--pink)}
+@media(max-width:800px){.contact .wrap{grid-template-columns:1fr}}
+
+footer{border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-block:24px;font-family:var(--display);font-size:.6rem;letter-spacing:.32em;text-transform:uppercase;color:var(--mute)}
+footer .est{display:flex;align-items:center;gap:14px}
+footer .est::before{content:"";width:48px;height:1px;background:var(--chrome)}
+@media(prefers-reduced-motion:reduce){.card,.cta{transition:none}}
+#home{font-family:var(--display);font-size:.6rem;letter-spacing:.28em;text-transform:uppercase;color:var(--pink);text-decoration:none}
+</style>
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">Gabriel Industries</a>
+    <ul>
+      <li><a href="#collezione">Collezione</a></li>
+      <li><a href="#logo">Il logo</a></li>
+      <li><a href="#contatti">Contatti</a></li>
+  <li><a id="home" href="/">Bedinburgh</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <img class="logo" src="img/logo.jpg" alt="Logo Gabriel Industries: la G chrome con l'orbita">
+    <div>
+      <p class="cap">Streetwear collection</p>
+      <h1>Gabriel<small>Industries</small></h1>
+      <div class="rule"></div>
+      <p class="tag"><b>More than a brand.</b><br>A generation.</p>
+      <a class="cta" href="#collezione">Guarda la collezione</a>
+    </div>
+  </div>
+</header>
+
+<section class="strip">
+  <div class="wrap">
+    <div><h3>Same style.<br>Different stories.</h3><p>Un capo uguale per tutti, una storia diversa addosso a ognuno.</p></div>
+    <div><h3>Comfort.<br>Identity. Everyday.</h3><p>Felpe, tute e t-shirt da mettere tutti i giorni: in campo, a scuola, in giro.</p></div>
+    <div><h3>Quality<br>in every element.</h3><p>Borchie sulle maniche, logo ricamato, cuciture a vista. I dettagli sono la firma.</p></div>
+  </div>
+</section>
+
+<section class="coll" id="collezione">
+  <div class="wrap">
+    <div class="head">
+      <h2>La collezione</h2>
+      <p>Diciannove pezzi. Nero, rosa, bianco. Un solo logo.</p>
+    </div>
+
+    <div class="cat"><h3>Felpe e giacca</h3>
+      <div class="grid">
+        <article class="card"><div class="ph"><img src="img/hoodie.jpg" alt="Hoodie nera Gabriel Industries, fronte e retro"></div><div class="txt"><h4>Hoodie</h4><p>Same style. Different stories.</p></div></article>
+        <article class="card"><div class="ph"><img src="img/tracksuit.jpg" alt="Tuta rosa Gabriel Industries"></div><div class="txt"><h4>Tracksuit</h4><p class="pk">Comfort. Identity. Everyday.</p></div></article>
+        <article class="card"><div class="ph"><img src="img/detail.jpg" alt="Dettaglio del ricamo e delle borchie"></div><div class="txt"><h4>Details</h4><p>Quality in every element.</p></div></article>
+        <article class="card"><div class="ph"><img src="img/jacket.jpg" alt="Piumino nero Gabriel Industries"></div><div class="txt"><h4>Jacket</h4><p>For a higher mindset.</p></div></article>
+      </div>
+    </div>
+
+    <div class="cat"><h3>T-shirt, pantaloni e jeans</h3>
+      <div class="grid">
+        <article class="card"><div class="ph"><img src="img/tshirt.jpg" alt="T-shirt nera, bianca e rosa"></div><div class="txt"><h4>T-shirt</h4><p>Essential. Always with you.</p></div></article>
+        <article class="card"><div class="ph"><img src="img/pants.jpg" alt="Pantalone tuta nero"></div><div class="txt"><h4>Pants</h4><p>Freedom in every move.</p></div></article>
+        <article class="card"><div class="ph"><img src="img/jeans.jpg" alt="Jeans nero grigio"></div><div class="txt"><h4>Jeans</h4><p>Same energy. New roads.</p></div></article>
+        <article class="card"><div class="ph"><img src="img/shorts.jpg" alt="Shorts neri e rosa"></div><div class="txt"><h4>Shorts</h4><p>Summer mode. Same attitude.</p></div></article>
+        <article class="card"><div class="ph"><img src="img/pocket.jpg" alt="Dettaglio double pocket"></div><div class="txt"><h4>Double pocket</h4><p class="pk">More space. More possibilities.</p></div></article>
+      </div>
+    </div>
+
+    <div class="cat"><h3>Accessori</h3>
+      <div class="grid">
+        <article class="card"><div class="ph"><img src="img/cap.jpg" alt="Cappellino nero e rosa"></div><div class="txt"><h4>Cap</h4><p>Finish the look.</p></div></article>
+        <article class="card"><div class="ph"><img src="img/necklace.jpg" alt="Collana con pendente logo"></div><div class="txt"><h4>Necklace</h4><p>Your symbol. Always with you.</p></div></article>
+        <article class="card"><div class="ph"><img src="img/socks.jpg" alt="Calze nere e bianche"></div><div class="txt"><h4>Socks</h4><p>Small details. Big difference.</p></div></article>
+        <article class="card"><div class="ph"><img src="img/bag.jpg" alt="Borsone nero"></div><div class="txt"><h4>Bag</h4><p>Carry your world.</p></div></article>
+        <article class="card"><div class="ph"><img src="img/bottle.jpg" alt="Borraccia nera"></div><div class="txt"><h4>Bottle</h4><p>Stay real. Stay hydrated.</p></div></article>
+        <article class="card"><div class="ph"><img src="img/packaging.jpg" alt="Packaging Gabriel Industries"></div><div class="txt"><h4>Packaging</h4><p>More than a product. An experience.</p></div></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="logosec" id="logo">
+  <div class="wrap">
+    <img src="img/logo.jpg" alt="Il logo: la G chrome attraversata dall'orbita">
+    <div>
+      <p class="cap">Il simbolo</p>
+      <h2>Una G. Un'orbita.</h2>
+      <p>Una G attraversata da un'orbita che le gira attorno e ne forma la gamba. Finitura chrome, sempre uguale, su ogni capo.</p>
+      <ul>
+        <li><span>Petto</span>Ricamo piccolo a sinistra su hoodie e t-shirt.</li>
+        <li><span>Retro</span>Grande G solo sulla hoodie con zip.</li>
+        <li><span>Coscia</span>Sulla gamba sinistra di pantaloni e shorts.</li>
+        <li><span>Metallo</span>Pendente della collana e tappo della borraccia.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="contatti">
+  <div class="wrap">
+    <div>
+      <p class="cap">Contatti</p>
+      <h2>Different stories.<br>Same energy.</h2>
+      <p>Gabriel Industries nasce a San Donà di Piave nel 2025. I canali ufficiali stanno arrivando.</p>
+    </div>
+    <div class="soon">
+      <div><b>Instagram</b><span>In arrivo</span></div>
+      <div><b>Shop online</b><span>In arrivo</span></div>
+      <div><b>Drop 01</b><span>Est. 2025</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Gabriel Industries · Streetwear collection</span>
+    <span class="est">Est. 2025</span>
+  </div>
+</footer>
+</body>
+</html>

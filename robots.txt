@@ -4,4 +4,5 @@ Disallow: /carte/
 Disallow: /server/
 Disallow: /scuola/
 Disallow: /allenatore/
+Disallow: /industries/
 Sitemap: https://bedinburgh.net/sitemap.xml
