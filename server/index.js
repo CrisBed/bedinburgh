@@ -604,6 +604,11 @@ async function tcg(path) { const r = await fetch(TCG + path); if (!r.ok) throw n
 const LIM_URL = "https://limitlesstcg.nyc3.digitaloceanspaces.com/";
 const LIM = { mee: "MEE", mep: "MEP", svp: "SVP", smp: "SMP", "swsh4.5": "SHF", "swsh4.5sv": "SHF", swsh9: "BRS", swsh9tg: "BRS", swsh10: "ASR", swsh10tg: "ASR", swsh11: "LOR", swsh11tg: "LOR", swsh12: "SIT", swsh12tg: "SIT", cel25: "CEL", "swsh12.5": "CRZ", "swsh12.5gg": "CRZ", swshp: "SWSHP", me01: "MEG", me02: "PFL", "me02.5": "ASC", me03: "POR", me04: "CRI", me05: "PBL", me06: "DLR",
   sv01: "SVI", sv02: "PAL", sv03: "OBF", "sv03.5": "MEW", sv04: "PAR", "sv04.5": "PAF", sv05: "TEF", sv06: "TWM", "sv06.5": "SFA", sv07: "SCR", sv08: "SSP", "sv08.5": "PRE", sv09: "JTG", sv10: "DRI", "sv10.5b": "BLK", "sv10.5w": "WHT" };
+// 30th Classic Collection: numero TCGdex -> numero Limitless (CC), abbinati per nome il 18/12/2026
+const C30 = { "001": "CC2", "002": "CC8", "003": "CC11", "004": "CC20", "005": "CC3", "006": "CC9", "007": "CC5", "008": "CC25", "009": "CC22", "010": "CC13", "011": "CC14", "012": "CC27", "013": "CC24", "014": "CC1", "015": "CC4", "016": "CC19", "017": "CC23", "018": "CC15", "019": "CC16", "020": "CC17", "021": "CC18", "022": "CC12", "023": "CC21", "024": "CC6", "025": "CC10", "026": "CC28", "027": "CC29", "028": "CC26", "029": "CC7", "030": "CC30" };
+// pokemontcg.io: codici set diversi da TCGdex
+const PTCG_URL = "https://images.pokemontcg.io/";
+const PTCG = { "swsh4.5": "swsh45", "swsh4.5sv": "swsh45sv", "swsh12.5": "swsh12pt5", "swsh12.5gg": "swsh12pt5gg", "sv03.5": "sv3pt5", "sv04.5": "sv4pt5", "sv06.5": "sv6pt5", "sv08.5": "sv8pt5", "sm11.5": "sm115", "sm3.5": "sm35", "sm7.5": "sm75" };
 // serie e logo dei set, per la pagina Set: da TCGdex, tenuti in memoria. Dati pubblici, niente dati personali.
 const SETINFO = new Map();
 async function infoSet(id) {
@@ -662,6 +667,30 @@ app.get("/api/immagine/:id", auth, async (req, res) => {
       for (const f of [...new Set(forme)]) {
         const path = `tpci/${cod}/${cod}_${f}_R_EN_LG.png`;
         try { const r = await fetch(LIM_URL + path, { method: "HEAD" }); if (r.ok) { im = "lim:" + path; break; } } catch {}
+      }
+    }
+  }
+  // 30th Celebration (inglese): Limitless 30C, Mew B/G/R e Classic Collection con numeri CC propri
+  if (!im && !m) {
+    const c30 = /^30th-([A-Z])$/.exec(tid) ? tid.slice(5) : /^30th-c-(\d{3})$/.exec(tid) ? C30[tid.slice(7)] : null;
+    if (c30) { const path = `tpci/30C/30C_${c30}_R_EN_LG.png`; try { const r = await fetch(LIM_URL + path, { method: "HEAD" }); if (r.ok) im = "lim:" + path; } catch {} }
+  }
+  // carte giapponesi: archivio Limitless (tpc), con il codice del set giapponese (es. SV8)
+  if (!im && m && lang === "ja") {
+    const k = /^([A-Za-z0-9]+)-(\d+)$/.exec(tid);
+    if (k) for (const f of [...new Set([k[2].padStart(3, "0"), String(Number(k[2]))])]) {
+      const path = `tpc/${k[1]}/${k[1]}_${f}_R_JP_LG.png`;
+      try { const r = await fetch(LIM_URL + path, { method: "HEAD" }); if (r.ok) { im = "lim:" + path; break; } } catch {}
+    }
+  }
+  // terza fonte, carte inglesi: archivio immagini di pokemontcg.io (promo, Trainer Gallery, Shiny Vault, Galarian Gallery...)
+  if (!im && !m) {
+    const k = /^([a-z0-9.]+)-([A-Za-z]*)(\d+)$/.exec(tid);
+    if (k) {
+      const ps = PTCG[k[1]] || k[1].replace(/^sv0(\d)/, "sv$1").replace(/\.5/, "pt5"), n = String(Number(k[3]));
+      for (const f of [...new Set([k[2] + k[3], k[2] + n, n])]) {
+        const path = `${ps}/${f}_hires.png`;
+        try { const r = await fetch(PTCG_URL + path, { method: "HEAD" }); if (r.ok) { im = "ptcg:" + path; break; } } catch {}
       }
     }
   }

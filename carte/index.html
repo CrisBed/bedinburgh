@@ -215,6 +215,11 @@ body.fuori .tabs,body.fuori .view,body.fuori .tot,body.fuori #logout,body.fuori 
     <div class="row" id="sdMode" role="group" aria-label="Quali carte vedere" style="margin:10px 0">
       <button data-sm="tutte" aria-pressed="true">Tutte</button><button data-sm="ho" aria-pressed="false">Solo quelle che ho</button><button data-sm="manca" aria-pressed="false">Solo quelle che mi mancano</button>
     </div>
+    <div class="row" id="sdStampa" style="margin:0 0 10px">
+      <select id="sdStCosa" aria-label="Quali mancanti stampare" style="flex:0 1 200px"><option value="base">Mancanti numerate</option><option value="tutte">Mancanti, segrete comprese</option></select>
+      <select id="sdStColore" aria-label="Colore di stampa" style="flex:0 1 160px"><option value="bn">Bianco e nero</option><option value="colore">A colori</option></select>
+      <button type="button" id="sdStBtn">Stampa per l'album</button>
+    </div>
     <p class="muted small" id="sdInfo"></p>
     <div class="sgrid" id="sdGrid"></div>
   </div>
@@ -315,7 +320,7 @@ button.pri:hover{background:var(--arancio);color:#fff}
 </style>
 <script>
 /* aggiornamento automatico: se il telefono tiene una versione vecchia, ricarica quella nuova */
-const VER="2026-12-14a";
+const VER="2026-12-18a";
 function nuovaVersione(){fetch("versione.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==VER&&!location.search.includes("v="+v))location.replace(location.pathname+"?v="+v+location.hash)}).catch(()=>{})}
 nuovaVersione();
 document.addEventListener("click",async e=>{if(e.target.id==="delMe"){$("#delBox").hidden=false;document.querySelector('.tabs [data-v="amic"]')?.click();$("#delBox").scrollIntoView({behavior:"smooth"})}
@@ -350,7 +355,7 @@ function variantiExtra(d){const out=[],seen={};for(const x of d.variants_detaile
     const cm=(x.pricing||{}).cardmarket||{},pr=cm["trend-holo"]||cm["avg7-holo"]||cm.trend||cm.avg30||cm.low||0;out.push([k,String(x.foil).slice(0,30),pr||0])}return out}
 const CODES={PFL:"me02",ASC:"me02.5",MEG:"me01",PBL:"me05",DLR:"me06",POR:"me03",CRI:"me04"};
 
-function imgUrl(c,size){if(c&&/^lim:tpci\/[A-Za-z0-9]+\/[A-Za-z0-9_]+\.png$/.test(c.im||""))return"https://limitlesstcg.nyc3.digitaloceanspaces.com/"+c.im.slice(4);return c&&c.im&&/^[a-z]{2}(-[a-z]{2})?\/[A-Za-z0-9.\/-]+$/.test(c.im)?"https://assets.tcgdex.net/"+c.im+"/"+size+".webp":null}
+function imgUrl(c,size){if(c&&/^lim:tpci?\/[A-Za-z0-9]+\/[A-Za-z0-9_]+\.png$/.test(c.im||""))return"https://limitlesstcg.nyc3.digitaloceanspaces.com/"+c.im.slice(4);if(c&&/^ptcg:[a-z0-9]+\/[A-Za-z0-9]+_hires\.png$/.test(c.im||""))return"https://images.pokemontcg.io/"+(size==="low"?c.im.slice(5).replace("_hires",""):c.im.slice(5));return c&&c.im&&/^[a-z]{2}(-[a-z]{2})?\/[A-Za-z0-9.\/-]+$/.test(c.im)?"https://assets.tcgdex.net/"+c.im+"/"+size+".webp":null}
 /* parole chiare: "carte" sono tutte quelle che hai, "doppie" solo quelle in più */
 function dop(n){return n+(n===1?" doppia":" doppie")}
 function conta(q){return q===1?"1 carta":"1 + "+dop(q-1)}
@@ -691,6 +696,31 @@ function renderSetDett(o){const s=SETS[SET_SEL],st=setStat(SET_SEL,o),nn=c=>Numb
 $("#setGrid").onclick=e=>{const b=e.target.closest("[data-sid]");if(!b)return;SET_SEL=b.dataset.sid;SET_MODE="tutte";renderSet();window.scrollTo(0,0)};
 $("#setBack").onclick=()=>{SET_SEL=null;renderSet()};
 $("#sdMode").onclick=e=>{const b=e.target.closest("[data-sm]");if(!b)return;SET_MODE=b.dataset.sm;renderSet()};
+/* Stampa per l'album (18/12/2026): le carte che mancano, a grandezza vera (63 x 88 mm), 9 per foglio A4 con le linee di taglio,
+   da ritagliare e mettere al loro posto nell'album finché non arriva la carta vera. Bianco e nero di base, a colori se si vuole. */
+$("#sdStBtn").onclick=async()=>{const sid=SET_SEL,s=SETS[sid];if(!s)return;const o=owned(),tutte=$("#sdStCosa").value==="tutte",bn=$("#sdStColore").value!=="colore";
+  const nn=c=>Number(String(c.n).replace(/\D/g,""))||0;
+  const miss=CAT.filter(c=>setOf(c)===sid&&!o[c.i]&&(tutte||c.s!==sid||!s.official||Number(c.n)<=s.official)).sort((a,b)=>(isPromo(a)-isPromo(b))||nn(a)-nn(b)||String(a.n).localeCompare(String(b.n)));
+  if(!miss.length){$("#sdInfo").textContent="Non manca nessuna carta da stampare con questa scelta.";return}
+  const w=window.open("","_blank");if(!w){$("#sdInfo").textContent="Il browser ha bloccato la finestra di stampa: consenti i popup per bedinburgh.net e riprova.";return}
+  w.document.write('<p style="font:16px sans-serif;padding:20px">Preparo '+miss.length+' carte da stampare…</p>');
+  const L=await Promise.all(miss.map(async c=>{let u=imgUrl(c,"high");if(!u&&TOKEN){const im=await amFind(c.i);if(im){if(!c.im)c.im=im;u=imgUrl({im},"high")}}return{c,u}}));
+  const pagine=[];for(let i=0;i<L.length;i+=9)pagine.push(L.slice(i,i+9));
+  const tile=({c,u})=>`<div class="c">${u?`<img src="${esc(u)}" alt="${esc(dn(c))}">`:`<div class="ph"><b>${esc(num(c))}</b><span>${esc(dn(c))}</span><small>${esc(setName(c.s))}</small></div>`}</div>`;
+  const html=`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Carte da stampare - ${esc(setName(sid))}</title><style>
+@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#111}
+.top{padding:14px 16px;background:#fff7d6;border-bottom:1px solid #e0c96a;font-size:15px;line-height:1.5}.top button{font-size:17px;padding:8px 16px;margin-right:8px}
+.pg{display:grid;grid-template-columns:repeat(3,63mm);grid-auto-rows:88mm;justify-content:center;align-content:start;padding-top:4mm;break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}
+.c{width:63mm;height:88mm;overflow:hidden;outline:.25mm dashed #777;outline-offset:-.12mm;break-inside:avoid}
+.c img{width:100%;height:100%;object-fit:cover;display:block${bn?";filter:grayscale(1)":""}}
+.ph{height:100%;border:.6mm solid #111;border-radius:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3mm;text-align:center;padding:4mm}.ph b{font-size:20pt}.ph span{font-size:12pt}.ph small{font-size:8pt;color:#555}
+@media print{.top{display:none}.pg{padding-top:0}}
+</style></head><body><div class="top"><b>${esc(setName(sid))}: ${L.length} ${L.length===1?"carta":"carte"} da ritagliare</b>, ${pagine.length} ${pagine.length===1?"foglio":"fogli"} A4${bn?", in bianco e nero":", a colori"}.<br>
+Stampa al 100% (scala reale, togli "Adatta alla pagina"): ogni carta viene grande come quella vera, 63 x 88 mm. Ritaglia lungo le linee tratteggiate e mettila nella sua tasca dell'album.<br>
+<button onclick="print()">Stampa</button><button onclick="close()">Chiudi</button></div>
+${pagine.map(p=>`<div class="pg">${p.map(tile).join("")}</div>`).join("")}</body></html>`;
+  w.document.open();w.document.write(html);w.document.close();
+  const imgs=[...w.document.images];await Promise.all(imgs.map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,15000)})));try{w.focus();w.print()}catch{}};
 $("#sdGrid").onclick=e=>{const b=e.target.closest("[data-sc]");if(b&&BY[b.dataset.sc])openModal(BY[b.dataset.sc])};
 
 /* scambi */
