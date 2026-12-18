@@ -8,6 +8,8 @@ import crypto from "crypto";
 
 const PORT = Number(process.env.PORT || 8080);
 const ORIGINS = (process.env.ALLOWED_ORIGINS || "https://bedinburgh.net,https://www.bedinburgh.net").split(",").map(s => s.trim());
+// La Scuola vive su skooling.bedinburgh.net dal 18/12/2026 (dominio futuro skooling.net): sempre ammessa
+for (const o of ["https://skooling.bedinburgh.net", "https://skooling.net", "https://www.skooling.net"]) if (!ORIGINS.includes(o)) ORIGINS.push(o);
 const MODEL = process.env.MODEL || "claude-sonnet-5-5";
 const required = (name, pattern) => {
   const value = process.env[name];
